@@ -325,6 +325,8 @@ namespace Blocks.Gameplay.Core
             m_MapNameLabel.style.fontSize = 22;
             m_MapNameLabel.style.color = Color.white;
             m_MapNameLabel.style.marginTop = 10;
+            m_MapNameLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+            MenuUI.FixTextBox(m_MapNameLabel, MapColumns * (ThumbnailWidth + 14f), 1); // fixed size (2026-11-15)
             panel.Add(m_MapNameLabel);
 
             m_FlavorLabel = new Label("");
@@ -333,7 +335,9 @@ namespace Blocks.Gameplay.Core
             m_FlavorLabel.style.whiteSpace = WhiteSpace.Normal;
             m_FlavorLabel.style.maxWidth = MapColumns * (ThumbnailWidth + 14f);
             m_FlavorLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
-            m_FlavorLabel.style.minHeight = 40;
+            // Fixed height, so a map with longer or shorter flavor text doesn't move the rows below.
+            m_FlavorLabel.style.height = HostGameController.FlavorTextHeight;
+            m_FlavorLabel.style.flexShrink = 0;
             panel.Add(m_FlavorLabel);
 
             BuildPopulateRow(panel);

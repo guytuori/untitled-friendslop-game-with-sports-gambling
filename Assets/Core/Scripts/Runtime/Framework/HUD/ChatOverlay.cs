@@ -122,7 +122,14 @@ namespace Blocks.Gameplay.Core
         private enum ColumnState { Hidden, Active, Chosen, Pending }
 
         private VisualElement m_Builder;
+        private VisualElement m_BuilderCard;
         private Label m_BuilderHelp;
+
+        /// <summary>The builder's see-through gray card (2026-11-15): this many list rows tall, centred on the line.</summary>
+        private const float CardRows = 7f;
+        private const float CardPadding = 14f;
+        private static readonly Color CardBackground = new Color(0.2f, 0.2f, 0.22f, 0.78f);
+        private static readonly Color CardBorder = new Color(1f, 1f, 1f, 0.22f);
         private Column m_NameColumn, m_ShouldColumn, m_ActionColumn, m_WhenColumn, m_PresetColumn;
         private Step m_Step;
         private ChatPhrases.Context m_Context;
@@ -227,6 +234,16 @@ namespace Blocks.Gameplay.Core
                 if (Time.unscaledTime < m_NextPanelSearch || !BuildUI()) return;
             }
             if (m_GuardedTree == null) GuardMenus();
+
+            // No chat during the round's opening flyover (2026-11-15): hidden, and it can't be opened.
+            bool intro = MatchIntro.IsActive;
+            DisplayStyle shown = intro ? DisplayStyle.None : DisplayStyle.Flex;
+            if (m_Root.style.display != shown) m_Root.style.display = shown;
+            if (intro)
+            {
+                Close();
+                return;
+            }
 
             UpdateHint();
             AnimateLines(Time.unscaledDeltaTime);
@@ -588,6 +605,9 @@ namespace Blocks.Gameplay.Core
                 ShowColumn(m_PresetColumn, ColumnState.Hidden, 0);
             }
             m_BuilderHelp.text = HelpText();
+
+            bool pickingOnScoreboard = m_Step == Step.Player && m_UseScoreboard;
+            m_BuilderCard.style.display = pickingOnScoreboard ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         private ColumnState StateOf(Step column)
@@ -794,7 +814,7 @@ namespace Blocks.Gameplay.Core
         {
             UnguardMenus();
             m_Document = null;
-            m_Root = m_Box = m_Viewport = m_Lines = m_InputBox = m_Builder = null;
+            m_Root = m_Box = m_Viewport = m_Lines = m_InputBox = m_Builder = m_BuilderCard = null;
             m_Hint = m_Counter = m_BuilderHelp = null;
             m_Field = null;
             m_NameColumn = m_ShouldColumn = m_ActionColumn = m_WhenColumn = m_PresetColumn = null;
@@ -886,6 +906,22 @@ namespace Blocks.Gameplay.Core
             VisualElement input = m_Field.Q(className: TextField.inputUssClassName);
             if (input != null)
             {
+                // The typed text was too big for the box and spilled out of it (2026-11-15): the theme's own
+                // input styles don't take the field's font size, so it's set on the input and its text too,
+                // with the padding the theme adds top and bottom taken out.
+                input.style.fontSize = FontSize;
+                input.style.height = Length.Percent(100);
+                input.style.paddingTop = input.style.paddingBottom = 0;
+                input.style.marginTop = input.style.marginBottom = 0;
+                input.style.overflow = Overflow.Hidden;
+                input.style.unityTextAlign = TextAnchor.MiddleLeft;
+                input.Query<TextElement>().ForEach(text =>
+                {
+                    text.style.fontSize = FontSize;
+                    text.style.unityTextAlign = TextAnchor.MiddleLeft;
+                    text.style.paddingTop = text.style.paddingBottom = 0;
+                    text.style.marginTop = text.style.marginBottom = 0;
+                });
                 input.style.backgroundColor = InputBackground;
                 input.style.color = Color.white;
                 input.style.borderTopWidth = input.style.borderBottomWidth = 1.5f;
@@ -912,9 +948,27 @@ namespace Blocks.Gameplay.Core
             m_Builder = new VisualElement { name = "chat-builder", pickingMode = PickingMode.Ignore };
             m_Builder.style.position = Position.Absolute;
             m_Builder.style.left = m_Builder.style.right = m_Builder.style.top = m_Builder.style.bottom = 0;
-            m_Builder.style.backgroundColor = new Color(0f, 0f, 0f, 0.35f);
+            m_Builder.style.backgroundColor = new Color(0f, 0f, 0f, 0.2f);
             m_Builder.style.display = DisplayStyle.None;
             m_Root.Add(m_Builder);
+
+            // A see-through gray card behind the lists (2026-11-15) - they were hard to see over a busy map.
+            // Fixed size, so it doesn't change as the choices do; hidden while the player is picked on the scoreboard.
+            m_BuilderCard = new VisualElement { name = "chat-builder-card", pickingMode = PickingMode.Ignore };
+            m_BuilderCard.style.position = Position.Absolute;
+            m_BuilderCard.style.left = Length.Percent(8);
+            m_BuilderCard.style.right = Length.Percent(8);
+            m_BuilderCard.style.top = Length.Percent(50);
+            m_BuilderCard.style.height = CardRows * RowHeight + CardPadding * 2f;
+            m_BuilderCard.style.marginTop = -(CardRows * RowHeight * 0.5f + CardPadding);
+            m_BuilderCard.style.backgroundColor = CardBackground;
+            m_BuilderCard.style.borderTopWidth = m_BuilderCard.style.borderBottomWidth = 2f;
+            m_BuilderCard.style.borderLeftWidth = m_BuilderCard.style.borderRightWidth = 2f;
+            m_BuilderCard.style.borderTopColor = m_BuilderCard.style.borderBottomColor = CardBorder;
+            m_BuilderCard.style.borderLeftColor = m_BuilderCard.style.borderRightColor = CardBorder;
+            m_BuilderCard.style.borderTopLeftRadius = m_BuilderCard.style.borderTopRightRadius = 10f;
+            m_BuilderCard.style.borderBottomLeftRadius = m_BuilderCard.style.borderBottomRightRadius = 10f;
+            m_Builder.Add(m_BuilderCard);
 
             // The line every list's chosen item sits on, across the middle of the screen.
             var row = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -936,16 +990,27 @@ namespace Blocks.Gameplay.Core
             m_WhenColumn = MakeColumn(row);
             m_PresetColumn = MakeColumn(row);
 
+            // The help line sits on its own small gray card under the lists.
+            var helpRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            helpRow.style.position = Position.Absolute;
+            helpRow.style.left = 0;
+            helpRow.style.right = 0;
+            helpRow.style.bottom = Length.Percent(24);
+            helpRow.style.flexDirection = FlexDirection.Row;
+            helpRow.style.justifyContent = Justify.Center;
+            m_Builder.Add(helpRow);
+
             m_BuilderHelp = new Label { pickingMode = PickingMode.Ignore };
-            m_BuilderHelp.style.position = Position.Absolute;
-            m_BuilderHelp.style.left = 0;
-            m_BuilderHelp.style.right = 0;
-            m_BuilderHelp.style.bottom = Length.Percent(24);
+            m_BuilderHelp.style.backgroundColor = CardBackground;
+            m_BuilderHelp.style.paddingLeft = m_BuilderHelp.style.paddingRight = 14;
+            m_BuilderHelp.style.paddingTop = m_BuilderHelp.style.paddingBottom = 5;
+            m_BuilderHelp.style.borderTopLeftRadius = m_BuilderHelp.style.borderTopRightRadius = 8f;
+            m_BuilderHelp.style.borderBottomLeftRadius = m_BuilderHelp.style.borderBottomRightRadius = 8f;
             m_BuilderHelp.style.unityTextAlign = TextAnchor.MiddleCenter;
             m_BuilderHelp.style.fontSize = 15;
             m_BuilderHelp.style.color = new Color(0.9f, 0.9f, 0.9f);
             m_BuilderHelp.style.textShadow = new TextShadow { offset = new Vector2(1f, 1f), blurRadius = 2f, color = new Color(0f, 0f, 0f, 0.9f) };
-            m_Builder.Add(m_BuilderHelp);
+            helpRow.Add(m_BuilderHelp);
         }
 
         // =====================================================================================

@@ -121,6 +121,25 @@ namespace Blocks.Gameplay.Core
             });
         }
 
+        /// <summary>
+        /// Gives a label whose text changes (a selected map / challenge / item name, a description, a status line)
+        /// a fixed size, so its popup doesn't grow, shrink and re-centre as the text changes (2026-11-15).
+        /// <paramref name="lines"/> lines tall at the label's font size (set the font size first); one line ends in
+        /// "..." if too long, more lines wrap. <paramref name="width"/> &lt;= 0 leaves the width alone.
+        /// </summary>
+        public static void FixTextBox(Label label, float width, int lines)
+        {
+            if (label == null) return;
+            float fontSize = label.style.fontSize.keyword == StyleKeyword.Undefined ? label.style.fontSize.value.value : 14f;
+            if (fontSize <= 0f) fontSize = 14f;
+            if (width > 0f) label.style.width = width;
+            label.style.height = Mathf.Ceil(Mathf.Max(1, lines) * fontSize * 1.35f);
+            label.style.flexShrink = 0;
+            label.style.overflow = Overflow.Hidden;
+            label.style.whiteSpace = lines > 1 ? WhiteSpace.Normal : WhiteSpace.NoWrap;
+            label.style.textOverflow = TextOverflow.Ellipsis;
+        }
+
         /// <summary>Focuses a button and applies its focused styling immediately (FocusInEvent may not have fired yet on the first frame).</summary>
         public static void FocusFirst(Button button)
         {

@@ -232,34 +232,34 @@ MonoBehaviour:
   maps:
   - displayName: Airship
     thumbnail: {fileID: 2800000, guid: df0c627b9bda5104c87d341391d8c1fc, type: 3}
-    flavorText: Map 1 flavor text
+    flavorText: Jump out of a dirigible and down an icy mountain.  Don't rush to the bottom as you can't go back up!
   - displayName: Dinosaur Zoo
     thumbnail: {fileID: 2800000, guid: 94a1043d74a1d2f4e8f7c589d81f1417, type: 3}
-    flavorText: Map 2 flavor text
+    flavorText: A curious zoo where dinosaurs have been cloned back to life.  Trek off the main path for dino-sized points!
   - displayName: Ninja Pirate Tower
     thumbnail: {fileID: 2800000, guid: 0e815fa450cae02429b3ebb9aba439c9, type: 3}
-    flavorText: Map 3 flavor text
-  - displayName: Red Rocks
-    thumbnail: {fileID: 2800000, guid: 6e62309371949c34eb8be7d70fdc5025, type: 3}
-    flavorText: Map 4 flavor text
+    flavorText: A fortress tower where ninjas and pirates have put aside their differences to create a utopian society.  Watch your footing and don't fall in the water!
+  - displayName: Dusk Canyon
+    thumbnail: {fileID: 2800000, guid: 3f647c0720a2dc749aaf981f745fb852, type: 3}
+    flavorText: During the day this canyon is sweltering, but at night it becomes frigid.  Look for secrets deep in the cave structure!
   - displayName: Sea Base
     thumbnail: {fileID: 2800000, guid: 1c1bb80c414d38243987057f1380d27d, type: 3}
-    flavorText: Map 5 flavor text
+    flavorText: A research base in the middle of the ocean.  The raging storm makes for slippery catwalks and strong winds!
   - displayName: Wizard Academy
     thumbnail: {fileID: 2800000, guid: b81cb528e002d4743977eef3c98d3101, type: 3}
-    flavorText: Map 6 flavor text
-  - displayName: Map 9
-    thumbnail: {fileID: 2800000, guid: 91f57b706159af848a1e6b3de3bd3f7b, type: 3}
-    flavorText: Map 7 flavor text
+    flavorText: A whimsical, maze-like castle where wizards go to study.  Enchanted objects make parkour extra tricky!
+  - displayName: The Spellevator
+    thumbnail: {fileID: 2800000, guid: 57648e5059fe347489b745cd5f5ee085, type: 3}
+    flavorText: A prestigious school attached to a space elevator.  Be careful not to fall off!
   - displayName: Invasion Mothership
     thumbnail: {fileID: 2800000, guid: fe84e1183a21c8640a38c1c38c41e25b, type: 3}
-    flavorText: Map 8 flavor text
+    flavorText: The mothership of the alien invaders.  Artificial gravity can turn your parkour upside down!
   - displayName: Last Stop
     thumbnail: {fileID: 2800000, guid: e454e0b0395729645b4241bd36951c6b, type: 3}
-    flavorText: Map 9 flavor text
+    flavorText: No gimmicks, no pickups, no items.  These floating platforms in space are the final destination on your parkour adventure!
   - displayName: Random
     thumbnail: {fileID: 2800000, guid: 0e8af1d8d6656504ea2512ddf5458531, type: 3}
-    flavorText: Map 10 flavor text
+    flavorText: Feeling lucky?  Leave it to chance and let the game pick the map!
   backSceneName: JoinPublic
   gameBrowserSceneName: GameBrowser
   selectSound: {fileID: 8300000, guid: 94cf81bf6cc94189874acf02a7153b02, type: 3}

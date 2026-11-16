@@ -110,8 +110,12 @@ namespace Blocks.Gameplay.Core
             public int PlayerId;
             public string Name;
             public int Score;
+            public int Correct, Incorrect; // predictions (PredictionStats, 2026-11-15)
             public readonly int[] Values = new int[WagerStats.StatCount];
         }
+
+        /// <summary>The prediction columns, right after Score (2026-11-15). Headers are LocStrings keys.</summary>
+        private static readonly string[] PredictionHeaders = { "TOTAL PREDICTIONS", "CORRECT PREDICTIONS", "INCORRECT PREDICTIONS" };
 
         /// <summary>One table: all rounds (Round == null) or one round.</summary>
         private class View
@@ -459,6 +463,8 @@ namespace Blocks.Gameplay.Core
                     }
                     row.Name = line.Name; // the latest
                     row.Score += line.Score;
+                    row.Correct += PredictionStats.Correct(round.RoundNumber, line.PlayerId);
+                    row.Incorrect += PredictionStats.Incorrect(round.RoundNumber, line.PlayerId);
                     for (int i = 0; i < row.Values.Length && i < line.Values.Length; i++) row.Values[i] += line.Values[i];
                 }
             }
@@ -469,7 +475,12 @@ namespace Blocks.Gameplay.Core
                 var view = new View { Round = round, Pickups = round.HasPickups, Items = round.HasItems, Dinosaurs = round.HasDinosaurs };
                 foreach (MatchStats.PlayerLine line in round.Players)
                 {
-                    var row = new Row { PlayerId = line.PlayerId, Name = line.Name, Score = line.Score };
+                    var row = new Row
+                    {
+                        PlayerId = line.PlayerId, Name = line.Name, Score = line.Score,
+                        Correct = PredictionStats.Correct(round.RoundNumber, line.PlayerId),
+                        Incorrect = PredictionStats.Incorrect(round.RoundNumber, line.PlayerId),
+                    };
                     for (int i = 0; i < row.Values.Length && i < line.Values.Length; i++) row.Values[i] = line.Values[i];
                     view.Rows.Add(row);
                 }
@@ -541,7 +552,7 @@ namespace Blocks.Gameplay.Core
                 if (column.Needs == Needs.Dinosaurs && !view.Dinosaurs) continue;
                 columns.Add(column);
             }
-            float width = ScoreWidth + columns.Count * CellWidth;
+            float width = ScoreWidth + (PredictionHeaders.Length + columns.Count) * CellWidth;
 
             // Header row (the "PLAYER" corner is fixed, outside it).
             m_HeaderRow.style.width = width;
@@ -549,6 +560,7 @@ namespace Blocks.Gameplay.Core
             scoreHeader.style.color = Gold;
             scoreHeader.style.backgroundColor = GoldTint;
             m_HeaderRow.Add(scoreHeader);
+            foreach (string header in PredictionHeaders) m_HeaderRow.Add(Cell(Loc.T(header), CellWidth, HeaderHeight, 12));
             foreach (Column column in columns) m_HeaderRow.Add(Cell(Loc.T(column.Header), CellWidth, HeaderHeight, 12));
 
             if (view.Rows.Count == 0)
@@ -593,6 +605,14 @@ namespace Blocks.Gameplay.Core
                 score.style.fontSize = 18;
                 scoreCell.Add(score);
                 bodyRow.Add(scoreCell);
+
+                bodyRow.Add(Cell((row.Correct + row.Incorrect).ToString(), CellWidth, RowHeight, 17));
+                Label correct = Cell(row.Correct.ToString(), CellWidth, RowHeight, 17);
+                if (row.Correct > 0) correct.style.color = PassedColor;
+                bodyRow.Add(correct);
+                Label incorrect = Cell(row.Incorrect.ToString(), CellWidth, RowHeight, 17);
+                if (row.Incorrect > 0) incorrect.style.color = MissedColor;
+                bodyRow.Add(incorrect);
 
                 foreach (Column column in columns)
                 {

@@ -79,6 +79,10 @@ namespace Blocks.Gameplay.Core
         private readonly List<ulong> m_ScoreboardOrder = new List<ulong>();
         private ulong m_ScoreboardCursor;
         private int m_ScoreboardSizeStep;
+        private float m_NextScoreSync;
+
+        /// <summary>A score cell is at least this many times its font size wide: room for 5 digits and the star (2026-11-15).</summary>
+        private const float k_ScoreCellEms = 4.6f;
         private static readonly float[] k_ScoreboardFontSizes = { 16f, 14f, 12f, 10f };
         private static readonly float[] k_ScoreboardRowPadding = { 4f, 3f, 2f, 1f };
 
@@ -127,9 +131,11 @@ namespace Blocks.Gameplay.Core
             public StarLabel ScoreLabel;
             public PlayerScore PlayerScoreComponent;
             public System.Action AnyScoreChanged;
+            public int Shown;
 
             public void HandleScoreChanged(int previousValue, int newValue)
             {
+                Shown = newValue;
                 if (ScoreLabel != null)
                 {
                     ScoreLabel.text = StarLabel.Amount(newValue);
@@ -619,7 +625,9 @@ namespace Blocks.Gameplay.Core
         /// <summary>Keeps the stamina bar just above the player's head on screen, and hides it once stamina has been full for a moment.</summary>
         private void LateUpdate()
         {
-            if (!IsOwner || m_StaminaFloat == null) return;
+            if (!IsOwner) return;
+            SyncScoreboardScores();
+            if (m_StaminaFloat == null) return;
 
             if (m_StaminaFullSince >= 0f && Time.time - m_StaminaFullSince >= k_StaminaHideDelay)
             {
@@ -949,11 +957,13 @@ namespace Blocks.Gameplay.Core
                 bool outOfLives = finished && RoundTimer.Instance.IsPlayerOut(clientId);
                 var nameLabel = new Label(NetworkPlayers.GetPlayerLabel(clientId) + (outOfLives ? " " + Loc.T("(out)") : finished ? " " + Loc.T("(finished)") : ""));
                 nameLabel.AddToClassList("scoreboard-name");
+                FixNameCell(nameLabel);
                 if (finished) nameLabel.AddToClassList("scoreboard-name--finished");
                 row.Add(nameLabel);
 
                 var scoreLabel = new StarLabel(StarLabel.Amount(playerScore.Score), Justify.FlexEnd);
                 scoreLabel.AddToClassList("scoreboard-score");
+                FixScoreCell(scoreLabel);
                 row.Add(scoreLabel);
 
                 m_ScoreboardContainer.Add(row);
@@ -964,7 +974,8 @@ namespace Blocks.Gameplay.Core
                     Element = row,
                     ScoreLabel = scoreLabel,
                     PlayerScoreComponent = playerScore,
-                    AnyScoreChanged = UpdateTeamRows
+                    AnyScoreChanged = UpdateTeamRows,
+                    Shown = playerScore.Score
                 };
                 playerScore.ScoreChanged += scoreboardRow.HandleScoreChanged;
                 m_ScoreboardRows[clientId] = scoreboardRow;
@@ -1041,7 +1052,11 @@ namespace Blocks.Gameplay.Core
                 if (!row.ClassListContains("scoreboard-row")) continue;
                 row.style.paddingTop = padding;
                 row.style.paddingBottom = padding;
-                foreach (VisualElement cell in row.Children()) cell.style.fontSize = size;
+                foreach (VisualElement cell in row.Children())
+                {
+                    cell.style.fontSize = size;
+                    if (cell.ClassListContains("scoreboard-score")) cell.style.minWidth = Mathf.Round(size * k_ScoreCellEms);
+                }
             }
         }
 
@@ -1054,15 +1069,62 @@ namespace Blocks.Gameplay.Core
 
             var nameLabel = new Label(title);
             nameLabel.AddToClassList("scoreboard-name");
+            FixNameCell(nameLabel);
             row.Add(nameLabel);
 
             var valueLabel = new StarLabel(StarLabel.Amount(0), Justify.FlexEnd);
             valueLabel.AddToClassList("scoreboard-score");
             valueLabel.AddToClassList(scoreClass);
+            FixScoreCell(valueLabel);
             row.Add(valueLabel);
 
             m_ScoreboardContainer.Add(row);
             return valueLabel;
+        }
+
+        /// <summary>
+        /// Score cells (2026-11-15): one line, never squeezed, at least wide enough for a 5-digit score and its star
+        /// (the width follows the font size, ApplyScoreboardSize). Before, a long name pushed the star onto a second line.
+        /// </summary>
+        private void FixScoreCell(StarLabel label)
+        {
+            label.style.flexWrap = Wrap.NoWrap;
+            label.style.flexShrink = 0;
+            label.style.minWidth = Mathf.Round(k_ScoreboardFontSizes[m_ScoreboardSizeStep] * k_ScoreCellEms);
+        }
+
+        /// <summary>Name cells take what's left of the row and end in "..." if that's not enough.</summary>
+        private static void FixNameCell(Label label)
+        {
+            label.style.flexShrink = 1;
+            label.style.flexGrow = 1;
+            label.style.minWidth = 0;
+            label.style.whiteSpace = WhiteSpace.NoWrap;
+            label.style.overflow = Overflow.Hidden;
+            label.style.textOverflow = TextOverflow.Ellipsis;
+            label.style.marginRight = 6;
+        }
+
+        /// <summary>
+        /// Every 0.25 s, puts each row's live score back on the scoreboard if it differs from what's shown
+        /// (2026-11-15). A score set while its row was being made - the owner's starting points at spawn, or a
+        /// remote player's first replicated value - raised no ScoreChanged, so the row kept showing 0 through
+        /// the flyover and into the round, while TOTAL (added up live) was right.
+        /// </summary>
+        private void SyncScoreboardScores()
+        {
+            if (m_ScoreboardRows.Count == 0 || Time.unscaledTime < m_NextScoreSync) return;
+            m_NextScoreSync = Time.unscaledTime + 0.25f;
+
+            foreach (ScoreboardRow row in m_ScoreboardRows.Values)
+            {
+                if (row.PlayerScoreComponent == null || row.ScoreLabel == null) continue;
+                int score = row.PlayerScoreComponent.Score;
+                if (score == row.Shown) continue;
+                row.Shown = score;
+                row.ScoreLabel.text = StarLabel.Amount(score);
+            }
+            UpdateTeamRows(); // TARGET can also arrive late
         }
 
         /// <summary>Re-adds everyone's score into TOTAL and refreshes TARGET (green once the team has reached it).</summary>

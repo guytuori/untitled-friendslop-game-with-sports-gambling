@@ -147,7 +147,7 @@
     position: absolute;
     top: 20px;
     left: 20px;
-    width: 240px;
+    width: 280px; /* 240 -> 280 (2026-11-15): room for a name and a 5-digit score */
     max-height: 78%;
     overflow: hidden;
     background-color: rgba(0, 0, 0, 0.5);

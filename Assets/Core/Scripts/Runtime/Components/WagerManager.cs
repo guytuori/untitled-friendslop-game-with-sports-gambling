@@ -82,13 +82,13 @@ namespace Blocks.Gameplay.Core
 
         [Header("Pacing")]
         [Tooltip("Shortest gap between two new wagers (seconds).")]
-        [SerializeField] private float minSpawnInterval = 3f;
+        [SerializeField] private float minSpawnInterval = 2f;
         [Tooltip("Longest gap between two new wagers when something is happening (seconds).")]
-        [SerializeField] private float maxSpawnInterval = 5f;
+        [SerializeField] private float maxSpawnInterval = 3f;
         [Tooltip("Seconds into a round before the first wager.")]
         [SerializeField] private float firstWagerDelay = 5f;
         [Tooltip("At least this many seconds between 'no particular trigger' wagers.")]
-        [SerializeField] private float idleWagerInterval = 10f;
+        [SerializeField] private float idleWagerInterval = 7f;
         [Tooltip("A trigger action only counts for this many seconds while waiting for the cooldown.")]
         [SerializeField] private float triggerMemorySeconds = 3f;
 
@@ -315,6 +315,8 @@ namespace Blocks.Gameplay.Core
         {
             if ((ulong)playerId == NetworkPlayers.LocalClientId) LocalBetAccepted?.Invoke(wagerId, yes, cost);
             BetAccepted?.Invoke(playerId, wagerId, yes, cost);
+            int round = RoundTimer.Instance != null ? RoundTimer.Instance.RoundNumber : MatchProgress.RoundNumber;
+            PredictionStats.BetPlaced(playerId, wagerId, yes, round); // Game Results' prediction columns
         }
 
         /// <summary>An open wager's text as this player sees it (false once it has settled).</summary>
@@ -340,6 +342,7 @@ namespace Blocks.Gameplay.Core
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void WagerSettledRpc(int wagerId, NetworkBool yesWon, NetworkBool refunded)
         {
+            PredictionStats.Settled(wagerId, yesWon, refunded);
             WagerSettled?.Invoke(wagerId, yesWon, refunded);
         }
 

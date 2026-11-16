@@ -48,7 +48,11 @@ namespace Blocks.Gameplay.Core
         /// <summary>The rounds played so far in this match, in order.</summary>
         public static IReadOnlyList<Round> Rounds => s_Rounds;
 
-        public static void Clear() => s_Rounds.Clear();
+        public static void Clear()
+        {
+            s_Rounds.Clear();
+            PredictionStats.Clear();
+        }
 
         /// <summary>Records the round that just ended (a second call for the same round number replaces the first).</summary>
         public static void Capture(int roundNumber, bool passed, int teamTotal, int teamTarget)

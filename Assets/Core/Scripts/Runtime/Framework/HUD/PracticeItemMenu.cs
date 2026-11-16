@@ -192,15 +192,15 @@ namespace Blocks.Gameplay.Core
             m_NameLabel.style.fontSize = 22;
             m_NameLabel.style.color = Color.white;
             m_NameLabel.style.marginTop = 10;
+            m_NameLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+            MenuUI.FixTextBox(m_NameLabel, Columns * CellSlot + ScrollBarWidth + 8f, 1); // fixed size: the panel doesn't move as the selection changes
             panel.Add(m_NameLabel);
 
             m_DescriptionLabel = new Label("");
             m_DescriptionLabel.style.fontSize = 15;
             m_DescriptionLabel.style.color = new Color(0.8f, 0.8f, 0.8f);
-            m_DescriptionLabel.style.minHeight = 22;
-            m_DescriptionLabel.style.maxWidth = Columns * CellSlot;
-            m_DescriptionLabel.style.whiteSpace = WhiteSpace.Normal;
             m_DescriptionLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+            MenuUI.FixTextBox(m_DescriptionLabel, Columns * CellSlot, 3);
             panel.Add(m_DescriptionLabel);
 
             var buttons = new VisualElement();

@@ -177,6 +177,7 @@ namespace Blocks.Gameplay.Core
             m_StatusLabel.style.fontSize = 14;
             m_StatusLabel.style.marginTop = 8;
             m_StatusLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+            MenuUI.FixTextBox(m_StatusLabel, 0f, 1); // "Loading..." doesn't make the menu grow (2026-11-15)
             m_MenuPanel.Add(m_StatusLabel);
             m_Overlay.Add(m_MenuPanel);
 
@@ -231,6 +232,7 @@ namespace Blocks.Gameplay.Core
             m_FinishTimeLabel.style.fontSize = 20;
             m_FinishTimeLabel.style.marginBottom = 12;
             m_FinishTimeLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+            MenuUI.FixTextBox(m_FinishTimeLabel, 0f, 3); // time, best / record, and the item line - always 3 lines tall
             m_FinishPanel.Add(m_FinishTimeLabel);
 
             m_FinishFirstButton = AddButton(m_FinishPanel, "Retry", Retry);
@@ -242,6 +244,7 @@ namespace Blocks.Gameplay.Core
             m_FinishStatusLabel.style.fontSize = 14;
             m_FinishStatusLabel.style.marginTop = 8;
             m_FinishStatusLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+            MenuUI.FixTextBox(m_FinishStatusLabel, 0f, 1);
             m_FinishPanel.Add(m_FinishStatusLabel);
             m_FinishPanel.style.display = DisplayStyle.None;
             m_Overlay.Add(m_FinishPanel);

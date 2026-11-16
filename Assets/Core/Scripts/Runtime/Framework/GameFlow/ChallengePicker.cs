@@ -212,6 +212,8 @@ namespace Blocks.Gameplay.Core
             m_NameLabel.style.fontSize = 22;
             m_NameLabel.style.color = Color.white;
             m_NameLabel.style.marginTop = 10;
+            m_NameLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+            MenuUI.FixTextBox(m_NameLabel, Columns * CellSlot + ScrollBarWidth + 8f, 1); // fixed size: the panel doesn't move as the name changes
             panel.Add(m_NameLabel);
 
             // The selected challenge's best time on this computer (9:59.99 until one is set - PracticeMode).
@@ -220,13 +222,14 @@ namespace Blocks.Gameplay.Core
             m_BestLabel.style.color = new Color(1f, 0.85f, 0.35f);
             m_BestLabel.style.marginTop = 2;
             m_BestLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+            MenuUI.FixTextBox(m_BestLabel, Columns * CellSlot + ScrollBarWidth + 8f, 1);
             panel.Add(m_BestLabel);
 
             m_StatusLabel = new Label("");
             m_StatusLabel.style.fontSize = 15;
             m_StatusLabel.style.color = ErrorColor;
-            m_StatusLabel.style.minHeight = 22;
             m_StatusLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+            MenuUI.FixTextBox(m_StatusLabel, Columns * CellSlot + ScrollBarWidth + 8f, 1);
             panel.Add(m_StatusLabel);
 
             var buttons = new VisualElement();

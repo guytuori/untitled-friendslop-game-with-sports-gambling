@@ -42,8 +42,8 @@ loop point: N/A
 Invasion_Mothership.mp3 //not implemented yet
 loop point: N/A
 
-12 - Map 8 work in progress
-Map8.mp3 //not implemented yet
+12 - Miss Spell
+Miss Spell.mp3 //not implemented yet
 loop point: N/A
 
 13 - Last Stop

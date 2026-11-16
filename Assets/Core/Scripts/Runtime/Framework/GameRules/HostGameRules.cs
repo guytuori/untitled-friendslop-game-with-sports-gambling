@@ -22,7 +22,7 @@ namespace Blocks.Gameplay.Core
         public string MapName = "Random";
         public int MaxPlayers = 8;
         public int RoundTimeSeconds = 180;
-        public int BonusTimeSeconds = 120;
+        public int BonusTimeSeconds = 180;
         public int Lives = -1;
         public int StartingPoints = 1000;
         public int DeathPenalty = 50;
@@ -35,7 +35,7 @@ namespace Blocks.Gameplay.Core
         /// team must average by the end of round 1. The round's team target is this times the number of
         /// players (times <see cref="TargetScoreGrowth"/> once per round already cleared).
         /// </summary>
-        public int AverageTargetScore = 3000;
+        public int AverageTargetScore = 2000;
 
         /// <summary>Target Score Growth (Host Game screen, host only): the target is multiplied by this after every round the team clears. 1.0 = never gets harder.</summary>
         public float TargetScoreGrowth = 1.05f;
@@ -105,23 +105,23 @@ namespace Blocks.Gameplay.Core
     {
         public static HostGameRulesData Normal => new HostGameRulesData
         {
-            MapName = "Random", MaxPlayers = 8, RoundTimeSeconds = 180, BonusTimeSeconds = 120, Lives = -1,
+            MapName = "Random", MaxPlayers = 8, RoundTimeSeconds = 180, BonusTimeSeconds = 180, Lives = -1,
             StartingPoints = 1000, DeathPenalty = 50, WagerPayout = 3f, ItemsEnabled = true, PickupsEnabled = true,
-            AverageTargetScore = 3000, TargetScoreGrowth = 1.05f, MaxRounds = 5
+            AverageTargetScore = 2000, TargetScoreGrowth = 1.05f, MaxRounds = 5
         };
 
         public static HostGameRulesData Hard => new HostGameRulesData
         {
-            MapName = "Random", MaxPlayers = 8, RoundTimeSeconds = 150, BonusTimeSeconds = 60, Lives = 10,
+            MapName = "Random", MaxPlayers = 8, RoundTimeSeconds = 150, BonusTimeSeconds = 150, Lives = 10,
             StartingPoints = 500, DeathPenalty = 100, WagerPayout = 3f, ItemsEnabled = true, PickupsEnabled = true,
-            AverageTargetScore = 3600, TargetScoreGrowth = 1.1f, MaxRounds = -1
+            AverageTargetScore = 3000, TargetScoreGrowth = 1.1f, MaxRounds = -1
         };
 
         public static HostGameRulesData VeryHard => new HostGameRulesData
         {
-            MapName = "Last Stop", MaxPlayers = 4, RoundTimeSeconds = 90, BonusTimeSeconds = 30, Lives = 1,
+            MapName = "Last Stop", MaxPlayers = 4, RoundTimeSeconds = 90, BonusTimeSeconds = 90, Lives = 1,
             StartingPoints = 100, DeathPenalty = -1, WagerPayout = 2.5f, ItemsEnabled = false, PickupsEnabled = false,
-            AverageTargetScore = 4200, TargetScoreGrowth = 1.1f, MaxRounds = -1
+            AverageTargetScore = 4000, TargetScoreGrowth = 1.1f, MaxRounds = -1
         };
     }
 

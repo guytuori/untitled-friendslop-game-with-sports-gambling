@@ -54,10 +54,10 @@ namespace Blocks.Gameplay.Core
         public ChallengeDefinition Definition { get; private set; }
 
         /// <summary>Points for completing a 16x16 challenge (any of them - set by size since 2026-10-30).</summary>
-        public const int PointsFor16 = 100;
+        public const int PointsFor16 = 150; // 100 -> 150 (2026-11-15): more points in the economy
 
         /// <summary>Points for completing a 32x32 challenge.</summary>
-        public const int PointsFor32 = 250;
+        public const int PointsFor32 = 400; // 250 -> 400 (2026-11-15)
 
         /// <summary>
         /// Points for completing it: by size - <see cref="PointsFor16"/> or <see cref="PointsFor32"/> - the same

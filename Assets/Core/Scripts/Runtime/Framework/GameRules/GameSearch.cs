@@ -239,13 +239,13 @@ namespace Blocks.Gameplay.Core
 
         private static readonly string[] MapNames =
         {
-            "Airship", "Dinosaur Zoo", "Ninja Pirate Tower", "Red Rocks", "Sea Base", "Wizard Academy",
-            "Invasion Mothership", "Map 9", "Last Stop", "Random"
+            "Airship", "Dinosaur Zoo", "Ninja Pirate Tower", "Dusk Canyon", "Sea Base", "Wizard Academy",
+            "Invasion Mothership", "The Spellevator", "Last Stop", "Random"
         };
 
         private static readonly int[] MaxPlayerChoices = { 4, 6, 8, 10, 12, 16 };
         private static readonly int[] RoundTimeChoices = { 60, 90, 120, 150, 180, 240, 300, 360, 420, 480 };
-        private static readonly int[] BonusTimeChoices = { 0, 30, 40, 50, 60, 70, 80, 90, 120, 180 };
+        private static readonly int[] BonusTimeChoices = { 60, 90, 120, 150, 180, 240, 300, 360, 420, 480 }; // same as Round Time (2026-11-15)
         private static readonly int[] LivesChoices = { 1, 3, 5, 10, 20, -1 };
         private static readonly int[] StartingPointsChoices = { 0, 100, 500, 1000, 1500, 2000 };
         private static readonly int[] DeathPenaltyChoices = { 0, 25, 50, 100, 200, 500, -1 };

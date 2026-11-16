@@ -100,9 +100,9 @@ namespace Blocks.Gameplay.Core
 
         private static readonly int[] MaxPlayerOptions = BuildRange(2, 16);
         private static readonly int[] RoundTimeOptions = { 60, 90, 120, 150, 180, 240, 300, 360, 420, 480 };
-        private static readonly int[] BonusTimeOptions = { 0, 30, 40, 50, 60, 70, 80, 90, 120, 180 };
+        private static readonly int[] BonusTimeOptions = RoundTimeOptions; // the same choices as Round Time (2026-11-15)
         private static readonly int[] MaxRoundsOptions = { 3, 4, 5, 6, 7, 8, 9, -1 }; // -1 = No Limit
-        private static readonly int[] AverageTargetScoreOptions = { 3000, 3200, 3400, 3600, 4000, 4200, 4400, 4600, 4800, 5000 };
+        private static readonly int[] AverageTargetScoreOptions = { 1500, 2000, 3000, 3200, 3400, 3600, 4000, 4200, 4400, 4600, 4800, 5000 }; // 1500 and 2000 added 2026-11-15
         private static readonly float[] TargetScoreGrowthOptions = { 1.0f, 1.05f, 1.1f, 1.15f, 1.2f };
         private static readonly int[] LivesOptions = BuildLivesOptions(); // 1-20, then -1 (Unlimited)
         private static readonly int[] StartingPointsOptions = { 0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1500, 2000 };
@@ -151,6 +151,8 @@ namespace Blocks.Gameplay.Core
         private const float ValueWidth = 300f;
         private const float RowSpacing = 8f;
         private const float ThumbnailWidth = 96f;
+        /// <summary>Height of the map flavor text: 3 lines at font size 15, so hovering maps never shifts the rows below.</summary>
+        public const float FlavorTextHeight = 60f;
         private const float ThumbnailHeight = 54f;
         private const float ColumnTop = 30f;
         private const float BottomButtonMargin = 40f;
@@ -312,7 +314,7 @@ namespace Blocks.Gameplay.Core
                 Flag(() => m_Filter.AllRoundTimes, v => m_Filter.AllRoundTimes = v));
 
             AddSliderRow(column, "BONUS TIME", BonusTimeOptions.Length,
-                () => IndexOf(BonusTimeOptions, m_Rules.BonusTimeSeconds, 8),
+                () => IndexOf(BonusTimeOptions, m_Rules.BonusTimeSeconds, 4),
                 i => GameRulesFormat.Time(BonusTimeOptions[i]),
                 i => m_Rules.BonusTimeSeconds = BonusTimeOptions[i],
                 Flag(() => m_Filter.AllBonusTimes, v => m_Filter.AllBonusTimes = v));
@@ -335,7 +337,7 @@ namespace Blocks.Gameplay.Core
             if (!IsFilterMode)
             {
                 AddSliderRow(column, "AVERAGE TARGET SCORE", AverageTargetScoreOptions.Length,
-                    () => IndexOf(AverageTargetScoreOptions, m_Rules.AverageTargetScore, 0),
+                    () => IndexOf(AverageTargetScoreOptions, m_Rules.AverageTargetScore, 1),
                     i => AverageTargetScoreOptions[i].ToString(CultureInfo.InvariantCulture),
                     i => m_Rules.AverageTargetScore = AverageTargetScoreOptions[i],
                     null);
@@ -373,7 +375,7 @@ namespace Blocks.Gameplay.Core
                 i => m_Rules.DeathPenalty = DeathPenaltyOptions[i],
                 Flag(() => m_Filter.AllDeathPenalties, v => m_Filter.AllDeathPenalties = v));
 
-            AddSliderRow(column, "WAGER PAYOUT", WagerPayoutOptions.Length,
+            AddSliderRow(column, "PREDICTION PAYOUT", WagerPayoutOptions.Length,
                 () => IndexOf(WagerPayoutOptions, m_Rules.WagerPayout, 1),
                 i => GameRulesFormat.Payout(WagerPayoutOptions[i]),
                 i => m_Rules.WagerPayout = WagerPayoutOptions[i],
@@ -712,6 +714,10 @@ namespace Blocks.Gameplay.Core
             m_MapFlavorLabel.style.fontSize = 15;
             m_MapFlavorLabel.style.width = ControlWidth;
             m_MapFlavorLabel.style.whiteSpace = WhiteSpace.Normal;
+            // Fixed height (room for 3 lines, as some translations need) so hovering a map with shorter or
+            // longer text doesn't push the rows below up and down.
+            m_MapFlavorLabel.style.height = FlavorTextHeight;
+            m_MapFlavorLabel.style.flexShrink = 0;
             flavorRow.Add(m_MapFlavorLabel);
             parent.Add(flavorRow);
 

@@ -10,7 +10,7 @@ namespace Blocks.Gameplay.Core
     /// Since 2026-10-17 the reward is flat: run through the start flag, reach the end flag, get the points - once
     /// per player per round (see <see cref="ChallengeManager"/>). The old death and time pars (and their bonuses)
     /// are gone; going fast just leaves more time for other challenges. Since 2026-10-30 the points are set by
-    /// size for every challenge (ChallengeCourse.PointsFor16 / PointsFor32: 100 / 250), so
+    /// size for every challenge (ChallengeCourse.PointsFor16 / PointsFor32: 150 / 400), so
     /// <see cref="basePoints"/> is no longer used.
     /// </summary>
     [CreateAssetMenu(fileName = "NewChallengeDefinition", menuName = "Game Rules/Challenge Definition")]
@@ -21,7 +21,7 @@ namespace Blocks.Gameplay.Core
         public string challengeName = "New Challenge";
 
         [Header("Reward")]
-        [Tooltip("Not used any more: every 16x16 challenge is worth 100 and every 32x32 250 (ChallengeCourse.PointsFor16 / PointsFor32).")]
+        [Tooltip("Not used any more: every 16x16 challenge is worth 150 and every 32x32 400 (ChallengeCourse.PointsFor16 / PointsFor32).")]
         public int basePoints = 100;
     }
 }
