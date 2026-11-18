@@ -11,7 +11,7 @@ namespace Blocks.Gameplay.Core
     ///
     /// WHAT PLAYS WHEN (all automatic - nothing in any scene needs setting up):
     ///   - On each full scene load: TitleScreen -> the title song; RoundResults -> the round-won song;
-    ///     FinalScore (the old game-over scene, no longer loaded) -> the round-lost song; [BB] Core -> whatever was playing fades
+    ///     FinalScore (the old game-over scene, no longer loaded) -> the round-lost song; the Core scene -> whatever was playing fades
     ///     out (the match takes over, below); SplashScreen -> nothing; any other scene is a menu -> the menu song
     ///     if there is one, else the title song is left to finish, else silence. Additive loads (the in-game
     ///     settings screens) don't count.
@@ -39,7 +39,7 @@ namespace Blocks.Gameplay.Core
     {
         private const string TitleScene = "TitleScreen";
         private const string SplashScene = "SplashScreen";
-        private const string MatchScene = "[BB] Core";
+        private const string MatchScene = "Core";
         private const string CreditsScene = "Credits";
         private const string HowToPlayScene = "HowToPlay";
         private const string RoundResultsScene = "RoundResults";
@@ -200,7 +200,7 @@ namespace Blocks.Gameplay.Core
             }
         }
 
-        /// <summary>In [BB] Core: the song for the round's current phase.</summary>
+        /// <summary>In the Core scene: the song for the round's current phase.</summary>
         private void FollowMatch()
         {
             RoundTimer round = RoundTimer.Instance;

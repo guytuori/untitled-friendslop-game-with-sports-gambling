@@ -16,3 +16,4 @@ MonoBehaviour:
   challengeSuccess: {fileID: 8300000, guid: 346ffc1cc22f7b346aac257a9a822188, type: 3}
   points: {fileID: 8300000, guid: 2b9551580b1c98240b23059d1c3edb51, type: 3}
   spawn: {fileID: 8300000, guid: 96332850af87b0540938dbb92598de89, type: 3}
+  cannon: {fileID: 8300000, guid: 5eed561c8b975154aa9823761b5fd920, type: 3}

@@ -24,13 +24,13 @@ namespace Blocks.Gameplay.Core
         /// <summary>Diameter right at the ground, in meters.</summary>
         public const float Diameter = 0.9f;
 
-        /// <summary>Darkness right at the ground (0-1).</summary>
-        public const float NearAlpha = 0.55f;
+        /// <summary>Darkness right at the ground (0-1). 0.55 -> 0.85 (2026-11-18: still hard to see).</summary>
+        public const float NearAlpha = 0.85f;
 
         /// <summary>Height above the ground where it's smallest / lightest.</summary>
         public const float FarHeight = 15f;
         public const float FarScale = 0.55f;
-        public const float FarAlpha = 0.25f;
+        public const float FarAlpha = 0.5f; // 0.25 -> 0.5 (2026-11-18)
 
         /// <summary>Feet this far off the ground: starts fading in; fully shown by <see cref="FadeInFull"/>.</summary>
         public const float FadeInStart = 0.12f;
@@ -185,7 +185,7 @@ namespace Blocks.Gameplay.Core
                 for (int x = 0; x < Size; x++)
                 {
                     float r = Mathf.Sqrt((x - half) * (x - half) + (y - half) * (y - half)) / half; // 0 centre .. 1 edge
-                    float a = 1f - Mathf.SmoothStep(0.55f, 1f, r);                                    // solid middle, soft rim
+                    float a = 1f - Mathf.SmoothStep(0.7f, 1f, r);                                     // solid middle (70%, was 55%), soft rim
                     pixels[y * Size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(Mathf.Clamp01(a) * 255f));
                 }
             }

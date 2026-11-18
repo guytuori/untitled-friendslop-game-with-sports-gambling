@@ -6,7 +6,7 @@ namespace Blocks.Gameplay.Core
     ///
     /// SceneRefreshSetup's game-logic refresh step (Friendslop > Refresh Everything From Assets) discovers
     /// every concrete type implementing this interface (via UnityEditor.TypeCache) and makes sure exactly one
-    /// instance exists directly in "[BB] Core.unity", creating it if missing. A brand new manager-style class
+    /// instance exists directly in "Core.unity", creating it if missing. A brand new manager-style class
     /// (the next RoundTimer/ChallengeManager) just needs to implement this interface (no methods required -
     /// it's a pure marker) to be picked up automatically, with no changes needed to SceneRefreshSetup itself.
     /// </summary>

@@ -72,7 +72,7 @@ namespace Blocks.Gameplay.Core
 
             if (!AllStartingPoints && game.StartingPoints != Values.StartingPoints) return false;
             if (!AllDeathPenalties && game.DeathPenalty != Values.DeathPenalty) return false;
-            if (!AllWagerPayouts && !Mathf.Approximately(game.WagerPayout, Values.WagerPayout)) return false;
+            // Wager Payout isn't a rule any more (2026-11-17: a winning share always pays 100), so it's never filtered on.
             if (!AllItems && game.ItemsEnabled != Values.ItemsEnabled) return false;
             if (!AllPickups && game.PickupsEnabled != Values.PickupsEnabled) return false;
 

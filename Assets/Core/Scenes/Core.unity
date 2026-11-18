@@ -808,8 +808,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7941b351d1df401a8fe87425816aa466, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.WagerManager
-  minSpawnInterval: 2
-  maxSpawnInterval: 3
+  minSpawnInterval: 2.5
+  maxSpawnInterval: 2.5
   firstWagerDelay: 5
   idleWagerInterval: 7
   triggerMemorySeconds: 3

@@ -7,7 +7,7 @@ namespace Blocks.Gameplay.Core
 {
     /// <summary>
     /// The round: its two countdowns, who has reached the end point, the team's target score, and what
-    /// happens when the round ends. One per gameplay scene (placed in [BB] Core, see ISceneSingleton).
+    /// happens when the round ends. One per gameplay scene (placed in the Core scene, see ISceneSingleton).
     ///
     /// Networking (Photon Fusion, Shared mode): a scene object owned by the session's master client ("Is
     /// Master Client Object" on its NetworkObject), which runs everything below; everyone else reads the

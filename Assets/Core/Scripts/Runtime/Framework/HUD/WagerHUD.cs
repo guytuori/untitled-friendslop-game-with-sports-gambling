@@ -15,11 +15,17 @@ namespace Blocks.Gameplay.Core
     /// DISMISS, and the next three waiting below it, dimmer. Answered with the Wager Yes / Wager No / Dismiss
     /// Wager keys from Change Keybindings (1 / 2 / 3, or RB / RT / LT by default), or by clicking while the
     /// cursor is free. Only wagers this player can bet on are listed: still open for betting, not about
-    /// themselves (unless they're alone), not already answered, and not after they've finished the round.
+    /// themselves (unless they're alone), not dismissed, and not after they've finished the round. Each row shows
+    /// how long betting stays open.
     ///
-    /// PHONE (bottom right): this player's bets that haven't settled yet - the wager and what they bet. If
-    /// they don't all fit, the list scrolls up slowly in a loop, about once every 10 seconds. A settled bet
-    /// disappears and a notification says whether it won.
+    /// SHARES (2026-11-17): YES / NO buys shares at the shown price (a winning share pays 100) - as many as the
+    /// Purchase Multiplier (3 / A by default; cycles x1 -> x2 -> x3 -> x5). One press per wager: YES, NO or DISMISS,
+    /// and it's off the ticker, on to the next one.
+    ///
+    /// PHONE (bottom right): this player's bets that haven't settled yet - the wager, the side and shares, how far
+    /// the player has got ("3/5") and the time left ("5s"; N/A for challenge ones, which end with the challenge).
+    /// Sorted by time left; ones with under <see cref="PinSeconds"/> left are pinned at the top, and the rest scroll
+    /// up slowly in a loop if they don't fit. A settled bet disappears and a notification says whether it won.
     ///
     /// OTHER PLAYERS' PREDICTIONS (2026-11-10): View Previous / Next Player's Predictions (5 / T, D-Pad Left /
     /// Right by default) flip the phone to another player's open predictions, in scoreboard order and round
@@ -37,6 +43,10 @@ namespace Blocks.Gameplay.Core
         private const float MinScrollSpeed = 12f;
         private const float ScrollGap = 24f;
         private const string PhoneTexturePath = "Wagers/Phone";
+        private const float PinSeconds = 15f;
+
+        /// <summary>The Purchase Multiplier steps (How To Play: x1, x2, x3, x5).</summary>
+        private static readonly int[] Multipliers = { 1, 2, 3, 5 };
 
         private static readonly Color YesColor = new Color(0.1f, 0.55f, 0.15f);
         private static readonly Color NoColor = new Color(0.85f, 0.1f, 0.1f);
@@ -49,6 +59,8 @@ namespace Blocks.Gameplay.Core
             public Button Yes;
             public Button No;
             public Button Dismiss;
+            public Label Timer;
+            public Label Multiplier;
             public int WagerId = -1;
         }
 
@@ -57,6 +69,7 @@ namespace Blocks.Gameplay.Core
             public int WagerId;
             public string Text;
             public bool Yes;
+            public int Shares;
             public int Cost;
         }
 
@@ -64,8 +77,10 @@ namespace Blocks.Gameplay.Core
         private WagerManager m_Manager;
         private VisualElement m_Ticker;
         private readonly List<TickerRow> m_Rows = new List<TickerRow>();
-        private readonly HashSet<int> m_Answered = new HashSet<int>();
+        private readonly HashSet<int> m_Dismissed = new HashSet<int>();
+        private readonly Dictionary<int, bool> m_MySide = new Dictionary<int, bool>();   // answered YES / NO (off the ticker)
         private readonly Dictionary<int, string> m_AnsweredText = new Dictionary<int, string>();
+        private int m_MultiplierIndex;
         private readonly List<PhoneEntry> m_PhoneEntries = new List<PhoneEntry>();
         private List<WagerManager.WagerView> m_Offers = new List<WagerManager.WagerView>();
 
@@ -80,6 +95,9 @@ namespace Blocks.Gameplay.Core
         private VisualElement m_PhoneScroller;
         private VisualElement m_PhoneCopyA;
         private VisualElement m_PhoneCopyB;
+        private VisualElement m_PinnedList;
+        private string m_PhoneLayoutKey;
+        private readonly List<(int WagerId, Label Progress, Label Time)> m_LiveLabels = new List<(int, Label, Label)>();
         private float m_ScrollOffset;
         private float m_NextRefreshTime;
 
@@ -148,6 +166,26 @@ namespace Blocks.Gameplay.Core
                 row.Text.style.textOverflow = TextOverflow.Ellipsis;
                 row.Root.Add(row.Text);
 
+                // Seconds left to bet, and (current row) the purchase multiplier.
+                row.Timer = new Label("");
+                row.Timer.style.color = new Color(0.35f, 0.35f, 0.35f);
+                row.Timer.style.fontSize = current ? 14 : 12;
+                row.Timer.style.minWidth = 34;
+                row.Timer.style.unityTextAlign = TextAnchor.MiddleRight;
+                row.Timer.style.marginLeft = 6;
+                row.Root.Add(row.Timer);
+
+
+                if (current)
+                {
+                    row.Multiplier = new Label("");
+                    row.Multiplier.style.color = Color.black;
+                    row.Multiplier.style.fontSize = 14;
+                    row.Multiplier.style.unityFontStyleAndWeight = FontStyle.Bold;
+                    row.Multiplier.style.marginLeft = 8;
+                    row.Root.Add(row.Multiplier);
+                }
+
                 int index = i;
                 row.Yes = MakeTickerButton(YesColor, current, () => Answer(index, AnswerKind.Yes));
                 row.No = MakeTickerButton(NoColor, current, () => Answer(index, AnswerKind.No));
@@ -212,7 +250,8 @@ namespace Blocks.Gameplay.Core
             header.style.fontSize = 11;
             m_PhoneViewport.Add(header);
 
-            // The scrolling list lives in its own clipped area under the header.
+            // Under the header: the pinned predictions (under PinSeconds left), then the scrolling list in its own
+            // clipped area below them.
             var listArea = new VisualElement { pickingMode = PickingMode.Ignore };
             listArea.style.position = Position.Absolute;
             listArea.style.top = Length.Percent(8.5f);
@@ -220,14 +259,25 @@ namespace Blocks.Gameplay.Core
             listArea.style.left = 8;
             listArea.style.right = 8;
             listArea.style.overflow = Overflow.Hidden;
+            listArea.style.flexDirection = FlexDirection.Column;
             m_PhoneViewport.Add(listArea);
+
+            m_PinnedList = new VisualElement { pickingMode = PickingMode.Ignore };
+            m_PinnedList.style.flexShrink = 0;
+            listArea.Add(m_PinnedList);
+
+            var scrollArea = new VisualElement { pickingMode = PickingMode.Ignore };
+            scrollArea.style.flexGrow = 1;
+            scrollArea.style.flexShrink = 1;
+            scrollArea.style.overflow = Overflow.Hidden;
+            listArea.Add(scrollArea);
 
             m_PhoneScroller = new VisualElement { pickingMode = PickingMode.Ignore };
             m_PhoneScroller.style.position = Position.Absolute;
             m_PhoneScroller.style.left = 0;
             m_PhoneScroller.style.right = 0;
             m_PhoneScroller.style.top = 0;
-            listArea.Add(m_PhoneScroller);
+            scrollArea.Add(m_PhoneScroller);
 
             m_PhoneCopyA = new VisualElement { pickingMode = PickingMode.Ignore };
             m_PhoneCopyB = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -253,8 +303,8 @@ namespace Blocks.Gameplay.Core
             m_PrevBadge = MakeViewBadge(phone, left: true, out m_PrevKey);
             m_NextBadge = MakeViewBadge(phone, left: false, out m_NextKey);
 
-            // The list area is measured against the viewport, so scrolling needs it laid out.
-            listArea.RegisterCallback<GeometryChangedEvent>(_ => m_ListAreaHeight = listArea.resolvedStyle.height);
+            // The scrolling part is measured against what's left under the pinned ones, so scrolling needs it laid out.
+            scrollArea.RegisterCallback<GeometryChangedEvent>(_ => m_ListAreaHeight = scrollArea.resolvedStyle.height);
         }
 
         private float m_ListAreaHeight;
@@ -293,8 +343,9 @@ namespace Blocks.Gameplay.Core
 
             if (Time.unscaledTime >= m_NextRefreshTime)
             {
-                m_NextRefreshTime = Time.unscaledTime + 0.2f; // prices move as players play
+                m_NextRefreshTime = Time.unscaledTime + 0.2f; // betting countdowns, the phone's progress and times
                 RefreshTicker();
+                UpdatePhone();
             }
 
             if (!InGameMenu.IsOpen && !ChatOverlay.CapturesInput)
@@ -303,6 +354,12 @@ namespace Blocks.Gameplay.Core
                 else if (BoundControls.WasPressed(m_Bindings.Keyboard.ViewNextPredictions, m_Bindings.Gamepad.ViewNextPredictions)) CycleViewedPlayer(1);
             }
             UpdatePhoneHeader();
+
+            if (!InGameMenu.IsOpen && !ChatOverlay.CapturesInput && Pressed(m_Bindings.Keyboard.BetMultiplier, m_Bindings.Gamepad.BetMultiplier))
+            {
+                m_MultiplierIndex = (m_MultiplierIndex + 1) % Multipliers.Length;
+                RefreshTicker();
+            }
 
             if (!InGameMenu.IsOpen && !ChatOverlay.CapturesInput && m_Offers.Count > 0)
             {
@@ -329,7 +386,7 @@ namespace Blocks.Gameplay.Core
             {
                 foreach (WagerManager.WagerView view in m_Manager.GetOpenWagers())
                 {
-                    if (!view.BettingOpen || m_Answered.Contains(view.Id)) continue;
+                    if (!view.BettingOpen || m_Dismissed.Contains(view.Id) || m_MySide.ContainsKey(view.Id)) continue;
                     if (!m_Manager.CanBetOnSubject(me, view.SubjectId)) continue;
                     m_Offers.Add(view);
                 }
@@ -354,9 +411,18 @@ namespace Blocks.Gameplay.Core
                 string yesKey = i == 0 ? KeyHint(m_Bindings.Keyboard.BetYes, m_Bindings.Gamepad.BetYes, gamepadHints) : "";
                 string noKey = i == 0 ? KeyHint(m_Bindings.Keyboard.BetNo, m_Bindings.Gamepad.BetNo, gamepadHints) : "";
                 string dismissKey = i == 0 ? KeyHint(m_Bindings.Keyboard.DismissBet, m_Bindings.Gamepad.DismissBet, gamepadHints) : "";
-                StarLabel.SetButtonText(row.Yes, Loc.F("YES {0}", StarLabel.Amount(view.YesCost)) + yesKey);
-                StarLabel.SetButtonText(row.No, Loc.F("NO {0}", StarLabel.Amount(view.NoCost)) + noKey);
+                // The current row's buttons show the price of the whole purchase (x the multiplier).
+                int shares = i == 0 ? CurrentMultiplier : 1;
+                StarLabel.SetButtonText(row.Yes, Loc.F("YES {0}", StarLabel.Amount(view.YesCost * shares)) + yesKey);
+                StarLabel.SetButtonText(row.No, Loc.F("NO {0}", StarLabel.Amount(view.NoCost * shares)) + noKey);
                 row.Dismiss.text = Loc.T("DISMISS") + dismissKey;
+
+                row.Timer.text = Mathf.CeilToInt(view.BettingSecondsLeft) + "s";
+                if (row.Multiplier != null)
+                {
+                    string multKey = KeyHint(m_Bindings.Keyboard.BetMultiplier, m_Bindings.Gamepad.BetMultiplier, gamepadHints);
+                    row.Multiplier.text = "x" + CurrentMultiplier + multKey;
+                }
             }
         }
 
@@ -365,26 +431,46 @@ namespace Blocks.Gameplay.Core
             if (rowIndex < 0 || rowIndex >= m_Offers.Count || m_Manager == null) return;
             WagerManager.WagerView view = m_Offers[rowIndex];
 
-            m_Answered.Add(view.Id);
-            if (kind != AnswerKind.Dismiss)
+            if (kind == AnswerKind.Dismiss)
             {
+                m_Dismissed.Add(view.Id);
+            }
+            else
+            {
+                bool yes = kind == AnswerKind.Yes;
+                m_MySide[view.Id] = yes; // off the ticker straight away (back on if the master turns it down)
                 m_AnsweredText[view.Id] = view.Text;
-                m_Manager.PlaceBet(view.Id, kind == AnswerKind.Yes);
+                m_Manager.PlaceBet(view.Id, yes, rowIndex == 0 ? CurrentMultiplier : 1);
             }
             RefreshTicker();
         }
 
-        private void HandleBetAccepted(int playerId, int wagerId, bool yes, int cost)
+        private int CurrentMultiplier => Multipliers[Mathf.Clamp(m_MultiplierIndex, 0, Multipliers.Length - 1)];
+
+        private void HandleBetAccepted(int playerId, int wagerId, bool yes, int shares, int cost)
         {
             string text = null;
             bool mine = (ulong)playerId == NetworkPlayers.LocalClientId;
-            if (mine) m_AnsweredText.TryGetValue(wagerId, out text);
+            if (mine)
+            {
+                m_AnsweredText.TryGetValue(wagerId, out text);
+                m_MySide[wagerId] = yes;
+            }
             if (text == null && m_Manager != null) m_Manager.TryGetWagerText(wagerId, out text);
 
-            var entry = new PhoneEntry { WagerId = wagerId, Text = text ?? Loc.T("Prediction"), Yes = yes, Cost = cost };
-            if (mine) m_PhoneEntries.Add(entry);
-            EntriesOf(playerId).Add(entry);
-            if (playerId == ViewedPlayer) RefreshPhone();
+            // One entry per prediction.
+            List<PhoneEntry> list = EntriesOf(playerId);
+            PhoneEntry entry = list.Find(e => e.WagerId == wagerId);
+            if (entry == null)
+            {
+                entry = new PhoneEntry { WagerId = wagerId, Text = text ?? Loc.T("Prediction"), Yes = yes };
+                list.Add(entry);
+                if (mine) m_PhoneEntries.Add(entry);
+            }
+            entry.Shares += shares;
+            entry.Cost += cost;
+            if (playerId == ViewedPlayer) RefreshPhone(keepScroll: true);
+            if (mine) RefreshTicker();
         }
 
         private List<PhoneEntry> EntriesOf(int playerId)
@@ -501,18 +587,19 @@ namespace Blocks.Gameplay.Core
 
         private void HandleBetRejected(int wagerId, string reason)
         {
-            m_Answered.Remove(wagerId); // back on the ticker, if it's still open
-            m_Notify?.Invoke(reason);
+            m_MySide.Remove(wagerId); // back on the ticker, if it's still open
+            m_Notify?.Invoke(Loc.T(reason));
             RefreshTicker();
         }
 
         private void HandleWagerSettled(int wagerId, bool yesWon, bool refunded)
         {
-            m_Answered.Remove(wagerId);
+            m_Dismissed.Remove(wagerId);
+            m_MySide.Remove(wagerId);
             m_AnsweredText.Remove(wagerId);
 
             foreach (List<PhoneEntry> list in m_PhoneByPlayer.Values) list.RemoveAll(e => e.WagerId == wagerId);
-            RefreshPhone();
+            RefreshPhone(keepScroll: true);
 
             PhoneEntry entry = m_PhoneEntries.Find(e => e.WagerId == wagerId);
             if (entry == null) return;
@@ -524,8 +611,7 @@ namespace Blocks.Gameplay.Core
             }
             else if (entry.Yes == yesWon)
             {
-                float multiplier = m_Manager != null ? m_Manager.PayoutMultiplier : 3f;
-                m_Notify?.Invoke(Loc.F("WON +{0}: {1}", StarLabel.Amount(Mathf.RoundToInt(entry.Cost * multiplier)), entry.Text));
+                m_Notify?.Invoke(Loc.F("WON +{0}: {1}", StarLabel.Amount(WagerManager.SharePayout * entry.Shares), entry.Text));
             }
             else
             {
@@ -537,57 +623,165 @@ namespace Blocks.Gameplay.Core
         // Phone
         // =====================================================================================
 
-        private void RefreshPhone()
+        /// <summary>Rebuilds the phone's list now (a bet came in or settled, or it's showing someone else).</summary>
+        private void RefreshPhone(bool keepScroll = false)
         {
-            if (m_PhoneCopyA == null) return;
-            FillPhoneList(m_PhoneCopyA);
-            FillPhoneList(m_PhoneCopyB);
-            m_ScrollOffset = 0f;
+            m_PhoneLayoutKey = null;
+            if (!keepScroll) m_ScrollOffset = 0f;
+            UpdatePhone();
         }
 
-        private void FillPhoneList(VisualElement list)
+        /// <summary>
+        /// Puts the viewed player's predictions in order (time left, soonest first; challenge ones last), pins the
+        /// ones under <see cref="PinSeconds"/>, rebuilds the list only when that order changes, and refreshes every
+        /// entry's progress and time.
+        /// </summary>
+        private void UpdatePhone()
         {
-            list.Clear();
-            List<PhoneEntry> entries = EntriesOf(ViewedPlayer);
-            if (entries.Count == 0)
-            {
-                var empty = new Label("No active predictions");
-                empty.style.color = new Color(0.6f, 0.6f, 0.65f);
-                empty.style.fontSize = 11;
-                empty.style.unityTextAlign = TextAnchor.MiddleCenter;
-                empty.style.marginTop = 8;
-                list.Add(empty);
-                return;
-            }
+            if (m_PhoneCopyA == null) return;
 
+            List<PhoneEntry> entries = EntriesOf(ViewedPlayer);
+            var rows = new List<(PhoneEntry Entry, WagerManager.WagerProgress Progress, bool Known)>(entries.Count);
             foreach (PhoneEntry entry in entries)
             {
-                var item = new VisualElement();
-                item.style.marginBottom = 8;
-                item.style.paddingBottom = 6;
-                item.style.borderBottomWidth = 1;
-                item.style.borderBottomColor = new Color(1f, 1f, 1f, 0.12f);
-
-                var text = new Label(entry.Text);
-                text.style.color = Color.white;
-                text.style.fontSize = 10;
-                text.style.whiteSpace = WhiteSpace.Normal;
-                item.Add(text);
-
-                var chip = new StarLabel(Loc.F(entry.Yes ? "YES {0}" : "NO {0}", StarLabel.Amount(entry.Cost)));
-                chip.style.alignSelf = Align.FlexStart;
-                chip.style.marginTop = 3;
-                chip.style.paddingLeft = 6;
-                chip.style.paddingRight = 6;
-                chip.style.paddingTop = 1;
-                chip.style.paddingBottom = 1;
-                chip.style.fontSize = 10;
-                chip.style.color = Color.white;
-                chip.style.backgroundColor = entry.Yes ? YesColor : NoColor;
-                item.Add(chip);
-
-                list.Add(item);
+                WagerManager.WagerProgress progress = default;
+                bool known = m_Manager != null && m_Manager.TryGetProgress(entry.WagerId, out progress);
+                if (!known) progress.SecondsLeft = float.PositiveInfinity;
+                rows.Add((entry, progress, known));
             }
+            rows.Sort((a, b) =>
+            {
+                int byTime = a.Progress.SecondsLeft.CompareTo(b.Progress.SecondsLeft);
+                return byTime != 0 ? byTime : a.Entry.WagerId.CompareTo(b.Entry.WagerId);
+            });
+
+            var key = new System.Text.StringBuilder();
+            key.Append(ViewedPlayer).Append(':');
+            foreach (var row in rows)
+            {
+                key.Append(row.Entry.WagerId).Append(row.Progress.SecondsLeft < PinSeconds ? 'p' : 's')
+                   .Append(row.Entry.Shares).Append(',');
+            }
+
+            if (key.ToString() != m_PhoneLayoutKey)
+            {
+                m_PhoneLayoutKey = key.ToString();
+                m_PinnedList.Clear();
+                m_PhoneCopyA.Clear();
+                m_PhoneCopyB.Clear();
+                m_LiveLabels.Clear();
+
+                if (rows.Count == 0)
+                {
+                    var empty = new Label(Loc.T("No active predictions"));
+                    empty.style.color = new Color(0.6f, 0.6f, 0.65f);
+                    empty.style.fontSize = 11;
+                    empty.style.unityTextAlign = TextAnchor.MiddleCenter;
+                    empty.style.marginTop = 8;
+                    m_PhoneCopyA.Add(empty);
+                }
+                foreach (var row in rows)
+                {
+                    if (row.Progress.SecondsLeft < PinSeconds)
+                    {
+                        m_PinnedList.Add(MakePhoneItem(row.Entry, pinned: true));
+                    }
+                    else
+                    {
+                        m_PhoneCopyA.Add(MakePhoneItem(row.Entry, pinned: false));
+                        m_PhoneCopyB.Add(MakePhoneItem(row.Entry, pinned: false));
+                    }
+                }
+            }
+
+            // Live numbers.
+            foreach (var row in rows)
+            {
+                string progress = row.Known ? ProgressText(row.Progress) : "";
+                string time = row.Known ? TimeText(row.Progress.SecondsLeft) : "";
+                foreach (var labels in m_LiveLabels)
+                {
+                    if (labels.WagerId != row.Entry.WagerId) continue;
+                    if (labels.Progress.text != progress) labels.Progress.text = progress;
+                    if (labels.Time.text != time) labels.Time.text = time;
+                }
+            }
+        }
+
+        /// <summary>
+        /// One prediction on the phone:
+        ///   Will Player 1 jump 5 times in the next 15 seconds?
+        ///   3/5          YES x2          5s
+        /// </summary>
+        private VisualElement MakePhoneItem(PhoneEntry entry, bool pinned)
+        {
+            var item = new VisualElement();
+            item.style.marginBottom = 8;
+            item.style.paddingBottom = 6;
+            item.style.borderBottomWidth = 1;
+            item.style.borderBottomColor = new Color(1f, 1f, 1f, 0.12f);
+            if (pinned)
+            {
+                item.style.backgroundColor = new Color(1f, 0.55f, 0.2f, 0.12f);
+                item.style.paddingLeft = item.style.paddingRight = 3;
+                item.style.paddingTop = 2;
+            }
+
+            var text = new Label(entry.Text);
+            text.style.color = Color.white;
+            text.style.fontSize = 10;
+            text.style.whiteSpace = WhiteSpace.Normal;
+            item.Add(text);
+
+            var line = new VisualElement();
+            line.style.flexDirection = FlexDirection.Row;
+            line.style.justifyContent = Justify.SpaceBetween;
+            line.style.alignItems = Align.Center;
+            line.style.marginTop = 3;
+            item.Add(line);
+
+            var progress = new Label("");
+            progress.style.color = new Color(1f, 0.85f, 0.4f);
+            progress.style.fontSize = 11;
+            progress.style.minWidth = 46;
+            line.Add(progress);
+
+            var chip = new Label(Loc.T(entry.Yes ? "YES" : "NO") + (entry.Shares > 1 ? " x" + entry.Shares : ""));
+            chip.style.paddingLeft = 6;
+            chip.style.paddingRight = 6;
+            chip.style.paddingTop = 1;
+            chip.style.paddingBottom = 1;
+            chip.style.fontSize = 10;
+            chip.style.color = Color.white;
+            chip.style.backgroundColor = entry.Yes ? YesColor : NoColor;
+            line.Add(chip);
+
+            var time = new Label("");
+            time.style.color = pinned ? new Color(1f, 0.55f, 0.4f) : new Color(0.75f, 0.75f, 0.8f);
+            time.style.fontSize = 11;
+            time.style.minWidth = 46;
+            time.style.unityTextAlign = TextAnchor.MiddleRight;
+            line.Add(time);
+
+            m_LiveLabels.Add((entry.WagerId, progress, time));
+            return item;
+        }
+
+        /// <summary>"3/5", or "3.2/5" for seconds.</summary>
+        private static string ProgressText(WagerManager.WagerProgress p)
+        {
+            var c = System.Globalization.CultureInfo.InvariantCulture;
+            string done = p.IsSeconds ? Mathf.Min(p.Done, p.Target).ToString("0.0", c) : Mathf.FloorToInt(Mathf.Min(p.Done, p.Target)).ToString(c);
+            string target = p.IsSeconds ? p.Target.ToString("0.#", c) : Mathf.RoundToInt(p.Target).ToString(c);
+            return done + "/" + target;
+        }
+
+        /// <summary>"5s", "1:20", or N/A for challenge ones (they run until the challenge ends).</summary>
+        private static string TimeText(float seconds)
+        {
+            if (float.IsInfinity(seconds)) return Loc.T("N/A");
+            int whole = Mathf.Max(0, Mathf.CeilToInt(seconds));
+            return whole >= 60 ? $"{whole / 60}:{whole % 60:00}" : whole + "s";
         }
 
         /// <summary>When the bets don't fit, scrolls the list up in an endless loop (two copies, back to back).</summary>

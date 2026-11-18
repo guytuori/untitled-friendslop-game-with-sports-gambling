@@ -52,6 +52,7 @@ namespace Blocks.Gameplay.Core
         {
             s_Rounds.Clear();
             PredictionStats.Clear();
+            PredictionOdds.Clear();
         }
 
         /// <summary>Records the round that just ended (a second call for the same round number replaces the first).</summary>

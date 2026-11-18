@@ -57,7 +57,7 @@ namespace Blocks.Gameplay.Core
             new Column { Header = "LIVES", Weight = 1.0f, Value = s => GameRulesFormat.Lives(s.Rules.Lives) },
             new Column { Header = "START PTS", Weight = 1.0f, Value = s => s.Rules.StartingPoints.ToString(CultureInfo.InvariantCulture) },
             new Column { Header = "PENALTY", Weight = 0.9f, Value = s => GameRulesFormat.DeathPenalty(s.Rules.DeathPenalty) },
-            new Column { Header = "PAYOUT", Weight = 0.8f, Value = s => GameRulesFormat.Payout(s.Rules.WagerPayout) },
+            // PAYOUT removed 2026-11-17: a winning prediction share always pays 100.
             new Column { Header = "ITEMS", Weight = 0.7f, Value = s => GameRulesFormat.OnOff(s.Rules.ItemsEnabled) },
             new Column { Header = "PICKUPS", Weight = 0.8f, Value = s => GameRulesFormat.OnOff(s.Rules.PickupsEnabled) },
             // Message Builder Chat Only games (2026-11-10): "Builder" - only the message builder; "Typed" - anything goes.

@@ -22,7 +22,7 @@ namespace Blocks.Gameplay.Core
     /// first: it sets that pickup's bit in a networked bit set (so everyone - late joiners too - hides it),
     /// adds the points, and tells everyone who got it (counted per player for the "collect N pickups" wagers).
     ///
-    /// Added to [BB] Core by Friendslop > Refresh Everything From Assets.
+    /// Added to the Core scene by Friendslop > Refresh Everything From Assets.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public class PickupManager : CoreNetworkBehaviour, ISceneSingleton

@@ -23,7 +23,7 @@ namespace Blocks.Gameplay.Core
     /// box's bit in a networked bit set (so everyone - late joiners too - hides it), rolls the item and tells
     /// everyone who got what. The master also brings boxes back when their minute is up.
     ///
-    /// Added to [BB] Core by Friendslop > Refresh Everything From Assets.
+    /// Added to the Core scene by Friendslop > Refresh Everything From Assets.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public class ItemManager : CoreNetworkBehaviour, ISceneSingleton

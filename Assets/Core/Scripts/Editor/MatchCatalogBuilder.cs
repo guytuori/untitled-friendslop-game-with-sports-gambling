@@ -31,7 +31,7 @@ namespace Blocks.Gameplay.Core
     /// the first time (180 degrees, mirrored on the back, so there's no seam and the image isn't stretched
     /// all the way round) and the image is set to import at full size without mipmaps. After that the
     /// material is left alone, so tweak it (Rotation, Exposure, Image Type) as you like. Maps with no sky
-    /// keep [BB] Core's default.
+    /// keep the Core scene's default.
     /// Rebuilt automatically when anything in those folders (or a glb in Assets/Maps, since the markers live
     /// there) is imported, moved or deleted, and once when the editor loads if a list doesn't exist yet.
     ///
@@ -304,7 +304,7 @@ namespace Blocks.Gameplay.Core
 
         /// <summary>
         /// The map's sky: a material named &lt;map&gt;_skybox, or one made from an image of that name. Null if
-        /// there's neither (the map keeps [BB] Core's default sky).
+        /// there's neither (the map keeps the Core scene's default sky).
         /// </summary>
         private static Material FindSkybox(string mapId, StringBuilder log)
         {

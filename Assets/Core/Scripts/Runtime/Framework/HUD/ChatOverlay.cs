@@ -45,7 +45,7 @@ namespace Blocks.Gameplay.Core
     {
         private const string LobbyScene = "GameLobby";
         private const string BetweenRoundsScene = "RoundResults";
-        private const string MatchScene = "[BB] Core";
+        private const string MatchScene = "Core";
 
         private const float WidthPercent = 15f;
         private const float HeightPercent = 20f;

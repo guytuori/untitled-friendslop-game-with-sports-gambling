@@ -12,6 +12,7 @@ namespace Blocks.Gameplay.Core
     ///   - <see cref="Points"/>: points.mp3 - this player collecting a pickup (PickupManager).
     ///   - <see cref="Spawn"/>: spawn.mp3 - arriving in Practice Map / Practice Challenges, and a Practice
     ///     Challenges Retry (GameManager, PracticeRetry). Not on respawns after a death (those get the 321 voice).
+    ///   - <see cref="Cannon"/>: cannon.mp3 - a map cannon firing (PirateCannon, 2026-11-18), heard near it.
     /// All play at the Sound Effects volume.
     /// </summary>
     public class GameSounds : ScriptableObject
@@ -22,6 +23,7 @@ namespace Blocks.Gameplay.Core
         [SerializeField] private AudioClip challengeSuccess;
         [SerializeField] private AudioClip points;
         [SerializeField] private AudioClip spawn;
+        [SerializeField] private AudioClip cannon;
 
         private static GameSounds s_Loaded;
         private static bool s_Tried;
@@ -55,10 +57,14 @@ namespace Blocks.Gameplay.Core
         /// <summary>spawn.mp3, or null.</summary>
         public static AudioClip Spawn => Load() != null ? s_Loaded.spawn : null;
 
+        /// <summary>cannon.mp3, or null.</summary>
+        public static AudioClip Cannon => Load() != null ? s_Loaded.cannon : null;
+
 #if UNITY_EDITOR
         /// <summary>Editor only - used by GameSoundsBuilder.</summary>
-        public void Set(AudioClip deathClip, AudioClip challengeSuccessClip, AudioClip pointsClip, AudioClip spawnClip)
+        public void Set(AudioClip deathClip, AudioClip challengeSuccessClip, AudioClip pointsClip, AudioClip spawnClip, AudioClip cannonClip)
         {
+            cannon = cannonClip;
             death = deathClip;
             challengeSuccess = challengeSuccessClip;
             points = pointsClip;
@@ -69,6 +75,7 @@ namespace Blocks.Gameplay.Core
         public AudioClip ChallengeSuccessClip => challengeSuccess;
         public AudioClip PointsClip => points;
         public AudioClip SpawnClip => spawn;
+        public AudioClip CannonClip => cannon;
 #endif
     }
 }

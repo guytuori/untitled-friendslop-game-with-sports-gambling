@@ -61,7 +61,7 @@ namespace Blocks.Gameplay.Core
     /// </summary>
     public static class SceneRefreshSetup
     {
-        private const string GameplayScenePath = "Assets/Core/Scenes/[BB] Core.unity";
+        private const string GameplayScenePath = "Assets/Core/Scenes/Core.unity";
         private const string GeneratedAssetFolder = "Assets/Core/Data/Generated";
 
         [MenuItem("Friendslop/Refresh Everything From Assets")]

@@ -23,7 +23,7 @@ namespace Blocks.Gameplay.Core
     /// Assets/Core/Prefabs/Challenges (see <see cref="ChallengeCatalog"/>).
     ///
     /// GameManager waits for <see cref="IsBuilt"/> before spawning the local player, so nobody spawns before
-    /// the map (and its spawn points) exist. Added to [BB] Core by Friendslop > Refresh Everything From Assets.
+    /// the map (and its spawn points) exist. Added to the Core scene by Friendslop > Refresh Everything From Assets.
     /// </summary>
     /// <summary>One zoo dinosaur as the master client last sent it (see DinosaurWander's networking notes).</summary>
     public struct DinosaurNetState : INetworkStruct

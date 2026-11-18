@@ -47,6 +47,7 @@ namespace Blocks.Gameplay.Core
             {
                 bets.Clear(); // a wager id left over from an earlier round (ids can start again each round)
             }
+            if (bets.Exists(b => b.PlayerId == playerId)) return; // more shares on the same prediction (2026-11-17) count once
             bets.Add(new Bet { PlayerId = playerId, Yes = yes, Round = round });
         }
 

@@ -82,7 +82,7 @@ namespace Blocks.Gameplay.Core
         /// The gameplay scene Start Match loads for everyone (must be in the build settings): the shared
         /// gameplay systems scene, whose MatchLayout then builds the chosen map and its challenges.
         /// </summary>
-        public const string GameplaySceneName = "Assets/Core/Scenes/[BB] Core.unity";
+        public const string GameplaySceneName = "Assets/Core/Scenes/Core.unity";
 
         /// <summary>Between-rounds screen everyone goes to when the team hits the round's target (see RoundTimer / RoundResultsController).</summary>
         public const string RoundResultsSceneName = "Assets/Core/Scenes/RoundResults.unity";

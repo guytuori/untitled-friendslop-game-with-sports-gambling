@@ -69,7 +69,7 @@ namespace Blocks.Gameplay.Core
 
         /// <summary>
         /// The AudioListener to measure distances from. The SoundSystem lives on the DontDestroyOnLoad CoreDirector, but
-        /// the listener it was given belongs to a scene (the [BB] Core camera) - leave the match and start another and
+        /// the listener it was given belongs to a scene (the Core scene's camera) - leave the match and start another and
         /// that listener is destroyed. Using it threw MissingReferenceException in CorePlayerManager.OnNetworkSpawn (its
         /// respawn sound), which cut the new player's setup short: no control after Return to Menu -> another practice
         /// (2026-10-17). So a destroyed listener is replaced by whichever one the current scene has.

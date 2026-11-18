@@ -107,7 +107,6 @@ namespace Blocks.Gameplay.Core
         private static readonly int[] LivesOptions = BuildLivesOptions(); // 1-20, then -1 (Unlimited)
         private static readonly int[] StartingPointsOptions = { 0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1500, 2000 };
         private static readonly int[] DeathPenaltyOptions = { 0, 25, 50, 100, 200, 300, 400, 500, -1 }; // -1 = All
-        private static readonly float[] WagerPayoutOptions = { 2.5f, 3f, 3.5f, 4f, 4.5f, 5f };
 
         private static readonly List<string> VisibilityChoices = new List<string> { "Public Game", "Private Game" };
         private static readonly List<string> ItemsChoices = new List<string> { "Items On", "Items Off" };
@@ -375,11 +374,7 @@ namespace Blocks.Gameplay.Core
                 i => m_Rules.DeathPenalty = DeathPenaltyOptions[i],
                 Flag(() => m_Filter.AllDeathPenalties, v => m_Filter.AllDeathPenalties = v));
 
-            AddSliderRow(column, "PREDICTION PAYOUT", WagerPayoutOptions.Length,
-                () => IndexOf(WagerPayoutOptions, m_Rules.WagerPayout, 1),
-                i => GameRulesFormat.Payout(WagerPayoutOptions[i]),
-                i => m_Rules.WagerPayout = WagerPayoutOptions[i],
-                Flag(() => m_Filter.AllWagerPayouts, v => m_Filter.AllWagerPayouts = v));
+            // Prediction Payout removed 2026-11-17: a winning share always pays 100, like a prediction market.
 
             // Items / Pickups
             AddDropdownRow(column, "ITEMS", ItemsChoices,

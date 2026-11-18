@@ -6,7 +6,7 @@ namespace Blocks.Gameplay.Core
 {
     /// <summary>
     /// TEMPORARY dev toggle: forces a flat, fully-lit look with no shadows across every scene, without
-    /// hand-editing any scene file. (The main gameplay scene - "[BB] Core.unity" - is currently far too
+    /// hand-editing any scene file. (The main gameplay scene - "Core.unity" - is currently far too
     /// large to open/edit outside the Unity Editor, so this can't be done by changing its baked
     /// RenderSettings/Light values directly; it's enforced at runtime instead.)
     ///

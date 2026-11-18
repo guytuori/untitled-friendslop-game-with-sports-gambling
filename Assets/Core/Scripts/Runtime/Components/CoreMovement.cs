@@ -129,6 +129,8 @@ namespace Blocks.Gameplay.Core
         public LayerMask groundLayers;
 
         [Header("Slope Handling")]
+        [Tooltip("Steepest surface (degrees from level) that counts as ground you can stand and walk on. Steeper is a wall: you slide off it and can't walk up it (2026-11-18 - the CharacterController's own Slope Limit was 89, so near-vertical things like a leaning tree trunk could be walked up).")]
+        [SerializeField] private float maxWalkableSlope = 50f;
         [Tooltip("Extra downward force applied when on slopes to prevent bouncing.")]
         [SerializeField] private float slopeForce = 5f;
         [Tooltip("Multiplier for raycast length when detecting slopes.")]
@@ -330,6 +332,9 @@ namespace Blocks.Gameplay.Core
             m_CharacterController = GetComponent<CharacterController>();
             m_NetworkTransform = GetComponent<NetworkTransform>();
             m_InitialGravity = gravity;
+
+            // The prefab's Slope Limit is 89 (anything short of a sheer wall could be walked up). No steeper than ground is.
+            if (m_CharacterController != null) m_CharacterController.slopeLimit = Mathf.Min(m_CharacterController.slopeLimit, maxWalkableSlope);
 
             // Discover and initialize all movement abilities
             m_Abilities = new List<IMovementAbility>(GetComponents<IMovementAbility>());
@@ -823,7 +828,9 @@ namespace Blocks.Gameplay.Core
             bool wasGrounded = IsGrounded;
 
             int hitCount = Physics.OverlapSphereNonAlloc(spherePosition, groundedRadius, s_GroundedHits, groundLayers, QueryTriggerInteraction.Ignore);
-            IsGrounded = hitCount > 0;
+            // Touching something at the feet only counts if it's flat enough to stand on (2026-11-18): otherwise a wall or
+            // a steep trunk touching the feet counted as ground, and walking into it kept stepping you up it.
+            IsGrounded = hitCount > 0 && HasWalkableGroundBelow(spherePosition);
 
             // On a moving platform? (Any of the ground colliders under the feet belonging to one counts.)
             GroundPlatform = null;
@@ -945,8 +952,30 @@ namespace Blocks.Gameplay.Core
             float drop = -m_VerticalVelocity * t + 0.5f * g * t * t;
             if (drop <= 0f) return false; // still going up too fast to land that soon
             Vector3 sphere = new Vector3(transform.position.x, transform.position.y + groundedOffset, transform.position.z);
-            if (Physics.CheckSphere(sphere, groundedRadius, groundLayers, QueryTriggerInteraction.Ignore)) return true;
-            return Physics.SphereCast(sphere, groundedRadius, Vector3.down, out _, drop, groundLayers, QueryTriggerInteraction.Ignore);
+            if (Physics.CheckSphere(sphere, groundedRadius, groundLayers, QueryTriggerInteraction.Ignore)) return HasWalkableGroundBelow(sphere);
+            return Physics.SphereCast(sphere, groundedRadius, Vector3.down, out RaycastHit hit, drop, groundLayers, QueryTriggerInteraction.Ignore)
+                   && IsWalkable(hit.normal);
+        }
+
+        /// <summary>The steepest surface (degrees) that counts as ground.</summary>
+        public float MaxWalkableSlope => maxWalkableSlope;
+
+        /// <summary>A surface with this normal is flat enough to stand on (no steeper than <see cref="MaxWalkableSlope"/>).</summary>
+        public bool IsWalkable(Vector3 normal) => Vector3.Angle(normal, Vector3.up) <= maxWalkableSlope + 0.5f;
+
+        /// <summary>
+        /// Whether what's under the feet (the ground check sphere at <paramref name="sphere"/>) is standable: a sphere
+        /// cast down from inside the body, or failing that a ray straight down its middle (a sphere touching a block's
+        /// edge reports a leaning normal), meets a surface no steeper than <see cref="MaxWalkableSlope"/>.
+        /// </summary>
+        private bool HasWalkableGroundBelow(Vector3 sphere)
+        {
+            Vector3 start = sphere + Vector3.up * (groundedRadius + 0.6f);
+            float distance = 0.6f + groundedRadius * 2f;
+            if (Physics.SphereCast(start, groundedRadius * 0.9f, Vector3.down, out RaycastHit hit, distance, groundLayers, QueryTriggerInteraction.Ignore)
+                && IsWalkable(hit.normal)) return true;
+            return Physics.Raycast(start, Vector3.down, out hit, distance + groundedRadius, groundLayers, QueryTriggerInteraction.Ignore)
+                   && IsWalkable(hit.normal);
         }
 
         public bool MovementAbilityActive()

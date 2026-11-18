@@ -15,7 +15,7 @@ namespace Blocks.Gameplay.Core
     /// shifted into colors they can - folded into one matrix, so it costs nothing extra (it's baked into
     /// the color-grading lookup URP already builds). Off just disables the volume.
     ///
-    /// Only cameras with post-processing enabled get it (the gameplay camera in [BB] Core has it on).
+    /// Only cameras with post-processing enabled get it (the gameplay camera in the Core scene has it on).
     /// The UI Toolkit menus and HUD are drawn on top afterwards and aren't filtered - those should not rely
     /// on color alone anyway (text, icons, position).
     /// </summary>

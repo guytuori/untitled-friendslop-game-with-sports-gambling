@@ -16,6 +16,7 @@ namespace Blocks.Gameplay.Core
         public const string ChallengeSuccessPath = "Assets/Core/Audio/Clips/challenge_success.mp3";
         public const string PointsPath = "Assets/Core/Audio/Clips/points.mp3";
         public const string SpawnPath = "Assets/Core/Audio/Clips/spawn.mp3";
+        public const string CannonPath = "Assets/Core/Audio/Clips/cannon.mp3";
         private const string ResourcesFolder = "Assets/Core/Resources";
         private const string AssetPath = ResourcesFolder + "/" + GameSounds.ResourcePath + ".asset";
 
@@ -26,7 +27,7 @@ namespace Blocks.Gameplay.Core
             EditorApplication.delayCall += () =>
             {
                 var sounds = AssetDatabase.LoadAssetAtPath<GameSounds>(AssetPath);
-                if (sounds == null || sounds.DeathClip == null || sounds.ChallengeSuccessClip == null || sounds.PointsClip == null || sounds.SpawnClip == null) Rebuild();
+                if (sounds == null || sounds.DeathClip == null || sounds.ChallengeSuccessClip == null || sounds.PointsClip == null || sounds.SpawnClip == null || sounds.CannonClip == null) Rebuild();
             };
         }
 
@@ -34,7 +35,8 @@ namespace Blocks.Gameplay.Core
             string.Equals(path, DeathPath, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(path, ChallengeSuccessPath, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(path, PointsPath, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(path, SpawnPath, StringComparison.OrdinalIgnoreCase);
+            string.Equals(path, SpawnPath, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(path, CannonPath, StringComparison.OrdinalIgnoreCase);
 
         internal static void Schedule()
         {
@@ -64,12 +66,13 @@ namespace Blocks.Gameplay.Core
             var success = AssetDatabase.LoadAssetAtPath<AudioClip>(ChallengeSuccessPath);
             var points = AssetDatabase.LoadAssetAtPath<AudioClip>(PointsPath);
             var spawn = AssetDatabase.LoadAssetAtPath<AudioClip>(SpawnPath);
-            if (sounds.DeathClip == death && sounds.ChallengeSuccessClip == success && sounds.PointsClip == points && sounds.SpawnClip == spawn) return;
+            var cannon = AssetDatabase.LoadAssetAtPath<AudioClip>(CannonPath);
+            if (sounds.DeathClip == death && sounds.ChallengeSuccessClip == success && sounds.PointsClip == points && sounds.SpawnClip == spawn && sounds.CannonClip == cannon) return;
 
-            sounds.Set(death, success, points, spawn);
+            sounds.Set(death, success, points, spawn, cannon);
             EditorUtility.SetDirty(sounds);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[GameSounds] Death = {(death != null ? death.name : "missing (" + DeathPath + ")")}, challenge success = {(success != null ? success.name : "missing (" + ChallengeSuccessPath + ")")}, points = {(points != null ? points.name : "missing (" + PointsPath + ")")}, spawn = {(spawn != null ? spawn.name : "missing (" + SpawnPath + ")")}.", sounds);
+            Debug.Log($"[GameSounds] Death = {(death != null ? death.name : "missing (" + DeathPath + ")")}, challenge success = {(success != null ? success.name : "missing (" + ChallengeSuccessPath + ")")}, points = {(points != null ? points.name : "missing (" + PointsPath + ")")}, spawn = {(spawn != null ? spawn.name : "missing (" + SpawnPath + ")")}, cannon = {(cannon != null ? cannon.name : "missing (" + CannonPath + ")")}.", sounds);
         }
     }
 

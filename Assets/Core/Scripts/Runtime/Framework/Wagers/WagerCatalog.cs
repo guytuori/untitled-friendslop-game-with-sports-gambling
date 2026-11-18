@@ -94,8 +94,9 @@ namespace Blocks.Gameplay.Core
         /// Bumped when the importer changes how it reads the text file, so the editor re-imports an older list by
         /// itself. 2 (2026-10-30): per-wager spans in brackets ([1-100]) and "in the next [40-90] seconds".
         /// 3 (2026-11-08): map-only wagers (!DINOSAUR ZOO!) and the dinosaur-riding stats.
+        /// 4 (2026-11-17): "score [N] points" (points gained, <see cref="Template.scoreGained"/>) and "jump from walls".
         /// </summary>
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
 
         [SerializeField] private int version;
 
@@ -124,6 +125,9 @@ namespace Blocks.Gameplay.Core
             public WagerTrigger trigger;
             public WagerScope scope;
             public WagerStat stat;
+
+            [Tooltip("Score wagers worded 'score [N] points' (2026-11-17): the points gained from when it's offered, not the score itself ('achieve a score of [N]').")]
+            public bool scoreGained;
 
             [Tooltip("Map-only wagers (a !MAP NAME! marker in the text file, e.g. !DINOSAUR ZOO!): the map id (MapCatalog, e.g. DinosaurZoo) it's offered on. Empty = every map.")]
             public string mapId;

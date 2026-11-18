@@ -226,6 +226,9 @@ namespace Blocks.Gameplay.Core
 
                 template.stat = stat.Value;
                 template.supported = true;
+                // "score [100-1000] points" = points gained from when it's offered; "achieve a score of [N]" = the score itself.
+                template.scoreGained = template.stat == WagerStat.ScoreReached &&
+                                       Regex.IsMatch(text.ToLowerInvariant(), @"\bscores?\s+\[\s*\d+\s*-\s*\d+\s*\]\s*points?\b");
                 text = ReadInlineSpans(text, template, n + 1, problems, out bool hasSpans);
                 template.text = text;
 
@@ -382,7 +385,7 @@ namespace Blocks.Gameplay.Core
             if (jump && t.Contains("grind")) return WagerStat.RailJumps;
             if (jump && pole) return vertical ? WagerStat.VerticalPoleJumps : horizontal ? WagerStat.HorizontalPoleJumps : WagerStat.PoleJumps;
             if (rotations && pole) return vertical ? WagerStat.VerticalPoleRotations : horizontal ? WagerStat.HorizontalPoleRotations : WagerStat.PoleRotations;
-            if (t.Contains("wall jump")) return WagerStat.WallJumps;
+            if (t.Contains("wall jump") || (jump && t.Contains("wall"))) return WagerStat.WallJumps; // "jump from walls" too (2026-11-17)
             if (t.Contains("grind")) return WagerStat.RailSeconds;
             if (t.Contains("wall")) return WagerStat.WallSeconds;
             if (pole) return vertical ? WagerStat.VerticalPoleSeconds : horizontal ? WagerStat.HorizontalPoleSeconds : WagerStat.PoleSeconds;

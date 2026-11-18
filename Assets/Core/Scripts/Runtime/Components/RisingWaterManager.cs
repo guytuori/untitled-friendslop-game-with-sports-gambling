@@ -31,7 +31,7 @@ namespace Blocks.Gameplay.Core
     /// the master accepts it if it raises the water, and tells everyone (sound). Each machine animates its
     /// own water towards that pump's level; late joiners snap straight to it.
     ///
-    /// Added to [BB] Core by Friendslop > Refresh Everything From Assets.
+    /// Added to the Core scene by Friendslop > Refresh Everything From Assets.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public class RisingWaterManager : CoreNetworkBehaviour, ISceneSingleton
