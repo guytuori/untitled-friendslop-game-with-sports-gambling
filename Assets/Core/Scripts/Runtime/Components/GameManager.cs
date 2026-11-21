@@ -400,11 +400,13 @@ namespace Blocks.Gameplay.Core
                 Debug.LogWarning("[GameManager] CoreMovement component not found during respawn. Cannot reposition player.", this);
             }
 
-            // Restore full health
+            // Restore full health - and full stamina (2026-11-20: otherwise a quick respawn into a stamina challenge,
+            // like a grind rail, still meant waiting for the bar to refill before trying again).
             var coreStats = playerState.GetComponent<CoreStatsHandler>();
             if (coreStats != null)
             {
                 coreStats.ModifyStat(StatKeys.Health, 100, localId, ModificationSource.Regeneration);
+                coreStats.ModifyStat(StatKeys.Stamina, coreStats.GetMaxValue(StatKeys.Stamina), localId, ModificationSource.Regeneration);
             }
             else
             {

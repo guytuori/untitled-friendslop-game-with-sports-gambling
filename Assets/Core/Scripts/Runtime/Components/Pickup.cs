@@ -45,8 +45,11 @@ namespace Blocks.Gameplay.Core
         /// <summary>Index in PickupManager's list (hierarchy order - the same on every machine).</summary>
         public int Index { get; private set; }
 
-        /// <summary>Where the sprite's center is, in world space.</summary>
-        public Vector3 Center { get; private set; }
+        /// <summary>Where the sprite's center is, in world space. Follows the marker if it moves (2026-11-20: pickups on
+        /// Ninja Pirate Tower's floating boat rise with the water).</summary>
+        public Vector3 Center => transform.TransformPoint(m_LocalCenter);
+
+        private Vector3 m_LocalCenter; // the center in the marker's own space, measured once
 
         /// <summary>Gone (collected by someone, or this player touched it and it's waiting on the master).</summary>
         public bool Collected { get; private set; }
@@ -74,7 +77,7 @@ namespace Blocks.Gameplay.Core
         internal void Init(int index)
         {
             Index = index;
-            Center = FindCenter(transform.position);
+            m_LocalCenter = transform.InverseTransformPoint(FindCenter(transform.position));
 
             Sprite sprite = LoadSprite();
             var visual = new GameObject("PickupSprite");

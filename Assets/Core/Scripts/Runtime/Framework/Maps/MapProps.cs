@@ -4,20 +4,19 @@ using UnityEngine;
 namespace Blocks.Gameplay.Core
 {
     /// <summary>
-    /// Interactive decorations (2026-11-18, Ninja Pirate Tower): any object in a map prefab named
-    /// <c>shoji_door</c> / <c>shoji_door (N)</c> becomes a <see cref="ShojiDoor"/> (Interact slides it open / closed), and
+    /// Interactive decorations (2026-11-18, Ninja Pirate Tower; more doors 2026-11-20, Dinosaur Zoo): any object in a map
+    /// prefab named <c>shoji_door</c>, <c>lab_door</c>, <c>sewer_door</c>, <c>double_door_left</c> or <c>double_door_right</c>
+    /// (optionally followed by " (N)") becomes a <see cref="ShojiDoor"/> (Interact slides it open / closed - see
+    /// <see cref="DoorKind"/>; double doors are paired up once the map's doors are all found), and
     /// any named <c>cannon</c> / <c>cannon (N)</c> a <see cref="PirateCannon"/> (fires a cannonball every 15-20 s, and can be
     /// fired with Interact from 3 s after it last went off). Set up when <see cref="MatchLayout"/> builds the map, like the
     /// dinosaurs and dash panels - nothing to set up in the prefab beyond the names.
     ///
-    /// Each gets an InteractMarker (the spinning arrow) while this machine's player is within <see cref="MarkerRange"/>
-    /// (cannons only while they're ready), so a room full of doors doesn't glow from across the map.
+    /// Each gets an InteractMarker (the spinning arrow; cannons only while they're ready), which like every marker only
+    /// shows within <see cref="InteractMarker.VisibleRange"/> of this machine's player.
     /// </summary>
     public static class MapProps
     {
-        /// <summary>The arrow over a door or cannon shows when this machine's player is this close (meters).</summary>
-        public const float MarkerRange = 10f;
-
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Init()
         {
@@ -33,14 +32,16 @@ namespace Blocks.Gameplay.Core
             Physics.SyncTransforms(); // the doors look around with raycasts; the map was only just placed
 
             int doors = 0, cannons = 0;
+            var newDoors = new System.Collections.Generic.List<ShojiDoor>();
             foreach (Transform t in map.GetComponentsInChildren<Transform>(true))
             {
-                if (ShojiDoor.IsDoorName(t.name) && !HasMatchingAncestor(t, map.transform) && t.GetComponent<ShojiDoor>() == null)
+                if (ShojiDoor.TryGetKind(t.name, out DoorKind kind, out int side) && !HasMatchingAncestor(t, map.transform) && t.GetComponent<ShojiDoor>() == null)
                 {
                     var door = t.gameObject.AddComponent<ShojiDoor>();
-                    door.Setup(NetKey.For(t));
+                    door.Setup(NetKey.For(t), kind, side);
+                    newDoors.Add(door);
                     ShojiDoor d = door;
-                    if (InteractMarker.TryGetRendererBounds(t, out Bounds bounds)) InteractMarker.Add(t, bounds, () => d != null && LocalPlayerWithin(d.Bounds, MarkerRange));
+                    if (InteractMarker.TryGetRendererBounds(t, out Bounds bounds)) InteractMarker.Add(t, bounds, () => d != null);
                     doors++;
                 }
                 else if (PirateCannon.IsCannonName(t.name) && !HasMatchingAncestor(t, map.transform) && t.GetComponent<PirateCannon>() == null)
@@ -48,14 +49,16 @@ namespace Blocks.Gameplay.Core
                     var cannon = t.gameObject.AddComponent<PirateCannon>();
                     cannon.Setup(NetKey.For(t));
                     PirateCannon c = cannon;
-                    if (InteractMarker.TryGetRendererBounds(t, out Bounds bounds)) InteractMarker.Add(t, bounds, () => c != null && c.IsReady && LocalPlayerWithin(c.Bounds, MarkerRange));
+                    if (InteractMarker.TryGetRendererBounds(t, out Bounds bounds)) InteractMarker.Add(t, bounds, () => c != null && c.IsReady);
                     cannons++;
                 }
             }
 
+            ShojiDoor.LinkDoubleDoors(newDoors);
+
             if (doors + cannons == 0) return;
             if (map.GetComponent<MapPropInteract>() == null) map.AddComponent<MapPropInteract>();
-            Debug.Log($"[MapProps] {doors} shoji door(s) and {cannons} cannon(s) in '{map.name}'.");
+            Debug.Log($"[MapProps] {doors} door(s) and {cannons} cannon(s) in '{map.name}'.");
         }
 
         /// <summary>Only the outermost object with the name counts (not its mesh child of the same name).</summary>
@@ -160,7 +163,7 @@ namespace Blocks.Gameplay.Core
             foreach (ShojiDoor door in ShojiDoor.All)
             {
                 if (door == null) continue;
-                float d = MapProps.LocalPlayerDistance(door.Bounds);
+                float d = door.LocalPlayerDistance;
                 if (d <= ShojiDoor.InteractRange && d < best) { best = d; bestDoor = door; bestCannon = null; }
             }
             foreach (PirateCannon cannon in PirateCannon.All)

@@ -36,8 +36,11 @@ namespace Blocks.Gameplay.Core
         /// <summary>Index in ItemManager's list (hierarchy order - the same on every machine).</summary>
         public int Index { get; private set; }
 
-        /// <summary>Where the box's middle is (before bobbing), in world space.</summary>
-        public Vector3 Center { get; private set; }
+        /// <summary>Where the box's middle is (before bobbing), in world space. Follows the marker if it moves
+        /// (2026-11-20: item boxes on Ninja Pirate Tower's floating boat rise with the water).</summary>
+        public Vector3 Center => transform.TransformPoint(m_LocalCenter);
+
+        private Vector3 m_LocalCenter; // the middle in the marker's own space, measured once
 
         /// <summary>Half the box's height, for the touch check.</summary>
         public float HalfHeight { get; private set; } = 0.7f;
@@ -70,7 +73,7 @@ namespace Blocks.Gameplay.Core
         internal void Init(int index, GameObject model, float size)
         {
             Index = index;
-            Center = FindCenter(transform.position);
+            m_LocalCenter = transform.InverseTransformPoint(FindCenter(transform.position));
             m_Phase = index * 0.37f;
 
             var pivot = new GameObject("ItemBoxVisual");

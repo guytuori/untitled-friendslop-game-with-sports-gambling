@@ -19,6 +19,10 @@ namespace Blocks.Gameplay.Core
     ///     Water never goes down - a pump at or below the current level does nothing. Add as many as you like.
     ///     Pumps are solid: any mesh in one without a collider gets a MeshCollider when the map is built.
     ///     Each pump has an InteractMarker (a spinning arrow over it) while it would still raise the water.
+    ///   - Floating decorations (2026-11-20): anything named <c>floating_...</c> (e.g. <c>floating_boat</c>,
+    ///     <c>floating_barrel (2)</c>) rises by however much the water has risen, wherever it is in the map. It
+    ///     keeps its colliders, and doesn't count towards the water's surface even if it's parented under the water.
+    ///     Meant for scenery out of the players' reach: a solid one rising into a player would shove them.
     ///
     /// DEATH: a player whose feet are more than <see cref="DeathDepth"/> below the water's surface dies (a
     /// normal death, see LocalRespawnTracker). RESPAWN: if the spot LocalRespawnTracker would bring them back
@@ -70,6 +74,14 @@ namespace Blocks.Gameplay.Core
         }
 
         private readonly List<Pump> m_Pumps = new List<Pump>();
+
+        private struct Floater
+        {
+            public Transform Transform;
+            public float StartY; // where the map placed it
+        }
+
+        private readonly List<Floater> m_Floaters = new List<Floater>();
         private Transform m_Water;
         private float m_WaterTopOffset;  // water top minus the water transform's y
         private float m_StartTop;        // the water's top where the map placed it
@@ -234,7 +246,11 @@ namespace Blocks.Gameplay.Core
             {
                 foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
                 {
-                    if (m_Water == null && IsWaterName(t.name) && !HasMatchingParent(t, IsWaterName)) m_Water = t;
+                    if (IsFloatingName(t.name))
+                    {
+                        if (!HasMatchingParent(t, IsFloatingName)) m_Floaters.Add(new Floater { Transform = t, StartY = t.position.y });
+                    }
+                    else if (m_Water == null && IsWaterName(t.name) && !HasMatchingParent(t, IsWaterName)) m_Water = t;
                     else if (IsPumpName(t.name) && !HasMatchingParent(t, IsPumpName) && TryGetBounds(t, out Bounds bounds))
                     {
                         m_Pumps.Add(new Pump { Transform = t, Bounds = bounds });
@@ -249,15 +265,21 @@ namespace Blocks.Gameplay.Core
                 return;
             }
 
-            // Players fall into the water - they don't stand on it.
-            foreach (Collider c in m_Water.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            // Players fall into the water - they don't stand on it. (A floating decoration parented under it keeps its colliders.)
+            foreach (Collider c in m_Water.GetComponentsInChildren<Collider>(true))
+            {
+                if (!IsFloating(c.transform)) Destroy(c);
+            }
 
-            if (!TryGetBounds(m_Water, out Bounds waterBounds)) waterBounds = new Bounds(m_Water.position, Vector3.zero);
+            // A floating decoration parented under the water already moves with it - and isn't part of its surface.
+            m_Floaters.RemoveAll(f => f.Transform == null || f.Transform.IsChildOf(m_Water));
+
+            if (!TryGetBounds(m_Water, out Bounds waterBounds, skipFloating: true)) waterBounds = new Bounds(m_Water.position, Vector3.zero);
             m_StartTop = waterBounds.max.y;
             m_WaterTopOffset = m_StartTop - m_Water.position.y;
             m_CurrentTop = m_StartTop;
 
-            Debug.Log($"[Water] Rising water found ('{m_Water.name}', top at {m_StartTop:0.##}) with {m_Pumps.Count} pump(s).", this);
+            Debug.Log($"[Water] Rising water found ('{m_Water.name}', top at {m_StartTop:0.##}) with {m_Pumps.Count} pump(s) and {m_Floaters.Count} floating decoration(s) outside it.", this);
 
             // "This can be interacted with": an arrow over each pump while it would still raise the water.
             for (int i = 0; i < m_Pumps.Count; i++)
@@ -289,6 +311,11 @@ namespace Blocks.Gameplay.Core
 
         private static bool IsPumpName(string name) => name.ToLowerInvariant().StartsWith("pump_head");
 
+        private static bool IsFloatingName(string name) => name.ToLowerInvariant().StartsWith("floating_");
+
+        /// <summary>True if <paramref name="t"/> is, or is inside, a floating decoration.</summary>
+        private static bool IsFloating(Transform t) => IsFloatingName(t.name) || HasMatchingParent(t, IsFloatingName);
+
         private static bool HasMatchingParent(Transform t, Func<string, bool> match)
         {
             for (Transform p = t.parent; p != null; p = p.parent)
@@ -298,13 +325,14 @@ namespace Blocks.Gameplay.Core
             return false;
         }
 
-        private static bool TryGetBounds(Transform t, out Bounds bounds)
+        private static bool TryGetBounds(Transform t, out Bounds bounds, bool skipFloating = false)
         {
             bounds = default;
             bool any = false;
             foreach (Renderer r in t.GetComponentsInChildren<Renderer>(true))
             {
                 if (r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer) continue;
+                if (skipFloating && IsFloating(r.transform)) continue;
                 if (!any) { bounds = r.bounds; any = true; }
                 else bounds.Encapsulate(r.bounds);
             }
@@ -317,6 +345,16 @@ namespace Blocks.Gameplay.Core
             Vector3 p = m_Water.position;
             p.y = m_CurrentTop - m_WaterTopOffset;
             m_Water.position = p;
+
+            // Floating decorations rise by as much as the water has.
+            float risen = m_CurrentTop - m_StartTop;
+            foreach (Floater f in m_Floaters)
+            {
+                if (f.Transform == null) continue;
+                Vector3 q = f.Transform.position;
+                q.y = f.StartY + risen;
+                f.Transform.position = q;
+            }
         }
 
         #endregion

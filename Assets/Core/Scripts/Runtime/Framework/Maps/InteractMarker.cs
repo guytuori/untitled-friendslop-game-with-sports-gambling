@@ -12,7 +12,18 @@ namespace Blocks.Gameplay.Core
     ///
     /// Who gets one (each adds its own with <see cref="Add"/> when it finds its objects):
     ///   - Ninja Pirate Tower's pumps (RisingWaterManager) - only while that pump would still raise the water;
-    ///   - the zoo's dinosaurs (Dinosaurs) - the arrow follows them around.
+    ///   - the zoo's dinosaurs (Dinosaurs) - the arrow follows them around;
+    ///   - the maps' doors and Ninja Pirate Tower's cannons (MapProps) - cannons only while they're ready.
+    ///
+    /// RANGE AND DRAWN ON TOP (2026-11-20): a marker only shows while this machine's player is within
+    /// <see cref="VisibleRange"/> of the arrow (about 20 blocks), and the arrow and glow are drawn over everything
+    /// (no depth test, drawn after the rest of the scene), so an arrow above an object in a low tunnel isn't cut off
+    /// by the ceiling it pokes into - and one behind a wall still shows, but only that close.
+    ///
+    /// FADED BEHIND WALLS (2026-11-20, to try out): when neither the arrow nor the top of its object can be seen from
+    /// the camera (raycasts that skip players, triggers and the object itself), the arrow and glow fade to
+    /// <see cref="HiddenAlpha"/> over <see cref="FadeSeconds"/>. Checking the object's top as well as the arrow keeps
+    /// an arrow poking into a low ceiling at full strength. Set HiddenAlpha to 1 to turn the fading off.
     ///
     /// The arrow is Resources/Interact/InteractArrow.png if there is one (pointing down, transparent
     /// background), otherwise one drawn in code. Purely local visuals: nothing networked, no colliders.
@@ -25,6 +36,19 @@ namespace Blocks.Gameplay.Core
     public sealed class InteractMarker : MonoBehaviour
     {
         public const string ArrowTexturePath = "Interact/InteractArrow";
+
+        /// <summary>A marker shows only while this machine's player (the middle of its body) is this close to the arrow (meters).</summary>
+        public const float VisibleRange = 40f;
+
+        private const int RenderQueue = 4000;         // after the scene's own transparent things ("Overlay")
+
+        /// <summary>How see-through a marker gets when the camera can't see it or its object (1 = no fading).</summary>
+        public const float HiddenAlpha = 0.3f;
+
+        /// <summary>Seconds to fade between seen and hidden.</summary>
+        public const float FadeSeconds = 0.2f;
+
+        private static readonly RaycastHit[] s_Hits = new RaycastHit[16];
 
         private const float ArrowWidth = 0.9f;        // meters
         private const float GlowWidth = 2.2f;
@@ -53,6 +77,8 @@ namespace Blocks.Gameplay.Core
         private Transform m_Arrow;
         private Transform m_Glow;
         private SpriteRenderer m_GlowRenderer;
+        private SpriteRenderer m_ArrowRenderer;
+        private float m_Fade = 1f;       // 1 seen .. HiddenAlpha behind something
         private float m_ArrowHalfHeight;
         private float m_Phase;           // so markers don't all bob in step
 
@@ -96,6 +122,7 @@ namespace Blocks.Gameplay.Core
         {
             m_Glow = MakeSprite("Glow", s_GlowSprite, s_GlowMaterial, GlowWidth, 0, out m_GlowRenderer);
             m_Arrow = MakeSprite("Arrow", s_ArrowSprite, s_ArrowMaterial, ArrowWidth, 1, out SpriteRenderer arrow);
+            m_ArrowRenderer = arrow;
             m_ArrowHalfHeight = arrow.sprite != null ? arrow.sprite.bounds.extents.y * m_Arrow.localScale.y : ArrowWidth * 0.5f;
         }
 
@@ -122,7 +149,13 @@ namespace Blocks.Gameplay.Core
                 return;
             }
 
-            bool show = m_Target.gameObject.activeInHierarchy && (m_IsAvailable == null || m_IsAvailable());
+            float t = Time.time;
+            float bob = Mathf.Sin((t + m_Phase) / BobSeconds * Mathf.PI * 2f) * BobHeight;
+            Vector3 top = m_Target.TransformPoint(m_LocalTop);
+            Vector3 centre = top + Vector3.up * (GapAboveTop + m_ArrowHalfHeight + BobHeight + bob);
+
+            bool show = m_Target.gameObject.activeInHierarchy && LocalPlayerNear(centre) && (m_IsAvailable == null || m_IsAvailable());
+            bool appearing = show && !m_Arrow.gameObject.activeSelf;
             if (m_Arrow.gameObject.activeSelf != show)
             {
                 m_Arrow.gameObject.SetActive(show);
@@ -130,23 +163,57 @@ namespace Blocks.Gameplay.Core
             }
             if (!show) return;
 
-            float t = Time.time;
-            float bob = Mathf.Sin((t + m_Phase) / BobSeconds * Mathf.PI * 2f) * BobHeight;
-            Vector3 top = m_Target.TransformPoint(m_LocalTop);
-            Vector3 centre = top + Vector3.up * (GapAboveTop + m_ArrowHalfHeight + BobHeight + bob);
             transform.position = centre;
+
+            // Faded while hidden behind something (straight to the right look when it first appears).
+            Camera cam = Camera.main;
+            float fadeTarget = cam == null || HiddenAlpha >= 1f || CanSee(cam.transform.position, centre, top) ? 1f : HiddenAlpha;
+            m_Fade = appearing ? fadeTarget : Mathf.MoveTowards(m_Fade, fadeTarget, Time.deltaTime * (1f - HiddenAlpha) / FadeSeconds);
+            Color arrowColour = m_ArrowRenderer.color;
+            arrowColour.a = m_Fade;
+            m_ArrowRenderer.color = arrowColour;
 
             // Spinning about the vertical, like the pickups.
             float angle = Mathf.Repeat(t / SecondsPerSpin, 1f) * 360f;
             m_Arrow.rotation = Quaternion.Euler(0f, angle, 0f);
 
             // The glow always faces the camera, and breathes.
-            Camera cam = Camera.main;
             if (cam != null) m_Glow.rotation = cam.transform.rotation;
             float pulse = 0.5f + 0.5f * Mathf.Sin((t + m_Phase) / PulseSeconds * Mathf.PI * 2f);
             Color c = m_GlowRenderer.color;
-            c.a = Mathf.Lerp(0.35f, 0.7f, pulse);
+            c.a = Mathf.Lerp(0.35f, 0.7f, pulse) * m_Fade;
             m_GlowRenderer.color = c;
+        }
+
+        /// <summary>True if the camera has a clear line to the arrow or to the top of its object.</summary>
+        private bool CanSee(Vector3 eye, Vector3 arrow, Vector3 objectTop)
+        {
+            return ClearLine(eye, arrow) || ClearLine(eye, objectTop + Vector3.up * 0.05f);
+        }
+
+        /// <summary>Nothing solid between the two points except players, triggers and the marked object itself.</summary>
+        private bool ClearLine(Vector3 from, Vector3 to)
+        {
+            Vector3 d = to - from;
+            float length = d.magnitude;
+            if (length < 0.01f) return true;
+            int count = Physics.RaycastNonAlloc(from, d / length, s_Hits, length, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Transform hit = s_Hits[i].collider.transform;
+                if (hit.IsChildOf(m_Target)) continue; // the object itself
+                if (s_Hits[i].collider.GetComponentInParent<CorePlayerManager>() != null) continue;
+                return false;
+            }
+            return true;
+        }
+
+        private static bool LocalPlayerNear(Vector3 point)
+        {
+            CorePlayerManager local = NetworkPlayers.Local;
+            if (local == null) return false;
+            Vector3 body = local.transform.position + Vector3.up * 0.9f;
+            return (point - body).sqrMagnitude <= VisibleRange * VisibleRange;
         }
 
         // =====================================================================================
@@ -171,14 +238,20 @@ namespace Blocks.Gameplay.Core
                 new Vector2(0.5f, 0.5f), glowTexture.width, 0, SpriteMeshType.FullRect);
             s_GlowSprite.name = "InteractGlow";
 
-            // Sprites/Default multiplies by _Color, which may go above 1 - that's what the bloom picks up.
-            Shader shader = Shader.Find("Sprites/Default");
+            // UI/Default (always in builds) draws sprites like Sprites/Default - texture x vertex colour x _Color, which may
+            // go above 1, and that's what the bloom picks up - but its depth test is a material setting
+            // (unity_GUIZTestMode), so it can be switched off: the markers draw over walls and ceilings. Sprites/Default
+            // (always tested against depth) is the fallback.
+            Shader shader = Shader.Find("UI/Default");
+            bool onTop = shader != null;
+            if (shader == null) shader = Shader.Find("Sprites/Default");
             if (shader != null)
             {
                 float a = hdr ? ArrowBrightness : 1f;
                 float g = hdr ? GlowBrightness : 1f;
-                s_ArrowMaterial = new Material(shader) { name = "InteractArrow", color = new Color(a, a, a, 1f) };
-                s_GlowMaterial = new Material(shader) { name = "InteractGlow", color = new Color(GlowColor.r * g, GlowColor.g * g, GlowColor.b * g, 1f) };
+                s_ArrowMaterial = MakeMaterial(shader, "InteractArrow", new Color(a, a, a, 1f), RenderQueue + 1, onTop);
+                s_GlowMaterial = MakeMaterial(shader, "InteractGlow", new Color(GlowColor.r * g, GlowColor.g * g, GlowColor.b * g, 1f), RenderQueue, onTop);
+                if (!onTop) Debug.LogWarning("[InteractMarker] No UI/Default shader - the markers can be hidden by walls and ceilings.");
             }
             else
             {
@@ -187,6 +260,13 @@ namespace Blocks.Gameplay.Core
 
             if (hdr) EnsureBloom();
             else Debug.Log("[InteractMarker] HDR is off on the render pipeline - interact markers without bloom.");
+        }
+
+        private static Material MakeMaterial(Shader shader, string materialName, Color color, int queue, bool onTop)
+        {
+            var material = new Material(shader) { name = materialName, color = color, renderQueue = queue };
+            if (onTop) material.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);
+            return material;
         }
 
         private static bool IsHdr()
