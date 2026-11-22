@@ -5,8 +5,10 @@ namespace Blocks.Gameplay.Core
     /// Takes the bare Input System control name - what comes after "&lt;Keyboard&gt;/" or "&lt;Gamepad&gt;/"
     /// in a binding path ("w", "leftShift", "buttonWest", "rightStickPress", "dpad/up").
     ///
-    /// Gamepad face buttons use this project's Nintendo-style labels: South = B, East = A, North = X,
-    /// West = Y; shoulders and triggers are L1/R1/L2/R2, stick clicks L3/R3.
+    /// Gamepad face buttons are labelled as printed on the pad in use (2026-11-22; before, always Nintendo-style):
+    /// a Switch-style pad (or no pad) South = B, East = A, North = X, West = Y; PlayStation Cross / Circle /
+    /// Triangle / Square; anything else Xbox-style South = A, East = B, North = Y, West = X. Shoulders and
+    /// triggers are L1/R1/L2/R2, stick clicks L3/R3.
     /// </summary>
     public static class ControlNames
     {
@@ -42,14 +44,14 @@ namespace Blocks.Gameplay.Core
         {
             if (string.IsNullOrEmpty(controlName)) return controlName;
 
+            UnityEngine.InputSystem.Gamepad pad = UnityEngine.InputSystem.Gamepad.current;
+            string face = FaceButton(controlName, pad);
+            if (face != null) return face;
+
             return controlName switch
             {
                 "leftStick" => Loc.T("Left Stick"),
                 "rightStick" => Loc.T("Right Stick"),
-                "buttonSouth" => "B",
-                "buttonEast" => "A",
-                "buttonNorth" => "X",
-                "buttonWest" => "Y",
                 "leftShoulder" => "L1",
                 "rightShoulder" => "R1",
                 "leftTrigger" => "L2",
@@ -65,6 +67,20 @@ namespace Blocks.Gameplay.Core
                 "dpad/right" => Loc.T("D-Pad Right"),
                 _ => controlName
             };
+        }
+
+        /// <summary>A face button's label on <paramref name="pad"/> (null if it isn't a face button).</summary>
+        private static string FaceButton(string controlName, UnityEngine.InputSystem.Gamepad pad)
+        {
+            if (pad == null || GamepadUIBindingFix.IsNintendoLayout(pad))
+            {
+                return controlName switch { "buttonSouth" => "B", "buttonEast" => "A", "buttonNorth" => "X", "buttonWest" => "Y", _ => null };
+            }
+            if (GamepadUIBindingFix.IsPlayStationLayout(pad))
+            {
+                return controlName switch { "buttonSouth" => "Cross", "buttonEast" => "Circle", "buttonNorth" => "Triangle", "buttonWest" => "Square", _ => null };
+            }
+            return controlName switch { "buttonSouth" => "A", "buttonEast" => "B", "buttonNorth" => "Y", "buttonWest" => "X", _ => null };
         }
     }
 }

@@ -19,7 +19,7 @@ namespace Blocks.Gameplay.Core
     public static class WagerStats
     {
         /// <summary>One slot per WagerStat (the score and pickup slots go unused - those are read live).</summary>
-        public const int StatCount = (int)WagerStat.DinosaurRideSeconds + 1;
+        public const int StatCount = (int)WagerStat.DoorToggles + 1;
 
         /// <summary>The RPC carries two stats per int (16 bits each - up to 65535, i.e. 6553.5 seconds in tenths).</summary>
         public const int MaxStats = WagerStatsSync.PackedInts * 2;
@@ -37,6 +37,9 @@ namespace Blocks.Gameplay.Core
 
         /// <summary>Raised on every client when a report says a player just did trigger actions (player id, trigger bit mask).</summary>
         public static event Action<int, int> TriggersReported;
+
+        /// <summary>Raised on every client after each new report from a player (player id) - WagerManager follows single falls with it.</summary>
+        public static event Action<int> Reported;
 
         public static void Clear() => s_Players.Clear();
 
@@ -71,6 +74,7 @@ namespace Blocks.Gameplay.Core
 
             for (int i = 0; i < StatCount && i < values.Length; i++) entry.Values[i] = values[i];
 
+            Reported?.Invoke(playerId);
             if (triggerMask != 0) TriggersReported?.Invoke(playerId, triggerMask);
         }
 
@@ -85,7 +89,7 @@ namespace Blocks.Gameplay.Core
     public class WagerStatsSync : SimulationBehaviour
     {
         /// <summary>Ints of packed stats the RPC carries (two WagerStats per int, in WagerStat order).</summary>
-        public const int PackedInts = 12;
+        public const int PackedInts = 18; // 12 until 2026-11-22 (the distance, fall and Ninja Pirate Tower stats)
 
         /// <summary>Sends this player's running totals (and new trigger actions) to everyone.</summary>
         public static void Send(NetworkRunner runner, int sequence, int[] v, int triggerMask)
@@ -95,18 +99,20 @@ namespace Blocks.Gameplay.Core
             // Applied locally too, in case the RPC isn't echoed back to its sender (repeats are dropped).
             WagerStats.Apply(runner.LocalPlayer.PlayerId, sequence, v, triggerMask);
             StatsRpc(runner, sequence, Pack(v, 0), Pack(v, 1), Pack(v, 2), Pack(v, 3), Pack(v, 4), Pack(v, 5),
-                Pack(v, 6), Pack(v, 7), Pack(v, 8), Pack(v, 9), Pack(v, 10), Pack(v, 11), triggerMask);
+                Pack(v, 6), Pack(v, 7), Pack(v, 8), Pack(v, 9), Pack(v, 10), Pack(v, 11),
+                Pack(v, 12), Pack(v, 13), Pack(v, 14), Pack(v, 15), Pack(v, 16), Pack(v, 17), triggerMask);
         }
 
         [Rpc]
         public static void StatsRpc(NetworkRunner runner, int sequence, int p0, int p1, int p2, int p3, int p4, int p5,
-            int p6, int p7, int p8, int p9, int p10, int p11, int triggerMask, RpcInfo info = default)
+            int p6, int p7, int p8, int p9, int p10, int p11, int p12, int p13, int p14, int p15, int p16, int p17,
+            int triggerMask, RpcInfo info = default)
         {
             PlayerRef source = info.Source.IsRealPlayer ? info.Source : runner.LocalPlayer;
             if (!source.IsRealPlayer) return;
 
             var values = new int[WagerStats.StatCount];
-            int[] packed = { p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11 };
+            int[] packed = { p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17 };
             for (int i = 0; i < values.Length && i / 2 < packed.Length; i++)
             {
                 values[i] = (i & 1) == 0 ? packed[i / 2] & 0xFFFF : (packed[i / 2] >> 16) & 0xFFFF;

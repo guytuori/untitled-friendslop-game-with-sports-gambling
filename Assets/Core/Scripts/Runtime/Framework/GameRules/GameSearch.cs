@@ -118,7 +118,8 @@ namespace Blocks.Gameplay.Core
 
     /// <summary>
     /// The Join Game > Public search presets. These are deliberately different from the Host Game
-    /// presets (HostGamePresets): they leave map, player count, round/bonus time and payout open.
+    /// presets (HostGamePresets): they leave map, player count, round/bonus time and payout open. Their Starting Points
+    /// follow the host presets (500 / 400 / 300 since 2026-11-22) so each search finds games hosted on that preset.
     /// </summary>
     public static class GameSearchPresets
     {
@@ -126,19 +127,19 @@ namespace Blocks.Gameplay.Core
         {
             AllLives = false, AllStartingPoints = false, AllDeathPenalties = false, AllItems = false, AllPickups = false,
             AllMaxRounds = false, MaxRoundsAtMost = true, // up to 5 rounds (2026-11-13)
-            Values = new HostGameRulesData { Lives = -1, StartingPoints = 1000, DeathPenalty = 50, ItemsEnabled = true, PickupsEnabled = true, MaxRounds = 5 }
+            Values = new HostGameRulesData { Lives = -1, StartingPoints = 500, DeathPenalty = 50, ItemsEnabled = true, PickupsEnabled = true, MaxRounds = 5 }
         };
 
         public static GameSearchFilter Hard => new GameSearchFilter
         {
             AllLives = false, LivesMoreThan = true, AllStartingPoints = false, AllDeathPenalties = false, AllItems = false, AllPickups = false,
-            Values = new HostGameRulesData { Lives = 5, StartingPoints = 500, DeathPenalty = 100, ItemsEnabled = true, PickupsEnabled = true }
+            Values = new HostGameRulesData { Lives = 5, StartingPoints = 400, DeathPenalty = 100, ItemsEnabled = true, PickupsEnabled = true }
         };
 
         public static GameSearchFilter VeryHard => new GameSearchFilter
         {
             AllLives = false, AllStartingPoints = false, AllDeathPenalties = false, AllItems = false, AllPickups = false,
-            Values = new HostGameRulesData { Lives = 1, StartingPoints = 100, DeathPenalty = -1, ItemsEnabled = false, PickupsEnabled = false }
+            Values = new HostGameRulesData { Lives = 1, StartingPoints = 300, DeathPenalty = -1, ItemsEnabled = false, PickupsEnabled = false }
         };
     }
 

@@ -33,7 +33,7 @@ Press the [Interact] button to interact with widgets and objects in the environm
 Maps are full of interesting things to interact with; be sure to try everything you can.
 6---
 how_to_play6.png
-As you play options will pop up in the prediction market.  You can spend your current points to buy a Yes share with [Buy Yes], buy a No share with [Buy No], or dismiss the current option with [Dismiss Current Option].  You can change the purchase amount between x1, x2, x3, and x5 with the [Purchase Multiplier] button.  High risk, high reward!
+As you play options will pop up in the prediction market.  You can spend your current points to buy a Yes share with [Buy Yes], buy a No share with [Buy No], or dismiss the current option with [Dismiss Current Option].  You can change the purchase amount between x1, x2, and x3 with the [Purchase Multiplier] button.  High risk, high reward!
 7---
 how_to_play7.png
 Use items with the [Use Item] button.  These powerful tools can help you complete challenges.

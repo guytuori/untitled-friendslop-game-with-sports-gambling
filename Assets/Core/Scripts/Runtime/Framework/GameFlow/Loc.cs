@@ -88,6 +88,38 @@ namespace Blocks.Gameplay.Core
             return english;
         }
 
+        // The distance word per language, in Languages order: (singular, plural). 2026-11-22: game distances are written
+        // as "unit" / "units" (1 unit = 1 Unity unit = 1 meter) and shown as yards in English - American players like
+        // yards - and as meters everywhere else. Only the word changes, never the number.
+        private static readonly string[][] DistanceWords =
+        {
+            new[] { "yard", "yards" },     // en
+            new[] { "metro", "metros" },   // es
+            new[] { "metro", "metri" },    // it
+            new[] { "m\u00e8tre", "m\u00e8tres" }, // fr
+            new[] { "Meter", "Meter" },    // de (nouns are always capitalized)
+            new[] { "metro", "metros" },   // pt
+        };
+
+        private static readonly System.Text.RegularExpressions.Regex UnitWord =
+            new System.Text.RegularExpressions.Regex(@"\b([Uu])nit(s?)\b", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Swaps every whole word "unit" / "units" (either case) in <paramref name="text"/> for the current language's
+        /// distance word: yard(s) in English, meter(s) in the others. Used for prediction text (WagerCatalog.Format).
+        /// </summary>
+        public static string Units(string text)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf("nit", StringComparison.Ordinal) < 0) return text;
+            string[] words = DistanceWords[Mathf.Clamp(s_Index, 0, DistanceWords.Length - 1)];
+            return UnitWord.Replace(text, m =>
+            {
+                string word = m.Groups[2].Length > 0 ? words[1] : words[0];
+                if (m.Groups[1].Value == "U" && word.Length > 0) word = char.ToUpperInvariant(word[0]) + word.Substring(1);
+                return word;
+            });
+        }
+
         /// <summary><see cref="T"/> of an English format string, then string.Format with the arguments.</summary>
         public static string F(string englishFormat, params object[] args)
         {

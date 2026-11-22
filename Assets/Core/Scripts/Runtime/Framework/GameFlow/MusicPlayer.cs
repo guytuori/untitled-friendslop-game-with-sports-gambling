@@ -18,7 +18,8 @@ namespace Blocks.Gameplay.Core
     ///   - In a match it follows RoundTimer's phase: Intro (the flyover) -> the flyover song; Countdown -> fades
     ///     out; Playing -> the map's song (practice too; a practice challenge gets its own, none yet);
     ///     Tallying -> fades out under TIME!; Ended -> the target missed: the round-lost song starts right away
-    ///     and carries on through the Game Results screen (GameOver); target reached: silence until Round Results.
+    ///     and carries on through the Game Results screen (GameOver); target reached: silence until Round Results -
+    ///     or, on the last of the Max Rounds, MusicTracks.GameWon (also Parkour Part Ways) on the Game Results screen.
     ///
     /// LOOPING: a song jumps from the end of its music back to its loop point with no gap. Two AudioSources take
     /// turns: each plays one pass (start->end, then loopStart->end, ...) scheduled on the audio clock with
@@ -234,6 +235,12 @@ namespace Blocks.Gameplay.Core
                     if (!round.TargetReached && !string.IsNullOrEmpty(MusicTracks.RoundLost))
                     {
                         if (!Same(m_CurrentId, MusicTracks.RoundLost)) Play(MusicTracks.RoundLost, 0.5f);
+                    }
+                    else if (round.Phase == RoundTimer.RoundPhase.GameOver && !string.IsNullOrEmpty(MusicTracks.GameWon))
+                    {
+                        // Won the last of the Max Rounds: the Game Results screen still gets its song (2026-11-22) - the same
+                        // Parkour Part Ways as a missed target (MusicTracks.GameWon).
+                        if (!Same(m_CurrentId, MusicTracks.GameWon)) Play(MusicTracks.GameWon, 0.5f);
                     }
                     else if (m_CurrentId != null) Stop(1.5f);
                     break;

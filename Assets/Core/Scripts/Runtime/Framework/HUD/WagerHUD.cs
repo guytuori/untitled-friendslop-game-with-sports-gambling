@@ -19,7 +19,7 @@ namespace Blocks.Gameplay.Core
     /// how long betting stays open.
     ///
     /// SHARES (2026-11-17): YES / NO buys shares at the shown price (a winning share pays 100) - as many as the
-    /// Purchase Multiplier (3 / A by default; cycles x1 -> x2 -> x3 -> x5). One press per wager: YES, NO or DISMISS,
+    /// Purchase Multiplier (3 / A by default; cycles x1 -> x2 -> x3; x5 dropped 2026-11-22). One press per wager: YES, NO or DISMISS,
     /// and it's off the ticker, on to the next one.
     ///
     /// PHONE (bottom right): this player's bets that haven't settled yet - the wager, the side and shares, how far
@@ -45,8 +45,8 @@ namespace Blocks.Gameplay.Core
         private const string PhoneTexturePath = "Wagers/Phone";
         private const float PinSeconds = 15f;
 
-        /// <summary>The Purchase Multiplier steps (How To Play: x1, x2, x3, x5).</summary>
-        private static readonly int[] Multipliers = { 1, 2, 3, 5 };
+        /// <summary>The Purchase Multiplier steps (How To Play: x1, x2, x3). x5 dropped 2026-11-22: opening a game on quick x5s farmed too many points.</summary>
+        private static readonly int[] Multipliers = { 1, 2, 3 };
 
         private static readonly Color YesColor = new Color(0.1f, 0.55f, 0.15f);
         private static readonly Color NoColor = new Color(0.85f, 0.1f, 0.1f);
@@ -146,7 +146,7 @@ namespace Blocks.Gameplay.Core
                 row.Root = new VisualElement();
                 row.Root.style.flexDirection = FlexDirection.Row;
                 row.Root.style.alignItems = Align.Center;
-                row.Root.style.height = current ? 46 : 34;
+                row.Root.style.height = current ? 60 : 34; // the current one fits two lines of text (2026-11-22, was 46)
                 row.Root.style.paddingLeft = 12;
                 row.Root.style.paddingRight = 8;
                 row.Root.style.marginBottom = 3;
@@ -160,8 +160,15 @@ namespace Blocks.Gameplay.Core
                 row.Text.style.flexGrow = 1;
                 row.Text.style.flexShrink = 1;
                 row.Text.style.color = Color.black;
-                row.Text.style.fontSize = current ? 16 : 13;
-                row.Text.style.whiteSpace = WhiteSpace.NoWrap;
+                row.Text.style.fontSize = current ? CurrentTextSizes[0] : 13;
+                // The current wager wraps onto a second line, and gets smaller if even two lines aren't enough
+                // (FitCurrentText); the ones queued under it stay one line, cut off with "...".
+                row.Text.style.whiteSpace = current ? WhiteSpace.Normal : WhiteSpace.NoWrap;
+                if (current)
+                {
+                    Label text = row.Text;
+                    text.RegisterCallback<GeometryChangedEvent>(_ => FitCurrentText(text));
+                }
                 row.Text.style.overflow = Overflow.Hidden;
                 row.Text.style.textOverflow = TextOverflow.Ellipsis;
                 row.Root.Add(row.Text);
@@ -407,6 +414,7 @@ namespace Blocks.Gameplay.Core
                 row.Root.style.display = DisplayStyle.Flex;
                 row.WagerId = view.Id;
                 row.Text.text = view.Text;
+                if (i == 0) FitCurrentText(row.Text);
 
                 string yesKey = i == 0 ? KeyHint(m_Bindings.Keyboard.BetYes, m_Bindings.Gamepad.BetYes, gamepadHints) : "";
                 string noKey = i == 0 ? KeyHint(m_Bindings.Keyboard.BetNo, m_Bindings.Gamepad.BetNo, gamepadHints) : "";
@@ -424,6 +432,33 @@ namespace Blocks.Gameplay.Core
                     row.Multiplier.text = "x" + CurrentMultiplier + multKey;
                 }
             }
+        }
+
+        /// <summary>The current wager's text sizes, largest first: the first one that fits on two lines is used.</summary>
+        private static readonly float[] CurrentTextSizes = { 16f, 15f, 14f, 13f, 12f, 11f };
+
+        /// <summary>
+        /// Picks the current wager's font size: the largest of <see cref="CurrentTextSizes"/> at which the text fits on
+        /// two lines of the space it has. Measured as one line at the size it's drawn at now (a line's width grows in
+        /// step with the font size), allowing some slack for where the line breaks fall.
+        /// </summary>
+        private static void FitCurrentText(Label label)
+        {
+            if (label == null || string.IsNullOrEmpty(label.text)) return;
+            float width = label.resolvedStyle.width;
+            float drawnSize = label.resolvedStyle.fontSize;
+            if (float.IsNaN(width) || width < 10f || float.IsNaN(drawnSize) || drawnSize <= 0f) return;
+
+            float lineWidth = label.MeasureTextSize(label.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
+            if (float.IsNaN(lineWidth) || lineWidth <= 0f) return;
+
+            float room = width * 2f * 0.88f; // two lines, less what word wrapping wastes
+            float size = CurrentTextSizes[CurrentTextSizes.Length - 1];
+            foreach (float candidate in CurrentTextSizes)
+            {
+                if (lineWidth * candidate / drawnSize <= room) { size = candidate; break; }
+            }
+            if (!Mathf.Approximately(drawnSize, size)) label.style.fontSize = size;
         }
 
         private void Answer(int rowIndex, AnswerKind kind)

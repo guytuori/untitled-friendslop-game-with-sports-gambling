@@ -1,14 +1,22 @@
+On all movement:
+Will [PLAYER] travel [1200-1500] total units before the end of the game?
+On run:
+Will [PLAYER] run [100-250] units in the next [20-40] seconds?
 On jump:
 Will [PLAYER] jump [1-8] times in the next [20-40] seconds?
 !CHALLENGE! Will [PLAYER] jump [1-4] times before the end of his current challenge?
+Will [PLAYER] fall [10-50] units total in the next [20-40] seconds?
+Will [PLAYER] fall [10-30] units in a single fall in the next [20-40] seconds?
 On pressing the walk button on the ground:
 Will [PLAYER] walk for [5-10] seconds in the next [20-40] seconds?
+Will [PLAYER] walk [15-30] units in the next [20-40] seconds?
+!CHALLENGE! Will [PLAYER] walk for [1-5] seconds before the end of his current challenge?
 !CHALLENGE! Will [PLAYER] walk for [1-5] seconds before the end of his current challenge?
 On grind rail:
 Will [PLAYER] spend [1-5] seconds on grind rails in the next [20-40] seconds?
 Will [PLAYER] jump [1-5] times from a grind rail in the next [20-40] seconds?
 !CHALLENGE! Will [PLAYER] jump [1-3] times from a grind rail before the end of his current challenge?
-On wall run:
+On wall climb:
 Will [PLAYER] jump from walls [1-5] times in the next [20-40] seconds?
 Will [PLAYER] spend [1-10] seconds on a wall in the next [20-40] seconds?
 !CHALLENGE! Will [PLAYER] spend [1-10] seconds on a wall before the end of his current challenge?
@@ -36,3 +44,13 @@ Will [PLAYER] collect [1-2] items in the next [20-40] seconds?
 !DINOSAUR ZOO! Will [PLAYER] ride on a dinosaur for [1-10] seconds before the end of the game?
 !DINOSAUR ZOO! Will [PLAYER] ride on a dinosaur [1-2] times in the next [20-40] seconds?
 !DINOSAUR ZOO! Will [PLAYER] ride on a dinosaur for [1-5] seconds in the next [20-40] seconds?
+!NINJA PIRATE TOWER! Will [PLAYER] touch water [1-1] time before the end of the game?
+!NINJA PIRATE TOWER! Will [PLAYER] touch water [1-1] time in the next [20-40] seconds?
+!NINJA PIRATE TOWER! Will [PLAYER] activate a pump [1-1] time before the end of the game?
+!NINJA PIRATE TOWER! Will [PLAYER] activate a pump [1-1] time in the next [20-40] seconds?
+!NINJA PIRATE TOWER! Will [PLAYER] get shot by a cannon [1-1] time before the end of the game?
+!NINJA PIRATE TOWER! Will [PLAYER] get shot by a cannon [1-1] time in the next [20-40] seconds?
+!NINJA PIRATE TOWER! Will [PLAYER] shoot a cannon [1-1] time before the end of the game?
+!NINJA PIRATE TOWER! Will [PLAYER] shoot a cannon [1-1] time in the next [20-40] seconds?
+!NINJA PIRATE TOWER! Will [PLAYER] open or close a door [1-5] times before the end of the game?
+!NINJA PIRATE TOWER! Will [PLAYER] open or close a door [1-2] times in the next [20-40] seconds?

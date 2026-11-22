@@ -29,7 +29,7 @@ namespace Blocks.Gameplay.Core
         public string UseItem = "r";
 
         // Bets are a pop-up ticker answered without pausing: yes, no, or dismiss it. Bet Multiplier (Purchase
-        // Multiplier) cycles the shares bought per press x1 -> x2 -> x3 -> x5 -> x1 (it doesn't reset after a bet).
+        // Multiplier) cycles the shares bought per press x1 -> x2 -> x3 -> x1 (it doesn't reset after a bet).
         public string BetYes = "1";
         public string BetNo = "2";
         public string BetMultiplier = "3";

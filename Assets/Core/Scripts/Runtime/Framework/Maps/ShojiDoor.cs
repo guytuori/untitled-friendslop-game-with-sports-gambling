@@ -237,9 +237,13 @@ namespace Blocks.Gameplay.Core
             if (s_ByKey.TryGetValue(m_Key, out ShojiDoor registered) && registered == this) s_ByKey.Remove(m_Key);
         }
 
+        /// <summary>This machine's player opened or closed a door (for the door predictions - LocalActionTracker).</summary>
+        public static event System.Action LocalPlayerToggled;
+
         /// <summary>This machine's player pressed Interact at it.</summary>
         public void Toggle()
         {
+            LocalPlayerToggled?.Invoke();
             SetOpen(!m_Open);
             MapPropSync.SendDoor(m_Key, m_Open);
         }

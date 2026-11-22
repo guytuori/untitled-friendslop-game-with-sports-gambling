@@ -55,6 +55,9 @@ namespace Blocks.Gameplay.Core
         // LateUpdate, after the EventSystem's Update: a press that only restores the focus isn't also used as a move.
         private void LateUpdate()
         {
+            // A different style of pad picked up (Switch <-> Xbox): the menus' A / B follow it (GamepadUIBindingFix).
+            GamepadUIBindingFix.ReapplyIfPadChanged();
+
             EventSystem eventSystem = EventSystem.current;
             if (eventSystem == null) return;
 

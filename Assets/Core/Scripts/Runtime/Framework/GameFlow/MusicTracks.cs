@@ -34,6 +34,12 @@ namespace Blocks.Gameplay.Core
         /// <summary>Target missed (the match is over): from the result banner on through the Game Results screen (2026-11-09).</summary>
         public const string RoundLost = "Parkour_Part_Ways";
 
+        /// <summary>
+        /// The whole game won - the team reached the target on the last of its Max Rounds - on the Game Results screen
+        /// (2026-11-22: until then that screen was silent after a win; only a missed target had a song).
+        /// </summary>
+        public const string GameWon = RoundLost; // 2026-11-22 later: the user wants Parkour Part Ways on Game Results either way ("a good neutral results screen music")
+
         /// <summary>Single Player > Practice Challenges (2026-11-08; the How To Play song too).</summary>
         public const string PracticeChallenge = "Preliminary_Parkour";
 

@@ -160,10 +160,11 @@ namespace Blocks.Gameplay.Core
 
         private void Update()
         {
-            // Esc/gamepad-South shortcut for Back.
+            // Esc / gamepad B shortcut for Back - each pad's own B (2026-11-22: was always the bottom button, which is
+            // A on an Xbox pad, so A on Graphics / Audio / Keybindings also went Back).
             bool backShortcutPressed =
                 (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
-                (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame);
+                GamepadUIBindingFix.BackPressed();
 
             if (backShortcutPressed)
             {

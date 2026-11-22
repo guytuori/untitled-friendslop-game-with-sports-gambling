@@ -362,12 +362,7 @@ namespace Blocks.Gameplay.Core
 
         private static bool GamepadCancelPressed()
         {
-            if (!Application.isFocused) return false;
-            foreach (Gamepad pad in Gamepad.all)
-            {
-                if (pad.TryGetChildControl<ButtonControl>(GamepadUIBindingFix.CancelControl) is ButtonControl cancel && cancel.wasPressedThisFrame) return true;
-            }
-            return false;
+            return GamepadUIBindingFix.BackPressed(); // each pad's own B
         }
 
         private void SubmitFocusedButton()

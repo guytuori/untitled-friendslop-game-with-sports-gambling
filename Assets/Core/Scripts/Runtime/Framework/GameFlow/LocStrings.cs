@@ -213,6 +213,7 @@ namespace Blocks.Gameplay.Core
             ["Settings aren't available in a match yet."] = new[] { "Los ajustes aún no están disponibles en una partida.", "Le impostazioni non sono ancora disponibili in partita.", "Les paramètres ne sont pas encore disponibles en partie.", "Einstellungen sind im Match noch nicht verfügbar.", "As configurações ainda não estão disponíveis na partida." },
             ["PRACTICE"] = new[] { "PRÁCTICA", "ALLENAMENTO", "ENTRAÎNEMENT", "TRAINING", "TREINO" },
             ["ROUND {0}"] = new[] { "RONDA {0}", "ROUND {0}", "MANCHE {0}", "RUNDE {0}", "RODADA {0}" },
+            ["ROUND {0} OF {1}"] = new[] { "RONDA {0} DE {1}", "ROUND {0} DI {1}", "MANCHE {0} SUR {1}", "RUNDE {0} VON {1}", "RODADA {0} DE {1}" },
             ["FINISHED!"] = new[] { "¡TERMINADO!", "FINITO!", "TERMINÉ !", "FERTIG!", "TERMINOU!" },
             ["+{0} bonus points"] = new[] { "+{0} puntos extra", "+{0} punti bonus", "+{0} points bonus", "+{0} Bonuspunkte", "+{0} pontos de bônus" },
             ["No time left on the bonus timer"] = new[] { "No queda tiempo extra", "Tempo bonus esaurito", "Plus de temps bonus", "Keine Bonuszeit mehr", "Sem tempo bônus restante" },

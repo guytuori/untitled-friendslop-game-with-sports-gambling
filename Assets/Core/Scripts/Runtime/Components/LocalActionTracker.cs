@@ -17,6 +17,15 @@ namespace Blocks.Gameplay.Core
     /// Poles: Pole Swing 2 (PoleSwing2Ability) when it's on the player, otherwise Dan's PoleGrabAbility
     /// (which kind of pole it's on is then taken from the nearest pole). Rotations only come from Pole Swing 2.
     ///
+    /// DISTANCES AND FALLS (2026-11-22, whole units = meters): distance travelled any way at all, run and walked on the
+    /// ground (sideways distance), total height fallen (all downward movement in the air, jumps included), and the
+    /// longest single fall (from the highest point since leaving the ground to where the player is now / lands - a
+    /// rail, wall, pole or dinosaur ends a fall like the ground does). A jump in position of more than
+    /// <see cref="TeleportStep"/> in one frame (a teleport, a respawn) is never counted as distance and ends a fall.
+    /// RecentFall is the longest fall since the previous report (WagerManager follows single falls with it).
+    /// NINJA PIRATE TOWER (and any map that has them): touching water, setting off a pump, being hit by a
+    /// cannonball, firing a cannon, and opening or closing a door.
+    ///
     /// Added at runtime to the local player's avatar by NetworkPlayers.Register (no prefab setup), and
     /// starts from zero with each new avatar, i.e. each round. Stops counting once the round is over (from
     /// TIME! on) - a player left standing on ice or riding a dinosaur doesn't add to the totals the Game Results
@@ -28,6 +37,10 @@ namespace Blocks.Gameplay.Core
         private const float MinTriggerSendInterval = 0.2f;
         private const float MoveMinSpeed = 1f;
         private const float SlipperyGrip = 0.5f;
+
+        /// <summary>More than this many meters in one frame (or 50 m/s) is a teleport or respawn, not movement.</summary>
+        private const float TeleportStep = 3f;
+        private const float TeleportSpeed = 50f;
 
         private static int s_Sequence; // never reset in a session, so a new avatar's reports always win
 
@@ -50,6 +63,17 @@ namespace Blocks.Gameplay.Core
         private bool m_PoleHorizontal; // the pole the player is on, or was on last (pole jumps are reported just after letting go)
         private int m_LastRotations;
 
+        // Distances and falls (2026-11-22).
+        private bool m_HasLastPosition;
+        private Vector3 m_LastPosition;
+        private float m_Travel, m_RunDistance, m_WalkDistance, m_FallDistance;
+        private bool m_InAir;
+        private float m_FallTop;      // highest point since leaving the ground
+        private float m_LongestFall;  // this round
+        private float m_RecentFall;   // since the last report
+        private float m_CurrentFall;  // the fall in progress (0 on the ground)
+        private bool m_WasInWater;
+
         public static void Attach(CorePlayerManager player)
         {
             if (player == null || !player.IsOwner) return;
@@ -71,6 +95,10 @@ namespace Blocks.Gameplay.Core
 
             PlayerActions.Performed += HandleAction;
             ItemManager.ItemBoxOpened += HandleItemBoxOpened;
+            RisingWaterManager.PumpActivated += HandlePumpActivated;
+            PirateCannon.LocalPlayerHit += HandleCannonHit;
+            PirateCannon.LocalPlayerFired += HandleCannonFired;
+            ShojiDoor.LocalPlayerToggled += HandleDoorToggled;
             if (m_Player != null && m_Player.PlayerState != null) m_Player.PlayerState.OnLifeStateChanged += HandleLifeStateChanged;
 
             m_Dirty = true;
@@ -80,6 +108,10 @@ namespace Blocks.Gameplay.Core
         {
             PlayerActions.Performed -= HandleAction;
             ItemManager.ItemBoxOpened -= HandleItemBoxOpened;
+            RisingWaterManager.PumpActivated -= HandlePumpActivated;
+            PirateCannon.LocalPlayerHit -= HandleCannonHit;
+            PirateCannon.LocalPlayerFired -= HandleCannonFired;
+            ShojiDoor.LocalPlayerToggled -= HandleDoorToggled;
             if (m_Player != null && m_Player.PlayerState != null) m_Player.PlayerState.OnLifeStateChanged -= HandleLifeStateChanged;
         }
 
@@ -117,6 +149,23 @@ namespace Blocks.Gameplay.Core
             m_Dirty = true;
         }
 
+        /// <summary>A pump set off - counted for this player when it's theirs (raised on every machine).</summary>
+        private void HandlePumpActivated(int pumpIndex, ulong playerId)
+        {
+            if (playerId == 0 || playerId != NetworkPlayers.LocalClientId || RoundIsOver()) return;
+            Count(WagerStat.PumpActivations);
+        }
+
+        private void HandleCannonHit() { if (!RoundIsOver()) Count(WagerStat.CannonHits); }
+        private void HandleCannonFired() { if (!RoundIsOver()) Count(WagerStat.CannonShots); }
+        private void HandleDoorToggled() { if (!RoundIsOver()) Count(WagerStat.DoorToggles); }
+
+        private void Count(WagerStat stat)
+        {
+            m_Values[(int)stat]++;
+            m_Dirty = true;
+        }
+
         private void Update()
         {
             if (m_Player == null || !m_Player.IsSpawned) return;
@@ -149,6 +198,10 @@ namespace Blocks.Gameplay.Core
             Track(WagerStat.VerticalPoleSeconds, onPole && !m_PoleHorizontal, dt);
             Track(WagerStat.HorizontalPoleSeconds, onPole && m_PoleHorizontal, dt);
             Track(WagerStat.IceSeconds, onIce, dt);
+
+            bool alive = m_Player.PlayerState == null || m_Player.PlayerState.LifeState != PlayerLifeState.Eliminated;
+            TrackDistances(dt, alive, grounded || onRail || onWall || onPole, running, walking);
+            TrackWater(alive);
 
             // Riding a zoo dinosaur (2026-11-08): each climb onto one, and the time on its back.
             if (m_Rider == null && m_Movement != null) m_Rider = m_Movement.GetComponent<DinosaurRider>();
@@ -195,6 +248,93 @@ namespace Blocks.Gameplay.Core
             bool due = m_Dirty && now - m_LastSendTime >= SendInterval;
             bool triggerDue = m_TriggerMask != 0 && now - m_LastSendTime >= MinTriggerSendInterval;
             if (due || triggerDue) Send(now);
+        }
+
+        /// <summary>Distance travelled / run / walked, height fallen and single falls, from how the player moved this frame.</summary>
+        private void TrackDistances(float dt, bool alive, bool supported, bool running, bool walking)
+        {
+            Vector3 position = transform.position;
+            if (!m_HasLastPosition || !alive)
+            {
+                m_HasLastPosition = alive;
+                m_LastPosition = position;
+                EndFall();
+                return;
+            }
+
+            Vector3 step = position - m_LastPosition;
+            m_LastPosition = position;
+            float length = step.magnitude;
+            if (length > Mathf.Max(TeleportStep, TeleportSpeed * dt))
+            {
+                EndFall(); // a teleport or respawn: not movement, and whatever fall there was is over
+                return;
+            }
+
+            float sideways = new Vector2(step.x, step.z).magnitude;
+            AddDistance(WagerStat.TravelDistance, ref m_Travel, length);
+            if (running) AddDistance(WagerStat.RunDistance, ref m_RunDistance, sideways);
+            if (walking) AddDistance(WagerStat.WalkDistance, ref m_WalkDistance, sideways);
+
+            // Falling: in the air - the ground, a rail, a wall, a pole or a dinosaur's back ends a fall.
+            bool riding = m_Rider != null && m_Rider.IsRiding;
+            if (supported || riding)
+            {
+                EndFall();
+                return;
+            }
+
+            if (!m_InAir)
+            {
+                m_InAir = true;
+                m_FallTop = position.y - step.y; // where it left the ground
+            }
+            m_FallTop = Mathf.Max(m_FallTop, position.y);
+            if (step.y < 0f) AddDistance(WagerStat.FallDistance, ref m_FallDistance, -step.y);
+
+            m_CurrentFall = Mathf.Max(0f, m_FallTop - position.y);
+            if (m_CurrentFall > m_LongestFall)
+            {
+                m_LongestFall = m_CurrentFall;
+                SetWhole(WagerStat.LongestFall, m_LongestFall);
+            }
+            if (m_CurrentFall > m_RecentFall)
+            {
+                m_RecentFall = m_CurrentFall;
+                SetWhole(WagerStat.RecentFall, m_RecentFall);
+            }
+        }
+
+        private void EndFall()
+        {
+            m_InAir = false;
+            m_CurrentFall = 0f;
+        }
+
+        private void AddDistance(WagerStat stat, ref float total, float meters)
+        {
+            total += meters;
+            SetWhole(stat, total);
+        }
+
+        /// <summary>Stores a distance stat in whole meters (marks the report due when it changes).</summary>
+        private void SetWhole(WagerStat stat, float meters)
+        {
+            int whole = Mathf.FloorToInt(meters);
+            if (whole == m_Values[(int)stat]) return;
+            m_Values[(int)stat] = whole;
+            m_Dirty = true;
+        }
+
+        /// <summary>Counts each time the player's feet go into water (the rising water's surface, or a water volume).</summary>
+        private void TrackWater(bool alive)
+        {
+            Vector3 feet = transform.position;
+            bool inWater = alive &&
+                ((RisingWaterManager.TryGetWaterTop(out float top) && feet.y < top) ||
+                 (WaterVolume.All.Count > 0 && WaterVolume.IsInWater(feet + Vector3.up * 0.02f)));
+            if (inWater && !m_WasInWater) Count(WagerStat.WaterTouches);
+            m_WasInWater = inWater;
         }
 
         /// <summary>From TIME! on (Tallying, Ended, GameOver) nothing more counts.</summary>
@@ -247,6 +387,10 @@ namespace Blocks.Gameplay.Core
             int mask = m_TriggerMask;
             m_TriggerMask = 0;
             WagerStatsSync.Send(NetworkPlayers.Runner, ++s_Sequence, m_Values, mask);
+
+            // RecentFall starts again from the fall in progress (if any) for the next report.
+            m_RecentFall = m_CurrentFall;
+            m_Values[(int)WagerStat.RecentFall] = Mathf.FloorToInt(m_RecentFall);
         }
     }
 }

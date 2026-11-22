@@ -16,7 +16,7 @@ namespace Blocks.Gameplay.Core
     /// trigger" ones, every so often about a random player. Challenge-only wagers (!CHALLENGE! in the text
     /// file) are only offered about a player who's in a challenge, and run until that challenge ends. New
     /// wagers come at most every <see cref="minSpawnInterval"/>-<see cref="maxSpawnInterval"/> seconds,
-    /// whatever happens, so 16 people jumping at once doesn't bury everyone in wagers (2.5 s since 2026-11-17).
+    /// whatever happens, so 16 people jumping at once doesn't bury everyone in wagers (2.5 s since 2026-11-17, 3.5 s since 2026-11-22).
     /// The number is rolled from the wager's own span ([1-100] in the text file), never at or below what the
     /// player has already done.
     ///
@@ -30,7 +30,7 @@ namespace Blocks.Gameplay.Core
     /// their rate so far this match against the time the wager runs, kept to 20-80 with a random swing); NO is
     /// 100 - YES. Prices never change after that, and betting is only open for the first third of the wager's time
     /// (at most <see cref="maxBettingSeconds"/>), so nobody can buy once the outcome is obvious. One purchase per
-    /// player per wager: YES or NO, as many shares as the HUD's Purchase Multiplier (x1 / x2 / x3 / x5).
+    /// player per wager: YES or NO, as many shares as the HUD's Purchase Multiplier (x1 / x2 / x3; x5 dropped 2026-11-22).
     ///
     /// SETTLING: a wager settles YES the moment the player gets there (except "end with a score", which only
     /// settles at the end), challenge wagers settle when that challenge ends, and everything left settles
@@ -100,14 +100,14 @@ namespace Blocks.Gameplay.Core
         /// <summary>What a winning share pays (and so the most a share can cost).</summary>
         public const int SharePayout = 100;
 
-        /// <summary>Most shares one purchase can be (the HUD's x5).</summary>
-        public const int MaxSharesPerPurchase = 5;
+        /// <summary>Most shares one purchase can be (the HUD's x3; x5 dropped 2026-11-22 - opening a game on quick x5s farmed too many points).</summary>
+        public const int MaxSharesPerPurchase = 3;
 
         [Header("Pacing")]
         [Tooltip("Shortest gap between two new wagers (seconds).")]
-        [SerializeField] private float minSpawnInterval = 2.5f;
+        [SerializeField] private float minSpawnInterval = 3.5f;
         [Tooltip("Longest gap between two new wagers when something is happening (seconds).")]
-        [SerializeField] private float maxSpawnInterval = 2.5f;
+        [SerializeField] private float maxSpawnInterval = 3.5f;
         [Tooltip("Seconds into a round before the first wager.")]
         [SerializeField] private float firstWagerDelay = 5f;
         [Tooltip("At least this many seconds between 'no particular trigger' wagers.")]
@@ -182,6 +182,7 @@ namespace Blocks.Gameplay.Core
             WagerStats.Clear(); // tallies are per round
             PredictionOdds.BeginRound();
             WagerStats.TriggersReported += HandleTriggersReported;
+            WagerStats.Reported += HandleStatsReported;
 
             if (Catalog == null)
             {
@@ -193,6 +194,7 @@ namespace Blocks.Gameplay.Core
         public override void OnNetworkDespawn()
         {
             WagerStats.TriggersReported -= HandleTriggersReported;
+            WagerStats.Reported -= HandleStatsReported;
         }
 
         public override void FixedUpdateNetwork()
@@ -467,7 +469,7 @@ namespace Blocks.Gameplay.Core
                     if (template.scope == WagerScope.Challenge && !inChallenge) continue;
                     bool matches = trigger == WagerTrigger.ChallengeStart
                         ? template.scope == WagerScope.Challenge
-                        : template.trigger == trigger;
+                        : template.trigger == trigger || template.trigger == WagerTrigger.AnyMovement; // "On all movement": any of them
                     if (matches) candidates.Add(i);
                 }
 
@@ -588,6 +590,11 @@ namespace Blocks.Gameplay.Core
                            (template.scope == WagerScope.Window && !WagerCatalog.IsScoreStat(template.stat));
             int baseline = fromNow ? raw : 0;
             int alreadyDone = fromNow ? 0 : (template.IsSeconds ? raw / 10 : raw);
+            if (IsFollowedFall(template))
+            {
+                baseline = 0; // the longest single fall since it was offered - HandleStatsReported keeps it up to date
+                alreadyDone = 0;
+            }
 
             // Roll a number the player hasn't reached yet.
             int low = Mathf.Max(template.minNumber, alreadyDone + 1);
@@ -698,7 +705,32 @@ namespace Blocks.Gameplay.Core
         /// <summary>How far the player is, in the stat's own units (tenths of a second for time). Round wagers have no baseline.</summary>
         private static int Progress(WagerState s, WagerCatalog.Template template)
         {
+            if (IsFollowedFall(template)) return s.Baseline; // the longest single fall since it was offered
             return WagerStats.Get(s.SubjectId, template.stat) - s.Baseline;
+        }
+
+        /// <summary>
+        /// "In a single fall" wagers for a window or a challenge (2026-11-22): a best-so-far, not a total, so it can't count
+        /// from a baseline. Instead the wager's Baseline holds the longest single fall since it was offered, raised by
+        /// <see cref="HandleStatsReported"/> from each report's RecentFall (networked, so every phone shows it).
+        /// </summary>
+        private static bool IsFollowedFall(WagerCatalog.Template template) =>
+            template != null && template.stat == WagerStat.LongestFall && template.scope != WagerScope.Round;
+
+        /// <summary>Master: a player's new stats report - raises their open single-fall wagers' best fall.</summary>
+        private void HandleStatsReported(int playerId)
+        {
+            if (!IsSpawned || !IsOwner || Catalog == null) return;
+            int recent = WagerStats.Get(playerId, WagerStat.RecentFall);
+            if (recent <= 0) return;
+            for (int i = 0; i < MaxWagers; i++)
+            {
+                WagerState s = NetWagers[i];
+                if (!s.Active || s.SubjectId != playerId || recent <= s.Baseline) continue;
+                if (!IsFollowedFall(Catalog.Get(s.TemplateIndex))) continue;
+                s.Baseline = recent;
+                NetWagers.Set(i, s);
+            }
         }
 
         private static int TargetUnits(WagerState s, WagerCatalog.Template template) =>
@@ -721,6 +753,13 @@ namespace Blocks.Gameplay.Core
             float rate = PredictionOdds.Rate(subject, template.stat, challenge, now, out float dataSeconds);
             float expected = rate * runsFor;
             float needed = TargetUnits(s, template) - Progress(s, template);
+            if (template.stat == WagerStat.LongestFall)
+            {
+                // A single fall of N: how many falls they're likely to have in that time (jumps and drops - their
+                // rate of falling a few meters or more), times the chance one is that big (their longest so far / N).
+                PredictionOdds.SingleFallOdds(subject, s.Target, runsFor, now, out expected, out dataSeconds);
+                needed = Progress(s, template) >= TargetUnits(s, template) ? 0f : 1f;
+            }
 
             int yes = PredictionOdds.YesPercent(expected, needed, dataSeconds);
             s.YesCost = yes;

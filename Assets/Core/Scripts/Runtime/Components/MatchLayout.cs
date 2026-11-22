@@ -18,7 +18,10 @@ namespace Blocks.Gameplay.Core
     /// with deterministic names, so ChallengeManager's hierarchy-based zone indices match on every client.
     ///
     /// Which map: the session's <see cref="HostGameRulesData.MapPrefab"/> (set from the Host Game screen),
-    /// or <see cref="devMapPrefab"/> when the scene is played directly. Map ids are the prefab file names in
+    /// or <see cref="devMapPrefab"/> when the scene is played directly. RANDOM (2026-11-22): when the host picked the
+    /// Random map, round 1 plays the map the Host Game screen rolled, and every later round the master rolls a new
+    /// one (<see cref="PickRandomMap"/>) - any map in the MapCatalog except the Practice ones, never the same as the
+    /// round before when there's a choice. Map ids are the prefab file names in
     /// Assets/Core/Prefabs/Maps (see <see cref="MapCatalog"/>); challenges come from
     /// Assets/Core/Prefabs/Challenges (see <see cref="ChallengeCatalog"/>).
     ///
@@ -214,10 +217,64 @@ namespace Blocks.Gameplay.Core
 
             if (FusionSessionService.HasInstance && FusionSessionService.Instance.InGame && !FusionSessionService.Instance.IsDevSession)
             {
-                string fromRules = FusionSessionService.Instance.SessionRules.MapPrefab;
+                HostGameRulesData rules = FusionSessionService.Instance.SessionRules;
+                string fromRules = rules.MapPrefab;
+                if (string.Equals(rules.MapName, RandomMapName, StringComparison.OrdinalIgnoreCase))
+                {
+                    string random = PickRandomMap(fromRules);
+                    if (!string.IsNullOrEmpty(random)) return random;
+                }
                 if (!string.IsNullOrWhiteSpace(fromRules)) return fromRules.Trim();
             }
             return devMapPrefab;
+        }
+
+        /// <summary>The Host Game screen's name for the Random map (HostGamePresets).</summary>
+        private const string RandomMapName = "Random";
+
+        // The Random map's pick for a round, kept across the round's scene loads (master client).
+        private static NetworkRunner s_RandomRunner;
+        private static int s_RandomRound;
+        private static string s_RandomMap;
+
+        /// <summary>
+        /// Random map: the map for this round. Round 1 keeps the Host Game screen's roll (<paramref name="firstRoundMap"/>);
+        /// each later round gets a new one, different from the round before if there's more than one map. The same
+        /// round asked twice gets the same answer.
+        /// </summary>
+        private string PickRandomMap(string firstRoundMap)
+        {
+            int round = Mathf.Max(1, MatchProgress.RoundNumber);
+            if (s_RandomRunner == Runner && s_RandomRound == round && !string.IsNullOrEmpty(s_RandomMap)) return s_RandomMap;
+
+            string previous = s_RandomRunner == Runner ? s_RandomMap : null;
+            string pick;
+            if (round <= 1 && !string.IsNullOrWhiteSpace(firstRoundMap))
+            {
+                pick = firstRoundMap.Trim();
+            }
+            else
+            {
+                var choices = new List<string>();
+                MapCatalog catalog = MapCatalog.Load();
+                if (catalog != null)
+                {
+                    foreach (MapCatalog.Entry entry in catalog.Maps)
+                    {
+                        if (entry == null || entry.prefab == null || string.IsNullOrWhiteSpace(entry.id)) continue;
+                        if (entry.id.StartsWith("Practice", StringComparison.OrdinalIgnoreCase)) continue;
+                        choices.Add(entry.id);
+                    }
+                }
+                if (choices.Count > 1 && previous != null) choices.RemoveAll(id => string.Equals(id, previous, StringComparison.OrdinalIgnoreCase));
+                pick = choices.Count > 0 ? choices[UnityEngine.Random.Range(0, choices.Count)] : firstRoundMap;
+            }
+
+            s_RandomRunner = Runner;
+            s_RandomRound = round;
+            s_RandomMap = pick;
+            Debug.Log($"[MatchLayout] Random map, round {round}: '{pick}'.", this);
+            return pick;
         }
 
         /// <summary>

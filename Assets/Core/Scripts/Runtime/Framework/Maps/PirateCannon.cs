@@ -115,16 +115,29 @@ namespace Blocks.Gameplay.Core
             if (MapProps.IsMaster && now >= m_NextAuto) Shoot(now);
         }
 
+        /// <summary>This machine's player fired a cannon (for the "shoot a cannon" predictions - LocalActionTracker).</summary>
+        public static event System.Action LocalPlayerFired;
+
+        /// <summary>This machine's player was hit by a cannonball ("get shot by a cannon") - once per ball.</summary>
+        public static event System.Action LocalPlayerHit;
+
+        internal static void RaiseLocalPlayerHit() => LocalPlayerHit?.Invoke();
+
         /// <summary>This machine's player pressed Interact at it.</summary>
         public void FireByPlayer()
         {
-            if (IsReady) Shoot(SharedClock.Now);
+            if (IsReady && Shoot(SharedClock.Now)) LocalPlayerFired?.Invoke();
         }
 
-        private void Shoot(double now)
+        private bool Shoot(double now)
         {
-            if (Fire(now)) MapPropSync.SendCannon(m_Key, (float)now);
-            else m_NextAuto = now + Random.Range(MinInterval, MaxInterval);
+            if (Fire(now))
+            {
+                MapPropSync.SendCannon(m_Key, (float)now);
+                return true;
+            }
+            m_NextAuto = now + Random.Range(MinInterval, MaxInterval);
+            return false;
         }
 
         internal static void Receive(int key, float time)
@@ -325,6 +338,8 @@ namespace Blocks.Gameplay.Core
             return true;
         }
 
+        private bool m_HitLocalPlayer;
+
         private void CheckLocalPlayer()
         {
             CorePlayerManager player = NetworkPlayers.Local;
@@ -339,7 +354,15 @@ namespace Blocks.Gameplay.Core
             Vector3 segment = top - bottom;
             float t = Mathf.Clamp01(Vector3.Dot(centre - bottom, segment) / segment.sqrMagnitude);
             Vector3 nearest = bottom + segment * t;
-            if ((centre - nearest).sqrMagnitude < (m_Radius + PlayerRadius) * (m_Radius + PlayerRadius)) tracker.KillNow();
+            if ((centre - nearest).sqrMagnitude < (m_Radius + PlayerRadius) * (m_Radius + PlayerRadius))
+            {
+                if (!m_HitLocalPlayer)
+                {
+                    m_HitLocalPlayer = true; // counted once, however many frames it overlaps
+                    PirateCannon.RaiseLocalPlayerHit();
+                }
+                tracker.KillNow();
+            }
         }
 
         /// <summary>A unit-radius dodecahedron, flat-shaded (each pentagon its own five vertices).</summary>

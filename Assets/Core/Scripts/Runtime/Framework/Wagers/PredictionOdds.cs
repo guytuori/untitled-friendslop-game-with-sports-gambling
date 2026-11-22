@@ -99,7 +99,9 @@ namespace Blocks.Gameplay.Core
                 for (int i = 0; i < WagerStats.StatCount; i++)
                 {
                     if (WagerCatalog.IsScoreStat((WagerStat)i)) continue;
-                    data.PastStats[i] += WagerStats.Get(pair.Key, (WagerStat)i);
+                    int value = WagerStats.Get(pair.Key, (WagerStat)i);
+                    // A best-so-far (longest fall) is kept as the match's best, not added up.
+                    data.PastStats[i] = WagerCatalog.IsMaxStat((WagerStat)i) ? Mathf.Max(data.PastStats[i], value) : data.PastStats[i] + value;
                 }
                 data.PastEarned += Earned(pair.Key, data);
                 data.RoundSeconds = 0f;
@@ -144,7 +146,7 @@ namespace Blocks.Gameplay.Core
             data.ChallengesDone++;
             for (int i = 0; i < WagerStats.StatCount; i++)
             {
-                if (WagerCatalog.IsScoreStat((WagerStat)i)) continue;
+                if (WagerCatalog.IsScoreStat((WagerStat)i) || WagerCatalog.IsMaxStat((WagerStat)i)) continue;
                 data.ChallengeStats[i] += Mathf.Max(0, WagerStats.Get(playerId, (WagerStat)i) - data.ChallengeSnapshot[i]);
             }
         }
@@ -183,6 +185,31 @@ namespace Blocks.Gameplay.Core
                     : data.PastStats[(int)stat] + WagerStats.Get(playerId, stat);
             }
             return dataSeconds > 0.5f ? Mathf.Max(0f, units) / dataSeconds : 0f;
+        }
+
+        /// <summary>Meters of falling that make one "fall" for <see cref="SingleFallOdds"/> - about one jump on flat ground.</summary>
+        public const float MetersPerFall = 5f;
+
+        /// <summary>
+        /// "Fall [N] units in a single fall" (2026-11-22): the expected number of falls that big in <paramref name="seconds"/>,
+        /// for <see cref="YesPercent"/> with needed = 1. Falls = the player's height fallen per second this match / 5 m
+        /// (about one jump each) x the seconds; the chance one is N or more = half of (their longest fall this match / N),
+        /// squared, at most a half.
+        /// </summary>
+        public static void SingleFallOdds(int playerId, int target, float seconds, float now, out float expected, out float dataSeconds)
+        {
+            PlayerData data = Of(playerId);
+            dataSeconds = data.PastSeconds + data.RoundSeconds;
+            if (dataSeconds <= 0.5f || target <= 0)
+            {
+                expected = 0f;
+                return;
+            }
+            float fallen = data.PastStats[(int)WagerStat.FallDistance] + WagerStats.Get(playerId, WagerStat.FallDistance);
+            float longest = Mathf.Max(data.PastStats[(int)WagerStat.LongestFall], WagerStats.Get(playerId, WagerStat.LongestFall));
+            float falls = fallen / MetersPerFall / dataSeconds * seconds;
+            float reach = Mathf.Clamp01(longest / target);
+            expected = falls * 0.5f * reach * reach;
         }
 
         /// <summary>The YES price (20-80) from what's expected and what's needed, with the random swing for this much data.</summary>

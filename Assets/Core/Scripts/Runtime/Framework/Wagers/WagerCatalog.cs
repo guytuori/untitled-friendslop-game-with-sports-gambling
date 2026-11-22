@@ -22,6 +22,8 @@ namespace Blocks.Gameplay.Core
         VerticalPole = 7,
         /// <summary>Got on a horizontal pole (a bar).</summary>
         HorizontalPole = 8,
+        /// <summary>"On all movement" (2026-11-22): offered when the player does any of the movement triggers above.</summary>
+        AnyMovement = 9,
         /// <summary>Started walking on the ground (the walk button held / on while moving).</summary>
         Walk = 9
     }
@@ -62,7 +64,32 @@ namespace Blocks.Gameplay.Core
         /// <summary>Times climbing onto a zoo dinosaur (DinosaurRider) - 2026-11-08.</summary>
         DinosaurRides = 22,
         /// <summary>Seconds riding zoo dinosaurs.</summary>
-        DinosaurRideSeconds = 23
+        DinosaurRideSeconds = 23,
+
+        // ----- 2026-11-22: distances (whole units = meters; shown as yards in English), falls, Ninja Pirate Tower -----
+
+        /// <summary>Distance moved, any way at all (running, falling, rails, riding...) - teleports and respawns don't count.</summary>
+        TravelDistance = 24,
+        /// <summary>Distance covered running on the ground.</summary>
+        RunDistance = 25,
+        /// <summary>Distance covered walking on the ground (the walk button).</summary>
+        WalkDistance = 26,
+        /// <summary>Total height fallen: every bit of downward movement while in the air (jumps included).</summary>
+        FallDistance = 27,
+        /// <summary>The longest single fall this round: from the top of a jump / ledge to where the player lands (or is now).</summary>
+        LongestFall = 28,
+        /// <summary>Internal, not for wagers: the longest single fall seen since the player's previous stats report (see WagerManager's single-fall windows).</summary>
+        RecentFall = 29,
+        /// <summary>Times touching the water (the rising water or any water volume).</summary>
+        WaterTouches = 30,
+        /// <summary>Pumps set off (Ninja Pirate Tower's rising water).</summary>
+        PumpActivations = 31,
+        /// <summary>Times hit by a cannonball (Ninja Pirate Tower).</summary>
+        CannonHits = 32,
+        /// <summary>Cannons fired with Interact (Ninja Pirate Tower).</summary>
+        CannonShots = 33,
+        /// <summary>Doors opened or closed with Interact.</summary>
+        DoorToggles = 34
     }
 
     /// <summary>How long a wager runs.</summary>
@@ -95,8 +122,9 @@ namespace Blocks.Gameplay.Core
         /// itself. 2 (2026-10-30): per-wager spans in brackets ([1-100]) and "in the next [40-90] seconds".
         /// 3 (2026-11-08): map-only wagers (!DINOSAUR ZOO!) and the dinosaur-riding stats.
         /// 4 (2026-11-17): "score [N] points" (points gained, <see cref="Template.scoreGained"/>) and "jump from walls".
+        /// 5 (2026-11-22): distance, fall and Ninja Pirate Tower stats, and the "On all movement" section.
         /// </summary>
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 5;
 
         [SerializeField] private int version;
 
@@ -161,7 +189,18 @@ namespace Blocks.Gameplay.Core
 
         public static bool IsScoreStat(WagerStat stat) => stat == WagerStat.ScoreReached || stat == WagerStat.FinalScore;
 
-        /// <summary>The wager's text with the player's name, the rolled number and (window wagers) the rolled window filled in.</summary>
+        /// <summary>Distance stats (2026-11-22), in whole units - meters, shown as yards in English (Loc.Units).</summary>
+        public static bool IsDistanceStat(WagerStat stat) =>
+            stat == WagerStat.TravelDistance || stat == WagerStat.RunDistance || stat == WagerStat.WalkDistance ||
+            stat == WagerStat.FallDistance || stat == WagerStat.LongestFall || stat == WagerStat.RecentFall;
+
+        /// <summary>Stats that are a best-so-far rather than a running total (they don't add up across rounds or challenges).</summary>
+        public static bool IsMaxStat(WagerStat stat) => stat == WagerStat.LongestFall || stat == WagerStat.RecentFall;
+
+        /// <summary>
+        /// The wager's text with the player's name, the rolled number and (window wagers) the rolled window filled in, and
+        /// any "unit" / "units" shown as yards in English or meters in the other languages (see Loc.Units).
+        /// </summary>
         public static string Format(Template template, string playerName, int number, int windowSeconds = 0)
         {
             if (template == null) return "";
@@ -174,7 +213,7 @@ namespace Blocks.Gameplay.Core
             {
                 text = text.Replace("[" + template.windowPlaceholder + "]", windowSeconds.ToString());
             }
-            return text;
+            return Loc.Units(text); // "units" -> yards (English) / meters (the rest), 2026-11-22
         }
 
 #if UNITY_EDITOR

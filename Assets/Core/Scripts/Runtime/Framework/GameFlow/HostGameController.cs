@@ -102,8 +102,8 @@ namespace Blocks.Gameplay.Core
         private static readonly int[] RoundTimeOptions = { 60, 90, 120, 150, 180, 240, 300, 360, 420, 480 };
         private static readonly int[] BonusTimeOptions = RoundTimeOptions; // the same choices as Round Time (2026-11-15)
         private static readonly int[] MaxRoundsOptions = { 3, 4, 5, 6, 7, 8, 9, -1 }; // -1 = No Limit
-        private static readonly int[] AverageTargetScoreOptions = { 1500, 2000, 3000, 3200, 3400, 3600, 4000, 4200, 4400, 4600, 4800, 5000 }; // 1500 and 2000 added 2026-11-15
-        private static readonly float[] TargetScoreGrowthOptions = { 1.0f, 1.05f, 1.1f, 1.15f, 1.2f };
+        private static readonly int[] AverageTargetScoreOptions = { 1500, 2000, 2500, 3000, 3200, 3400, 3600, 4000, 4200, 4400, 4600, 4800, 5000 }; // 1500 and 2000 added 2026-11-15, 2500 on 2026-11-22
+        private static readonly float[] TargetScoreGrowthOptions = { 1.0f, 1.1f, 1.2f, 1.3f, 1.4f, 1.5f }; // 2026-11-22 (was 1.0-1.2 in 0.05 steps)
         private static readonly int[] LivesOptions = BuildLivesOptions(); // 1-20, then -1 (Unlimited)
         private static readonly int[] StartingPointsOptions = { 0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1500, 2000 };
         private static readonly int[] DeathPenaltyOptions = { 0, 25, 50, 100, 200, 300, 400, 500, -1 }; // -1 = All
@@ -342,8 +342,8 @@ namespace Blocks.Gameplay.Core
                     null);
 
                 AddSliderRow(column, "TARGET SCORE GROWTH", TargetScoreGrowthOptions.Length,
-                    () => IndexOf(TargetScoreGrowthOptions, m_Rules.TargetScoreGrowth, 1),
-                    i => "x" + TargetScoreGrowthOptions[i].ToString("0.00", CultureInfo.InvariantCulture),
+                    () => IndexOf(TargetScoreGrowthOptions, m_Rules.TargetScoreGrowth, 2),
+                    i => "x" + TargetScoreGrowthOptions[i].ToString("0.0", CultureInfo.InvariantCulture),
                     i => m_Rules.TargetScoreGrowth = TargetScoreGrowthOptions[i],
                     null);
             }
@@ -363,7 +363,7 @@ namespace Blocks.Gameplay.Core
                 Flag(() => m_Filter.AllLives, v => m_Filter.AllLives = v));
 
             AddSliderRow(column, "STARTING POINTS", StartingPointsOptions.Length,
-                () => IndexOf(StartingPointsOptions, m_Rules.StartingPoints, 10),
+                () => IndexOf(StartingPointsOptions, m_Rules.StartingPoints, 5),
                 i => StartingPointsOptions[i].ToString(CultureInfo.InvariantCulture),
                 i => m_Rules.StartingPoints = StartingPointsOptions[i],
                 Flag(() => m_Filter.AllStartingPoints, v => m_Filter.AllStartingPoints = v));

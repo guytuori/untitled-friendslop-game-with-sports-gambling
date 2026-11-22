@@ -57,6 +57,7 @@ namespace Blocks.Gameplay.Core
         private UIDocument m_Document;
         private VisualElement m_Root;
         private Label m_Loading, m_Prompt, m_Ready;
+        private Label m_RoundLabel; // "ROUND 2 OF 5" / "ROUND 2" with no limit (2026-11-22)
         private bool m_LocallyReady, m_Pressed, m_Ending;
         private float m_ReadySince, m_EndStarted;
 
@@ -271,6 +272,14 @@ namespace Blocks.Gameplay.Core
             bottom.pickingMode = PickingMode.Ignore;
             m_Root.Add(bottom);
 
+            // Which round this is, over the prompt (2026-11-22): "ROUND 2 OF 5", or "ROUND 2" with no round limit.
+            m_RoundLabel = new Label(RoundText());
+            m_RoundLabel.style.fontSize = 34;
+            m_RoundLabel.style.color = Color.white;
+            m_RoundLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+            m_RoundLabel.style.marginBottom = 10;
+            bottom.Add(m_RoundLabel);
+
             m_Prompt = new Label("Press Any Key to Start");
             m_Prompt.style.fontSize = 18;
             m_Prompt.style.color = Color.white;
@@ -284,7 +293,7 @@ namespace Blocks.Gameplay.Core
             m_Ready.style.display = DisplayStyle.None;
             bottom.Add(m_Ready);
 
-            foreach (Label label in new[] { m_Loading, m_Prompt, m_Ready })
+            foreach (Label label in new[] { m_Loading, m_RoundLabel, m_Prompt, m_Ready })
             {
                 label.pickingMode = PickingMode.Ignore;
                 // Readable over any part of the course.
@@ -305,6 +314,9 @@ namespace Blocks.Gameplay.Core
 
             // Behind the Esc menu if it's opened meanwhile.
             m_Root.style.display = InGameMenu.IsOpen ? DisplayStyle.None : DisplayStyle.Flex;
+
+            string roundText = RoundText(); // the round number arrives with the round's network state
+            if (m_RoundLabel.text != roundText) m_RoundLabel.text = roundText;
 
             if (!m_LocallyReady)
             {
@@ -332,6 +344,16 @@ namespace Blocks.Gameplay.Core
                 m_Ready.text = Loc.F("{0} / {1} ready", m_Round.IntroReadyCount, Mathf.Max(1, m_Round.ActivePlayerCount));
                 m_Ready.style.display = DisplayStyle.Flex;
             }
+        }
+
+        /// <summary>"ROUND 2 OF 5", or "ROUND 2" when the game has no round limit.</summary>
+        private string RoundText()
+        {
+            if (m_Round == null) return "";
+            int round = m_Round.RoundNumber;
+            return m_Round.IsSpawned && m_Round.MaxRounds > 0
+                ? Loc.F("ROUND {0} OF {1}", round, m_Round.MaxRounds)
+                : Loc.F("ROUND {0}", round);
         }
 
         private void CheckPress()

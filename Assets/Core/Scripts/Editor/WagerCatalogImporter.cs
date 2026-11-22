@@ -26,8 +26,13 @@ namespace Blocks.Gameplay.Core
     /// [WINDOW_SECONDS] - and that English text is what LocStrings translates, so a new wording needs a new
     /// LocStrings row (the English shows until it has one).
     ///
-    /// Headers: "No particular trigger", or ones mentioning grind (rail), wall, vertical pole, horizontal
-    /// pole, pole, jump, walk or run. [PLAYER] becomes the player's display name.
+    /// Headers: "No particular trigger", "On all movement" (any of the others, 2026-11-22), or ones mentioning grind
+    /// (rail), wall, vertical pole, horizontal pole, pole, jump, walk or run. [PLAYER] becomes the player's display name.
+    ///
+    /// Distances (2026-11-22) are written as "units" (meters; shown as yards in English, Loc.Units): "travel [N] total
+    /// units" (any movement), "run / walk [N] units", "fall [N] units total" (height fallen), "fall [N] units in a
+    /// single fall" (longest single fall). Ninja Pirate Tower: "touch water", "activate a pump", "get shot by a
+    /// cannon", "shoot a cannon", "open or close a door".
     ///
     /// Which hidden stat a wager is about is worked out from its wording (see InferStat - e.g. "jump ...
     /// from a vertical pole" = vertical pole jumps, "swing ... rotations on a horizontal pole" = turns round
@@ -354,6 +359,7 @@ namespace Blocks.Gameplay.Core
         {
             string h = header.ToLowerInvariant();
             if (h.Contains("no particular")) trigger = WagerTrigger.None;
+            else if (h.Contains("all movement") || h.Contains("any movement")) trigger = WagerTrigger.AnyMovement; // 2026-11-22
             else if (h.Contains("grind")) trigger = WagerTrigger.GrindRail;
             else if (h.Contains("wall")) trigger = WagerTrigger.WallRun;
             else if (h.Contains("vertical pole")) trigger = WagerTrigger.VerticalPole;
@@ -379,6 +385,23 @@ namespace Blocks.Gameplay.Core
             bool horizontal = t.Contains("horizontal pole");
             bool pole = t.Contains("pole");
             bool rotations = Regex.IsMatch(t, @"\brotations?\b|\bspins?\b|\bturns?\b");
+
+            // 2026-11-22: distances ("units" - meters, shown as yards in English), falls and Ninja Pirate Tower things.
+            bool units = Regex.IsMatch(t, @"\bunits?\b");
+            if (Regex.IsMatch(t, @"\bfalls?\b|\bfalling\b"))
+            {
+                return t.Contains("single fall") || t.Contains("one fall") ? WagerStat.LongestFall : WagerStat.FallDistance;
+            }
+            if (Regex.IsMatch(t, @"\btravel(s|led|ling)?\b")) return WagerStat.TravelDistance;
+            if (units && Regex.IsMatch(t, @"\bwalk(s|ing)?\b")) return WagerStat.WalkDistance;
+            if (units && Regex.IsMatch(t, @"\brun(s|ning)?\b")) return WagerStat.RunDistance;
+            if (t.Contains("water")) return WagerStat.WaterTouches;
+            if (t.Contains("pump")) return WagerStat.PumpActivations;
+            if (t.Contains("cannon"))
+            {
+                return Regex.IsMatch(t, @"\b(shot|hit|struck)\s+by\b") ? WagerStat.CannonHits : WagerStat.CannonShots;
+            }
+            if (Regex.IsMatch(t, @"\bdoors?\b")) return WagerStat.DoorToggles;
 
             // Riding the zoo dinosaurs: "ride on a dinosaur for [1-10] seconds" is time, "... [1-3] times" is rides.
             if (t.Contains("dinosaur")) return Regex.IsMatch(t, @"dinosaurs?\s+for\b") ? WagerStat.DinosaurRideSeconds : WagerStat.DinosaurRides;

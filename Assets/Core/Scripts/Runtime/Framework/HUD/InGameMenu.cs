@@ -99,7 +99,7 @@ namespace Blocks.Gameplay.Core
         /// <summary>Builds the (hidden) menu on <paramref name="root"/> and starts listening for the Menu button.</summary>
         public void Initialize(VisualElement root)
         {
-            // Same Nintendo-style A = confirm / B = back swap every menu screen applies (see GamepadUIBindingFix).
+            // A = confirm / B = back on whatever pad is in use, as every menu screen does (see GamepadUIBindingFix).
             GamepadUIBindingFix.Apply();
 
             m_ChallengeMode = PracticeMode.IsChallenge;
@@ -348,17 +348,9 @@ namespace Blocks.Gameplay.Core
 
             bool back = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
             bool settingsScreenOpen = SettingsOverlay.IsOpen;
-            if (!back && Application.isFocused)
-            {
-                foreach (Gamepad pad in Gamepad.all)
-                {
-                    if (pad.TryGetChildControl<ButtonControl>(GamepadUIBindingFix.CancelControl) is ButtonControl cancel && cancel.wasPressedThisFrame)
-                    {
-                        back = true;
-                        break;
-                    }
-                }
-            }
+            // Each pad's own B (the bottom button on a Switch pad, the right one on an Xbox pad - 2026-11-22: reading the
+            // bottom one on every pad made an Xbox A open a button and back straight out of it).
+            if (!back) back = GamepadUIBindingFix.BackPressed();
 
             if (settingsScreenOpen)
             {

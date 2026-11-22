@@ -12,8 +12,34 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31229a700ee04ccab8cedbca1ed8cf33, type: 3}
   m_Name: WagerCatalog
   m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.WagerCatalog
-  version: 4
+  version: 5
   templates:
+  - text: Will [PLAYER] travel [NUMBER] total units before the end of the game?
+    numberPlaceholder: NUMBER
+    minNumber: 1200
+    maxNumber: 1500
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 9
+    scope: 0
+    stat: 24
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will [PLAYER] run [NUMBER] units in the next [WINDOW_SECONDS] seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 100
+    maxNumber: 250
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 2
+    scope: 2
+    stat: 25
+    scoreGained: 0
+    mapId: 
+    supported: 1
   - text: Will [PLAYER] jump [NUMBER] times in the next [WINDOW_SECONDS] seconds?
     numberPlaceholder: NUMBER
     minNumber: 1
@@ -40,6 +66,33 @@ MonoBehaviour:
     scoreGained: 0
     mapId: 
     supported: 1
+  - text: Will [PLAYER] fall [NUMBER] units total in the next [WINDOW_SECONDS] seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 10
+    maxNumber: 50
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 1
+    scope: 2
+    stat: 27
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will [PLAYER] fall [NUMBER] units in a single fall in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 10
+    maxNumber: 30
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 1
+    scope: 2
+    stat: 28
+    scoreGained: 0
+    mapId: 
+    supported: 1
   - text: Will [PLAYER] walk for [SECONDS_NUMBER] seconds in the next [WINDOW_SECONDS]
       seconds?
     numberPlaceholder: SECONDS_NUMBER
@@ -50,6 +103,33 @@ MonoBehaviour:
     maxWindowSeconds: 40
     trigger: 9
     scope: 2
+    stat: 14
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will [PLAYER] walk [NUMBER] units in the next [WINDOW_SECONDS] seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 15
+    maxNumber: 30
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 9
+    scope: 2
+    stat: 26
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will [PLAYER] walk for [SECONDS_NUMBER] seconds before the end of his current
+      challenge?
+    numberPlaceholder: SECONDS_NUMBER
+    minNumber: 1
+    maxNumber: 5
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 9
+    scope: 1
     stat: 14
     scoreGained: 0
     mapId: 
@@ -442,4 +522,140 @@ MonoBehaviour:
     stat: 23
     scoreGained: 0
     mapId: DinosaurZoo
+    supported: 1
+  - text: Will [PLAYER] touch water [NUMBER] time before the end of the game?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 1
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    scope: 0
+    stat: 30
+    scoreGained: 0
+    mapId: NinjaPirateTower
+    supported: 1
+  - text: Will [PLAYER] touch water [NUMBER] time in the next [WINDOW_SECONDS] seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 1
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    scope: 2
+    stat: 30
+    scoreGained: 0
+    mapId: NinjaPirateTower
+    supported: 1
+  - text: Will [PLAYER] activate a pump [NUMBER] time before the end of the game?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 1
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    scope: 0
+    stat: 31
+    scoreGained: 0
+    mapId: NinjaPirateTower
+    supported: 1
+  - text: Will [PLAYER] activate a pump [NUMBER] time in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 1
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    scope: 2
+    stat: 31
+    scoreGained: 0
+    mapId: NinjaPirateTower
+    supported: 1
+  - text: Will [PLAYER] get shot by a cannon [NUMBER] time before the end of the
+      game?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 1
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    scope: 0
+    stat: 32
+    scoreGained: 0
+    mapId: NinjaPirateTower
+    supported: 1
+  - text: Will [PLAYER] get shot by a cannon [NUMBER] time in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 1
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    scope: 2
+    stat: 32
+    scoreGained: 0
+    mapId: NinjaPirateTower
+    supported: 1
+  - text: Will [PLAYER] shoot a cannon [NUMBER] time before the end of the game?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 1
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    scope: 0
+    stat: 33
+    scoreGained: 0
+    mapId: NinjaPirateTower
+    supported: 1
+  - text: Will [PLAYER] shoot a cannon [NUMBER] time in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 1
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    scope: 2
+    stat: 33
+    scoreGained: 0
+    mapId: NinjaPirateTower
+    supported: 1
+  - text: Will [PLAYER] open or close a door [NUMBER] times before the end of the
+      game?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 5
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    scope: 0
+    stat: 34
+    scoreGained: 0
+    mapId: NinjaPirateTower
+    supported: 1
+  - text: Will [PLAYER] open or close a door [NUMBER] times in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 2
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    scope: 2
+    stat: 34
+    scoreGained: 0
+    mapId: NinjaPirateTower
     supported: 1

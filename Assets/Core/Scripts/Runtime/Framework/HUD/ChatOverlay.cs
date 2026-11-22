@@ -518,8 +518,8 @@ namespace Blocks.Gameplay.Core
 
             Keyboard keyboard = Keyboard.current;
             bool enter = keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame);
-            bool pick = keyboardPick || enter || BoundControls.GamepadPressed(GamepadUIBindingFix.SubmitControl);
-            bool back = keyboardBack || BoundControls.GamepadPressed(GamepadUIBindingFix.CancelControl);
+            bool pick = keyboardPick || enter || GamepadUIBindingFix.ConfirmPressed(); // each pad's own A / B
+            bool back = keyboardBack || GamepadUIBindingFix.BackPressed();
 
             if (pick) Pick();
             else if (back) Back();
@@ -622,8 +622,8 @@ namespace Blocks.Gameplay.Core
             string pick, back, close;
             if (!UsingKeyboard())
             {
-                pick = ControlNames.Gamepad(GamepadUIBindingFix.SubmitControl);
-                back = ControlNames.Gamepad(GamepadUIBindingFix.CancelControl);
+                pick = ControlNames.Gamepad(GamepadUIBindingFix.ConfirmControlName(Gamepad.current));
+                back = ControlNames.Gamepad(GamepadUIBindingFix.BackControlName(Gamepad.current));
                 close = ControlNames.Gamepad("start");
             }
             else
