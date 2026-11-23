@@ -33,11 +33,15 @@ namespace Blocks.Gameplay.Core
         /// <summary>
         /// Average Target Score (Host Game screen, host only - not a search filter): the per-player score the
         /// team must average by the end of round 1. The round's team target is this times the number of
-        /// players (times <see cref="TargetScoreGrowth"/> once per round already cleared).
+        /// players, growing by a fixed step each round already cleared (see <see cref="TargetScoreGrowth"/>).
         /// </summary>
         public int AverageTargetScore = 2000;
 
-        /// <summary>Target Score Growth (Host Game screen, host only): the target is multiplied by this after every round the team clears. 1.0 = never gets harder.</summary>
+        /// <summary>
+        /// Target Score Growth (Host Game screen, host only): every round the team clears adds (this - 1) x round 1's target
+        /// - x1.2 on 4000 goes 4000, 4800, 5600, 6400... (additive since 2026-11-22; it used to multiply every round).
+        /// 1.0 = never gets harder.
+        /// </summary>
         public float TargetScoreGrowth = 1.2f;
 
         /// <summary>Points a player earns for each whole second left on the bonus timer when they reach the end point. Not on any screen yet.</summary>

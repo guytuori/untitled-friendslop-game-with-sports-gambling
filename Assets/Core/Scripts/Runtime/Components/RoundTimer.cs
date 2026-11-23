@@ -22,7 +22,8 @@ namespace Blocks.Gameplay.Core
     /// the HUD shows), fade out (<see cref="PlayerFinishFade"/>), can't move, and can't wager any more.
     ///
     /// TARGET: the team target is the round's per-player target times the number of players. The per-player
-    /// target is Average Target Score x Target Score Growth^(round - 1) (see MatchProgress.PerPlayerTarget).
+    /// target is Average Target Score x (1 + (Target Score Growth - 1) x (round - 1)) - growing by the same step every
+    /// round since 2026-11-22 (see MatchProgress.PerPlayerTarget).
     ///
     /// INTRO: a round starts in the Intro phase (not in practice, or with Play Intro unticked): the course
     /// flyover with "Press Any Key to Start" (<see cref="MatchIntro"/>). Timers don't run, nobody can move, bet

@@ -87,6 +87,12 @@ namespace Blocks.Gameplay.Core
     /// of the Up/Down order (<see cref="m_RowsInOrder"/>) and Right goes to Save Changes like the dropdowns.
     /// A mouse drag sets it to any whole degree. Applied live in-game by CoreCameraController.
     ///
+    /// MONITOR (added 2026-11-22, between VSync and Windowed Mode): which connected monitor the game is on, listed as
+    /// "1: name" (GraphicsSettingsService.Monitors). Picking one moves the game there at once, full screen or windowed,
+    /// and once saved the game opens there (GraphicsSettingsService moves it at boot). Nothing chosen (the default, and
+    /// after Restore Defaults) leaves the game where the system puts it, and the dropdown shows that monitor. The
+    /// editor's Game view can't move, so it only does anything in a build.
+    ///
     /// DEFAULT ZOOM was a second slider row here (2026-10-27); on 2026-11-13 it moved to the Gameplay screen
     /// (GameplaySettingsController). The slider handling (<see cref="m_SliderRows"/>) stays general.
     /// </summary>
@@ -134,6 +140,8 @@ namespace Blocks.Gameplay.Core
         private DropdownField m_ResolutionDropdown;
         private DropdownField m_FrameRateDropdown;
         private DropdownField m_VSyncDropdown;
+        private DropdownField m_MonitorDropdown; // 2026-11-22
+        private List<DisplayInfo> m_Monitors = new List<DisplayInfo>();
         private DropdownField m_WindowedDropdown;
 
         private readonly Dictionary<DropdownField, System.Action<int>> m_DropdownOnChanged = new Dictionary<DropdownField, System.Action<int>>();
@@ -203,6 +211,8 @@ namespace Blocks.Gameplay.Core
                 FrameRate = source.FrameRate,
                 VSyncEnabled = source.VSyncEnabled,
                 Fullscreen = source.Fullscreen,
+                MonitorIndex = source.MonitorIndex,
+                MonitorName = source.MonitorName,
                 FieldOfView = source.ClampedFieldOfView,
                 DefaultZoom = source.DefaultZoom // legacy, kept as saved (Default Zoom is on the Gameplay screen now)
             };
@@ -237,6 +247,23 @@ namespace Blocks.Gameplay.Core
         private static int VSyncIndexFromSettings(GraphicsSettingsData settings) => settings.VSyncEnabled ? 0 : 1;
 
         private static int WindowedIndexFromSettings(GraphicsSettingsData settings) => settings.Fullscreen ? 0 : 1;
+
+        /// <summary>The Monitor dropdown's option: the saved monitor, or (nothing chosen) the one the game is on now.</summary>
+        private int MonitorIndexFromSettings(GraphicsSettingsData settings)
+        {
+            int count = Mathf.Max(1, m_Monitors.Count);
+            int chosen = GraphicsSettingsService.ChosenMonitorIndex(settings, m_Monitors);
+            int index = chosen >= 0 ? chosen : GraphicsSettingsService.CurrentMonitorIndex(m_Monitors);
+            return Mathf.Clamp(index, 0, count - 1);
+        }
+
+        private List<string> BuildMonitorChoices()
+        {
+            var choices = new List<string>();
+            for (int i = 0; i < m_Monitors.Count; i++) choices.Add(GraphicsSettingsService.MonitorLabel(m_Monitors, i));
+            if (choices.Count == 0) choices.Add(Loc.F("Monitor {0}", 1));
+            return choices;
+        }
 
         private static List<string> BuildResolutionChoices()
         {
@@ -316,6 +343,15 @@ namespace Blocks.Gameplay.Core
                 m_Settings.VSyncEnabled = (idx == 0);
                 LiveApply();
             });
+            // MONITOR (2026-11-22): which monitor the game is on - moves it straight there (full screen or windowed).
+            m_Monitors = GraphicsSettingsService.Monitors();
+            m_MonitorDropdown = AddDropdownRow(dropdownColumn, "MONITOR", BuildMonitorChoices(), MonitorIndexFromSettings(m_Settings), idx =>
+            {
+                if (idx < 0 || idx >= m_Monitors.Count) return;
+                m_Settings.MonitorIndex = idx;
+                m_Settings.MonitorName = m_Monitors[idx].name ?? "";
+                LiveApply();
+            });
             m_WindowedDropdown = AddDropdownRow(dropdownColumn, "WINDOWED MODE", WindowedChoices, WindowedIndexFromSettings(m_Settings), idx =>
             {
                 m_Settings.Fullscreen = (idx == 0);
@@ -325,7 +361,7 @@ namespace Blocks.Gameplay.Core
                 GraphicsSettingsData.MinFieldOfView, GraphicsSettingsData.MaxFieldOfView, m_Settings.ClampedFieldOfView,
                 DegreesText, value => m_Settings.FieldOfView = value, FieldOfViewStep);
             // (Default Zoom was here until 2026-11-13 - it's on the Gameplay screen now.)
-            m_RowsInOrder = new VisualElement[] { m_ResolutionDropdown, m_FrameRateDropdown, m_VSyncDropdown, m_WindowedDropdown, m_FieldOfViewSlider };
+            m_RowsInOrder = new VisualElement[] { m_ResolutionDropdown, m_FrameRateDropdown, m_VSyncDropdown, m_MonitorDropdown, m_WindowedDropdown, m_FieldOfViewSlider };
 
             // Same absolutely-positioned bottom-right column as every other GameFlow settings screen, with
             // Restore Defaults and Save Changes above Back.
@@ -845,6 +881,7 @@ namespace Blocks.Gameplay.Core
             m_ResolutionDropdown.SetValueWithoutNotify(m_ResolutionDropdown.choices[ResolutionIndexFromSettings(m_Settings)]);
             m_FrameRateDropdown.SetValueWithoutNotify(m_FrameRateDropdown.choices[FrameRateIndexFromSettings(m_Settings)]);
             m_VSyncDropdown.SetValueWithoutNotify(m_VSyncDropdown.choices[VSyncIndexFromSettings(m_Settings)]);
+            m_MonitorDropdown.SetValueWithoutNotify(m_MonitorDropdown.choices[MonitorIndexFromSettings(m_Settings)]);
             m_WindowedDropdown.SetValueWithoutNotify(m_WindowedDropdown.choices[WindowedIndexFromSettings(m_Settings)]);
             SetSliderWithoutNotify(m_FieldOfViewSlider, m_Settings.ClampedFieldOfView);
         }

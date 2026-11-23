@@ -143,6 +143,14 @@ namespace Blocks.Gameplay.Core
         public int FieldOfView = DefaultFieldOfView;
 
         /// <summary>
+        /// MONITOR (2026-11-22): which monitor the game goes on, as its position in the display list (-1 = wherever the
+        /// system puts it - nothing chosen) plus its name, so the right one is found again if the order changes.
+        /// See GraphicsSettingsService.
+        /// </summary>
+        public int MonitorIndex = -1;
+        public string MonitorName = "";
+
+        /// <summary>
         /// LEGACY (2026-11-13): Default Zoom moved to Settings > Gameplay (<see cref="GameplaySettingsData.DefaultZoom"/>).
         /// Still read once so an older settings.json's choice carries over, and kept as it was when Graphics is saved.
         /// </summary>

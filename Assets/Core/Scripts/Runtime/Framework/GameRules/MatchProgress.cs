@@ -136,12 +136,17 @@ namespace Blocks.Gameplay.Core
             ClearReady();
         }
 
-        /// <summary>Round N's target per player: Average Target Score x Target Score Growth^(N-1), rounded.</summary>
+        /// <summary>
+        /// Round N's target per player, rounded. ADDITIVE since 2026-11-22: each round adds the same step, the growth's
+        /// share of round 1's target - Average Target Score x (1 + (Growth - 1) x (N - 1)). E.g. 4000 at x1.2 goes 4000,
+        /// 4800, 5600, 6400, 7200 (it used to multiply every round: 4000, 4800, 5760, 6912, 8294 - impossible fast in long
+        /// games).
+        /// </summary>
         public static int PerPlayerTarget(HostGameRulesData rules, int roundNumber)
         {
-            double growth = Math.Max(0.01, rules.TargetScoreGrowth);
-            double target = rules.AverageTargetScore * Math.Pow(growth, Math.Max(0, roundNumber - 1));
-            return (int)Math.Round(target, MidpointRounding.AwayFromZero);
+            double step = rules.AverageTargetScore * (rules.TargetScoreGrowth - 1.0);
+            double target = rules.AverageTargetScore + step * Math.Max(0, roundNumber - 1);
+            return (int)Math.Round(Math.Max(0.0, target), MidpointRounding.AwayFromZero);
         }
 
         /// <summary>
