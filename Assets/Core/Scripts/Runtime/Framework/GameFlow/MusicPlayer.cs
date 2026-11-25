@@ -65,8 +65,12 @@ namespace Blocks.Gameplay.Core
 
         // ----- public API -----
 
-        /// <summary>Plays a song (from the start), fading out whatever was playing. Already playing it: nothing changes.</summary>
-        public static void Play(string id, float fadeOutOthers = DefaultFadeOut)
+        /// <summary>
+        /// Plays a song (from the start), fading out whatever was playing. Already playing it: nothing changes.
+        /// <paramref name="alwaysLoop"/> (2026-11-25, Practice Challenges' Change Music): a song that normally plays once
+        /// (the title song, Credits) loops anyway, back to 0 s; songs with their own loop point keep it.
+        /// </summary>
+        public static void Play(string id, float fadeOutOthers = DefaultFadeOut, bool alwaysLoop = false)
         {
             if (s_Instance != null) s_Instance.m_Held = false;
             if (string.IsNullOrEmpty(id))
@@ -74,7 +78,7 @@ namespace Blocks.Gameplay.Core
                 Stop(fadeOutOthers);
                 return;
             }
-            Instance.PlayInternal(id, fadeOutOthers);
+            Instance.PlayInternal(id, fadeOutOthers, alwaysLoop);
         }
 
         /// <summary>Fades the music out (0 = cut).</summary>
@@ -135,6 +139,46 @@ namespace Blocks.Gameplay.Core
             else Stop(fadeOutOthers);
         }
 
+        // ----- Practice Challenges: the player's own pick (Esc > Change Music, 2026-11-25) -----
+
+        private const string PracticeChoiceKey = "PracticeChallengeMusic";
+        private static string s_PracticeChoice;   // null = not loaded yet
+
+        /// <summary>
+        /// The song Practice Challenges play: the player's pick from Esc > Change Music (kept between sessions, in
+        /// PlayerPrefs), or <see cref="MusicTracks.PracticeChallenge"/> if they haven't picked one. null = No Music.
+        /// </summary>
+        public static string PracticeChallengeTrack
+        {
+            get
+            {
+                if (s_PracticeChoice == null)
+                {
+                    try { s_PracticeChoice = PlayerPrefs.GetString(PracticeChoiceKey, MusicTracks.PracticeChallenge); }
+                    catch (System.Exception) { s_PracticeChoice = MusicTracks.PracticeChallenge; }
+                    // A pick whose song has since gone (renamed / removed) falls back to the default.
+                    if (s_PracticeChoice.Length > 0 && MusicCatalog.Get(s_PracticeChoice) == null) s_PracticeChoice = MusicTracks.PracticeChallenge;
+                }
+                return s_PracticeChoice.Length == 0 ? null : s_PracticeChoice;
+            }
+        }
+
+        /// <summary>
+        /// Picks the Practice Challenges song (null or empty = No Music), remembers it, and - in a practice challenge -
+        /// switches to it straight away.
+        /// </summary>
+        public static void ChoosePracticeChallengeTrack(string id)
+        {
+            s_PracticeChoice = id ?? "";
+            try { PlayerPrefs.SetString(PracticeChoiceKey, s_PracticeChoice); PlayerPrefs.Save(); }
+            catch (System.Exception) { }
+
+            if (!(PracticeMode.IsActive && PracticeMode.IsChallenge)) return;
+            string track = PracticeChallengeTrack;
+            if (track == null) Stop(0.6f);
+            else if (!Same(CurrentId, track)) Play(track, 0.6f, alwaysLoop: true);
+        }
+
         /// <summary>Loads a song now so it can start later without a hitch. Kept loaded until the next scene load.</summary>
         public static void Preload(string id)
         {
@@ -150,6 +194,7 @@ namespace Blocks.Gameplay.Core
         private static void ResetStatics()
         {
             s_Instance = null;
+            s_PracticeChoice = null;
             SceneManager.sceneLoaded -= OnSceneLoaded;
         }
 
@@ -226,7 +271,8 @@ namespace Blocks.Gameplay.Core
                     if (!mapKnown) break; // map still being built - decide once it's there
                     if (!Same(m_CurrentId, mapTrack))
                     {
-                        if (mapTrack != null) Play(mapTrack, 0.4f);
+                        // Practice Challenges: any pick loops, even the title song / Credits (2026-11-25).
+                        if (mapTrack != null) Play(mapTrack, 0.4f, alwaysLoop: PracticeMode.IsActive && PracticeMode.IsChallenge);
                         else if (m_CurrentId != null) Stop(0.8f);
                     }
                     break;
@@ -262,7 +308,7 @@ namespace Blocks.Gameplay.Core
             if (PracticeMode.IsActive && PracticeMode.IsChallenge)
             {
                 known = true;
-                return MusicTracks.PracticeChallenge;
+                return PracticeChallengeTrack; // the player's Change Music pick (2026-11-25), Preliminary Parkour by default
             }
             string mapId = MusicTracks.MapIdOf(MatchLayout.Current);
             known = !string.IsNullOrEmpty(mapId);
@@ -305,7 +351,7 @@ namespace Blocks.Gameplay.Core
             return null;
         }
 
-        private void PlayInternal(string id, float fadeOutOthers)
+        private void PlayInternal(string id, float fadeOutOthers, bool alwaysLoop = false)
         {
             MusicCatalog.Entry entry = MusicCatalog.Get(id);
             if (entry == null || entry.clip == null)
@@ -326,7 +372,7 @@ namespace Blocks.Gameplay.Core
             foreach (Voice voice in m_Voices) voice.FadeOut(fadeOutOthers);
             m_CurrentId = entry.id;
             if (entry.clip.loadState == AudioDataLoadState.Unloaded) entry.clip.LoadAudioData();
-            m_Voices.Add(new Voice(this, entry));
+            m_Voices.Add(new Voice(this, entry, alwaysLoop));
         }
 
         private void Update()
@@ -427,10 +473,13 @@ namespace Blocks.Gameplay.Core
             public bool Paused { get; private set; }
             public bool Done { get; private set; }
 
-            public Voice(MusicPlayer owner, MusicCatalog.Entry entry)
+            private readonly bool m_AlwaysLoop;
+
+            public Voice(MusicPlayer owner, MusicCatalog.Entry entry, bool alwaysLoop = false)
             {
                 m_Owner = owner;
                 Entry = entry;
+                m_AlwaysLoop = alwaysLoop;
             }
 
             public void FadeOut(float seconds)
@@ -538,6 +587,13 @@ namespace Blocks.Gameplay.Core
                 m_LoopStart = Mathf.Clamp(m_Lead + Mathf.RoundToInt(Entry.loopStartSeconds * m_Rate), m_Lead, m_LoopEnd - 1);
                 m_PassSeconds = (m_LoopEnd - m_LoopStart) / (double)m_Rate;
                 m_Loops = Entry.loops;
+                if (!m_Loops && m_AlwaysLoop)
+                {
+                    // A play-once song asked to loop: the whole song, back to its first note (0 s).
+                    m_Loops = true;
+                    m_LoopStart = m_Lead;
+                    m_PassSeconds = (m_LoopEnd - m_LoopStart) / (double)m_Rate;
+                }
                 if (m_Loops && m_PassSeconds < 0.25)
                 {
                     Debug.LogWarning($"[Music] \"{Entry.id}\" loops in under 0.25 s - playing it once instead.");

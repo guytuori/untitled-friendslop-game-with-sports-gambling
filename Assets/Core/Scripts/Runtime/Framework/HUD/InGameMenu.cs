@@ -24,7 +24,7 @@ namespace Blocks.Gameplay.Core
     /// disabled for <see cref="ConfirmDelaySeconds"/> seconds, so a mashed button can't quit by accident.
     ///
     /// PRACTICE CHALLENGES (<see cref="PracticeMode.IsChallenge"/>) has its own menu: Retry, Change Challenge,
-    /// Settings and Return to Menu (back to the Single Player menu), none of which ask first. Reaching the
+    /// Change Music (2026-11-25: pick the background song, or No Music - see OpenMusicPicker), Settings and Return to Menu (back to the Single Player menu), none of which ask first. Reaching the
     /// end point opens the "Retry Challenge?" box (with the run's time): Retry, Return to Menu or Change
     /// Challenge - B / Esc / Start don't close it. Change Challenge shows the <see cref="ChallengePicker"/>
     /// list; B / Esc / Back there returns to whichever box opened it. Retry is instant - the player goes
@@ -90,6 +90,13 @@ namespace Blocks.Gameplay.Core
         private Label m_FinishStatusLabel;
         private Button m_FinishFirstButton;
         private ChallengePicker m_Picker;
+
+        // Practice Challenges: Change Music (2026-11-25) - the looping songs from the Sound Test list, then No Music.
+        private VisualElement m_MusicPanel;
+        private ScrollView m_MusicScroll;
+        private Button m_MusicMenuButton;
+        private Button m_MusicBackButton;
+        private const float MusicButtonWidth = 460f;
         private bool m_PickerFromFinish;
         private bool m_Finished;
 
@@ -161,6 +168,7 @@ namespace Blocks.Gameplay.Core
             {
                 m_FirstButton = AddButton(m_MenuPanel, "Retry", Retry);
                 AddButton(m_MenuPanel, "Change Challenge", () => OpenPicker(fromFinish: false));
+                m_MusicMenuButton = AddButton(m_MenuPanel, "Change Music", OpenMusicPicker);
                 AddButton(m_MenuPanel, "Settings", OnSettings);
                 AddButton(m_MenuPanel, "Return to Menu", () => LeaveTo(SinglePlayerSceneName, m_StatusLabel));
             }
@@ -251,6 +259,23 @@ namespace Blocks.Gameplay.Core
 
             m_Picker = new ChallengePicker(m_Overlay, null, null, PickChallenge, ClosePicker);
             m_Picker.Overlay.style.backgroundColor = Color.clear; // the menu's own dimming is already behind it
+
+            // Change Music: the song list (filled in each time it opens) and Back.
+            m_MusicPanel = MakePanel("MUSIC");
+            m_MusicScroll = new ScrollView(ScrollViewMode.Vertical)
+            {
+                horizontalScrollerVisibility = ScrollerVisibility.Hidden,
+                verticalScrollerVisibility = ScrollerVisibility.Auto
+            };
+            m_MusicScroll.style.maxHeight = Length.Percent(60);
+            m_MusicScroll.style.flexShrink = 1;
+            m_MusicPanel.Add(m_MusicScroll);
+            m_MusicBackButton = AddButton(m_MusicPanel, "Back", CloseMusicPicker);
+            m_MusicBackButton.style.width = MusicButtonWidth;
+            m_MusicBackButton.style.marginTop = 10;
+            m_MusicPanel.style.maxHeight = Length.Percent(90);
+            m_MusicPanel.style.display = DisplayStyle.None;
+            m_Overlay.Add(m_MusicPanel);
         }
 
         private static VisualElement MakePanel(string title)
@@ -318,6 +343,7 @@ namespace Blocks.Gameplay.Core
             m_StatusLabel.text = "";
             m_ConfirmPanel.style.display = DisplayStyle.None;
             m_SettingsPanel.style.display = DisplayStyle.None;
+            if (m_MusicPanel != null) m_MusicPanel.style.display = DisplayStyle.None;
             m_MenuPanel.style.display = DisplayStyle.Flex;
             m_Overlay.style.display = DisplayStyle.Flex;
             MenuUI.FocusFirst(m_FirstButton);
@@ -398,6 +424,7 @@ namespace Blocks.Gameplay.Core
             if (m_Leaving) return;
             if (m_Picker != null && m_Picker.IsOpen) ClosePicker();
             else if (m_Finished) return; // the "Retry Challenge?" box stays until something's picked
+            else if (m_MusicPanel != null && m_MusicPanel.style.display == DisplayStyle.Flex) CloseMusicPicker();
             else if (m_ConfirmPanel.style.display == DisplayStyle.Flex) CloseConfirm();
             else if (m_SettingsPanel.style.display == DisplayStyle.Flex) CloseSettingsList();
             else Close();
@@ -491,6 +518,7 @@ namespace Blocks.Gameplay.Core
             m_Picker.Close();
             m_MenuPanel.style.display = DisplayStyle.None;
             m_ConfirmPanel.style.display = DisplayStyle.None;
+            if (m_MusicPanel != null) m_MusicPanel.style.display = DisplayStyle.None;
             m_FinishTimeLabel.text = Loc.F("Time: {0}", PracticeMode.FormatRunTime(PracticeMode.RunSeconds)) + "\n" +
                 (PracticeMode.LastRunWasRecord ? Loc.F("New record! {0}", PracticeMode.BestTimeText(PracticeMode.ChallengeId))
                                                : Loc.F("Best Time: {0}", PracticeMode.BestTimeText(PracticeMode.ChallengeId))) +
@@ -524,6 +552,70 @@ namespace Blocks.Gameplay.Core
                 m_MenuPanel.style.display = DisplayStyle.Flex;
                 MenuUI.FocusFirst(m_FirstButton);
             }
+        }
+
+        /// <summary>
+        /// Change Music (2026-11-25): every song in the Sound Test's list that's in the game (the title song and Credits,
+        /// which normally play once, loop back to 0 s here), then No Music. The one playing now says so and has the focus.
+        /// Picking one plays it straight away (MusicPlayer.ChoosePracticeChallengeTrack - remembered for next time) and
+        /// goes back to the game; Back / B / Esc goes back to the menu.
+        /// </summary>
+        private void OpenMusicPicker()
+        {
+            if (m_Leaving || m_MusicPanel == null) return;
+
+            m_MusicScroll.Clear();
+            string current = MusicPlayer.PracticeChallengeTrack;
+            Button focus = null;
+
+            MusicCatalog catalog = MusicCatalog.Load();
+            if (catalog != null)
+            {
+                foreach (MusicCatalog.Listing listing in catalog.SoundTest)
+                {
+                    if (listing == null || string.IsNullOrEmpty(listing.id)) continue;
+                    MusicCatalog.Entry entry = catalog.Find(listing.id);
+                    if (entry == null) continue; // (songs that play once - title, Credits - loop from 0 s here: MusicPlayer alwaysLoop)
+                    string title = string.IsNullOrEmpty(listing.title) ? listing.id : listing.title;
+                    Button button = AddMusicButton(title, entry.id, current);
+                    if (current != null && string.Equals(current, entry.id, System.StringComparison.OrdinalIgnoreCase)) focus = button;
+                }
+            }
+            Button none = AddMusicButton(Loc.T("No Music"), null, current);
+            if (current == null) focus = none;
+
+            m_MenuPanel.style.display = DisplayStyle.None;
+            m_MusicPanel.style.display = DisplayStyle.Flex;
+            Button first = focus ?? none;
+            MenuUI.FocusFirst(first);
+            m_MusicScroll.schedule.Execute(() => m_MusicScroll.ScrollTo(first)).ExecuteLater(16);
+        }
+
+        private Button AddMusicButton(string title, string id, string current)
+        {
+            bool playing = string.IsNullOrEmpty(id) ? current == null
+                : current != null && string.Equals(current, id, System.StringComparison.OrdinalIgnoreCase);
+            Button button = AddButton(m_MusicScroll, playing ? Loc.F("{0} (playing)", title) : title, () => PickMusic(id));
+            button.style.width = MusicButtonWidth; // room for "Twenty Thousand Inches Over the Sea (playing)"
+            // Keep the focused song in view while moving through the list with a pad or the arrow keys.
+            button.RegisterCallback<FocusInEvent>(_ => m_MusicScroll.ScrollTo(button));
+            return button;
+        }
+
+        private void PickMusic(string id)
+        {
+            if (m_Leaving) return;
+            MusicPlayer.ChoosePracticeChallengeTrack(id);
+            m_MusicPanel.style.display = DisplayStyle.None;
+            Close(); // back to the game, like picking a challenge
+        }
+
+        private void CloseMusicPicker()
+        {
+            if (m_MusicPanel == null) return;
+            m_MusicPanel.style.display = DisplayStyle.None;
+            m_MenuPanel.style.display = DisplayStyle.Flex;
+            MenuUI.FocusFirst(m_MusicMenuButton != null ? m_MusicMenuButton : m_FirstButton);
         }
 
         /// <summary>Quick retry: straight back to the start of the same run (<see cref="PracticeRetry"/>), no loading.</summary>

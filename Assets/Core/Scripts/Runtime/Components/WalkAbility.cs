@@ -30,6 +30,12 @@ namespace Blocks.Gameplay.Core
         private float m_DashJumpControlScale = 1f;
         private bool m_WasGrounded;
 
+        // A push-off, e.g. a wall jump (WallClimbAbility, 2026-11-23) - see PushOff.
+        private float m_PushOffUntil;
+        private float m_PushOffStart;
+        private float m_PushOffSpeed;
+        private Vector3 m_PushOffDirection;
+
         /// <summary>
         /// Gets the priority of the Walk ability. It is set to 0, the lowest priority, because it represents
         /// the most basic form of movement. All other abilities (like jumping or dashing) will be processed
@@ -82,7 +88,7 @@ namespace Blocks.Gameplay.Core
         public MovementModifier Process()
         {
             var modifier = new MovementModifier();
-            if (m_Motor.MovementAbilityActive()) { m_CarriedSpeed = 0f; m_DashUntil = 0f; return modifier; }
+            if (m_Motor.MovementAbilityActive()) { m_CarriedSpeed = 0f; m_DashUntil = 0f; m_PushOffUntil = 0f; return modifier; }
             // Gliding (GlideAbility) moves the player itself; it hands its speed back with CarryMomentum when it ends.
             if (m_Motor.IsGliding) { m_CarriedSpeed = 0f; m_DashUntil = 0f; return modifier; }
 
@@ -167,6 +173,15 @@ namespace Blocks.Gameplay.Core
                 else m_CurrentSpeed = m_CarriedSpeed;
             }
 
+            // A push-off (PushOff - a wall jump): at least its speed until it runs out or the player lands.
+            bool pushingOff = Time.time < m_PushOffUntil;
+            if (pushingOff && m_Motor.IsGrounded && m_Motor.VerticalVelocity <= 0.1f && Time.time - m_PushOffStart > 0.1f)
+            {
+                m_PushOffUntil = 0f;
+                pushingOff = false;
+            }
+            if (pushingOff) m_CurrentSpeed = Mathf.Max(m_CurrentSpeed, m_PushOffSpeed);
+
             // Dash panel boost on the ground: at least the dash speed, stick or no stick.
             if (dashing && m_Motor.IsGrounded) m_CurrentSpeed = Mathf.Max(m_CurrentSpeed, m_DashSpeed);
 
@@ -209,6 +224,16 @@ namespace Blocks.Gameplay.Core
             {
                  // If no input, direction is our current velocity direction
                  targetMoveDirection = m_CurrentVelocity.normalized;
+            }
+
+            // During a push-off the stick steers freely, except back the way the player was pushed (back into the
+            // wall they jumped off): that part of it is ignored until the push-off runs out.
+            if (pushingOff && inputDirection.sqrMagnitude > 0)
+            {
+                float back = Vector3.Dot(targetMoveDirection, -m_PushOffDirection);
+                if (back > 0f) targetMoveDirection += m_PushOffDirection * back;
+                if (targetMoveDirection.sqrMagnitude < 0.01f) targetMoveDirection = m_PushOffDirection;
+                targetFacingDirection = targetMoveDirection;
             }
 
             // Calculate target velocity
@@ -285,12 +310,34 @@ namespace Blocks.Gameplay.Core
         public void CarryMomentum(Vector3 horizontalVelocity, float reducedControlSeconds = 0f, float controlScale = 1f)
         {
             horizontalVelocity.y = 0f;
+            m_PushOffUntil = 0f;
             m_CurrentVelocity = horizontalVelocity;
             m_CurrentSpeed = horizontalVelocity.magnitude;
             m_CarriedSpeed = m_CurrentSpeed;
             m_CarryStartTime = Time.time;
             m_ReducedControlUntil = Time.time + Mathf.Max(0f, reducedControlSeconds);
             m_ReducedControlScale = Mathf.Clamp01(controlScale);
+        }
+
+        /// <summary>
+        /// A push-off (a wall jump - WallClimbAbility, 2026-11-23): the player flies off at
+        /// <paramref name="horizontalVelocity"/>, with normal air control - the stick steers and sets the speed as in
+        /// any jump. For <paramref name="seconds"/> (or until they land) the speed doesn't drop below the push-off's,
+        /// and the stick can't steer them back the way they came (a stick still held toward the wall doesn't pull
+        /// them straight back onto it); sideways and onward it steers as usual.
+        /// </summary>
+        public void PushOff(Vector3 horizontalVelocity, float seconds)
+        {
+            horizontalVelocity.y = 0f;
+            m_CurrentVelocity = horizontalVelocity;
+            m_CurrentSpeed = horizontalVelocity.magnitude;
+            m_CarriedSpeed = 0f;
+            m_ReducedControlUntil = 0f;
+            m_DashUntil = 0f;
+            m_PushOffSpeed = m_CurrentSpeed;
+            m_PushOffDirection = m_CurrentSpeed > 0.001f ? horizontalVelocity / m_CurrentSpeed : Vector3.zero;
+            m_PushOffStart = Time.time;
+            m_PushOffUntil = m_CurrentSpeed > 0.001f ? Time.time + Mathf.Max(0f, seconds) : 0f;
         }
 
         /// <summary>Stops dead: no running speed, no air velocity, no carried rail speed (CoreMovement.ResetMovementForces - respawn, teleport, Retry).</summary>
@@ -301,6 +348,7 @@ namespace Blocks.Gameplay.Core
             m_CarriedSpeed = 0f;
             m_ReducedControlUntil = 0f;
             m_DashUntil = 0f;
+            m_PushOffUntil = 0f;
         }
 
         /// <summary>
@@ -317,6 +365,7 @@ namespace Blocks.Gameplay.Core
             m_CurrentSpeed = speed;
             m_DashSpeed = speed;
             m_DashUntil = Time.time + Mathf.Max(0f, seconds);
+            m_PushOffUntil = 0f;
             m_DashJumpControlSeconds = jumpControlSeconds;
             m_DashJumpControlScale = jumpControlScale;
             m_CarriedSpeed = 0f;

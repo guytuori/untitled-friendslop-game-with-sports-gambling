@@ -199,7 +199,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dfb6f9718b2a4bceb5432996ed7dd9e4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.ChallengeZone
-  definition: {fileID: 11400000, guid: 9574de687a6ffd945b126e8acd458997, type: 2}
+  definition: {fileID: 11400000, guid: 831880246b81f424a95cd3619060c736, type: 2}
 --- !u!1 &5808573374820967830
 GameObject:
   m_ObjectHideFlags: 0

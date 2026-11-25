@@ -31,6 +31,19 @@ namespace Blocks.Gameplay.Core
     /// CoreMovement.PerformJump() while grounded - climbing leaves the player ungrounded the whole time,
     /// same reason GrindRailAbility/PoleGrabAbility react to the raw event instead.
     ///
+    /// 2026-11-23 (the user: wall jumps felt goofy, and you didn't have to hold Parkour to stay on):
+    ///   - Hold to stay on: like the grind rails, the player stays on the wall only while Parkour (Grab) is held -
+    ///     letting go lets go of the wall. (It was press-once: the first release was ignored, the second let go.)
+    ///   - The wall jump always launches straight away from the wall (its normal, flattened) at
+    ///     <see cref="wallJumpOutSpeed"/>, and up as high as <see cref="wallJumpHeight"/>. It was aimed by the camera:
+    ///     looking away from the wall threw the player along the camera's forward at the old push (50 in the
+    ///     prefab) - up or down with the camera's tilt too - as a decaying force that locked out the stick for most
+    ///     of a second; looking at the wall gave a straight-up hop with no push at all.
+    ///   - The push-off goes to WalkAbility (WalkAbility.PushOff) instead of an external force, so the stick steers
+    ///     right away - except back toward the wall for the first <see cref="wallJumpPushOffSeconds"/>.
+    ///   - Grabbing a wall clears WalkAbility's old air velocity (from before the grab); it used to come back after a
+    ///     jump or a let-go and carry the player back into the wall.
+    ///
     /// Setup: add this component to a player prefab (CorePlayer or PlatformerPlayer both work) next to
     /// the existing movement abilities, then drag the same GameEvent asset used by CoreInputHandler's
     /// "On Jump Pressed" field into this component's "On Jump Pressed" field. Friendslop > Add Wall
@@ -81,8 +94,10 @@ namespace Blocks.Gameplay.Core
         [Header("Wall Jump")]
         [Tooltip("Jump height off the wall, using the same v = sqrt(-2 * g * h) formula as a normal jump.")]
         [SerializeField] private float wallJumpHeight = 2.2f;
-        [Tooltip("Outward push away from the wall, applied as an instantaneous force (decays via CoreMovement's forceDecayRate, same as any other external force).")]
-        [SerializeField] private float wallJumpPushForce = 7f;
+        [Tooltip("Speed straight away from the wall (meters per second) on a wall jump. From there it's a normal jump: the stick steers.")]
+        [SerializeField] private float wallJumpOutSpeed = 8f;
+        [Tooltip("For this long after a wall jump the speed away from the wall is kept and the stick can't steer back toward the wall (sideways is fine), so a stick still held at the wall doesn't pull the player straight back onto it.")]
+        [SerializeField] private float wallJumpPushOffSeconds = 0.3f;
         [Tooltip("How long after a wall jump before the character can grab a wall again. Stops it immediately re-sticking to the wall it just launched off of.")]
         [SerializeField] private float regrabCooldown = 0.25f;
 
@@ -91,7 +106,6 @@ namespace Blocks.Gameplay.Core
         [SerializeField] private GameEvent onJumpPressed;
         [SerializeField] private GameEvent onGrabPressed;
         [SerializeField] private GameEvent onGrabReleased;
-        [SerializeField] private bool canTapToExit;
         
         /// <summary>True while actively stuck to and climbing a wall.</summary>
         public bool IsClimbing { get; private set; }
@@ -146,6 +160,13 @@ namespace Blocks.Gameplay.Core
 
 
             if (IsClimbing && m_Motor.IsGrounded)
+            {
+                ExitClimb();
+                return modifier;
+            }
+
+            // Hold Parkour to stay on (2026-11-23), like the grind rails.
+            if (!m_Motor.IsGrabHeld)
             {
                 ExitClimb();
                 return modifier;
@@ -278,7 +299,10 @@ namespace Blocks.Gameplay.Core
 
             WallNormal = wallNormal;
             IsClimbing = true;
-            canTapToExit = false;
+
+            // Forget the air velocity from before the grab: WalkAbility keeps it while it's switched off for the
+            // climb, and it used to come back after a jump or a let-go and carry the player back into the wall.
+            Walk()?.ResetMomentum();
 
             if (m_Motor != null)
             {
@@ -306,7 +330,6 @@ namespace Blocks.Gameplay.Core
             if (!IsClimbing) return;
 
             IsClimbing = false;
-            canTapToExit = false;
             if (m_Motor != null)
             {
                 m_Motor.SetClimbState(false);
@@ -353,50 +376,36 @@ namespace Blocks.Gameplay.Core
             onGrabReleased.UnregisterListener(HandleGrabReleased);
         }
 
-       
-        [SerializeField] private float angleToconsiderJumpControlled=100.0f;
+        /// <summary>
+        /// The wall jump (2026-11-23): straight away from the wall, whichever way the camera looks - up at
+        /// <see cref="wallJumpHeight"/>'s speed and out at <see cref="wallJumpOutSpeed"/> (both x1.5 with Big Arms), then
+        /// a normal jump the stick steers (WalkAbility.PushOff).
+        /// </summary>
         private void PerformWallJump()
         {
             PlayerActions.Report(m_Motor.gameObject, PlayerAction.WallJump); // counted for wagers (LocalActionTracker)
-            Vector3 jumpDirection = WallNormal;
 
-            m_RegrabTimer = regrabCooldown;
+            Vector3 outward = WallNormal;
+            outward.y = 0f;
+            if (outward.sqrMagnitude < 0.0001f) outward = -transform.forward;
+            outward.Normalize();
 
-            float angle = Vector3.Angle(WallNormal, PlayerCamera().transform.forward * wallJumpPushForce);
-            //if the player is looking away from the wall, jump in the direction they are looking
-            //otherwise jump upward on the wall
-            if (angle < angleToconsiderJumpControlled)
-            {
-                ControlledWallJump();
-                return;
-            }
-            
-
-            float jumpVelocity = Mathf.Sqrt(wallJumpHeight * -2f * m_Motor.gravity);
-            m_Motor.SetVerticalVelocity(jumpVelocity * m_Motor.WallJumpMultiplier); // Big Arms: x1.5
+            float power = m_Motor.WallJumpMultiplier; // Big Arms: x1.5
+            float upSpeed = Mathf.Sqrt(wallJumpHeight * -2f * m_Motor.gravity) * power;
 
             ExitClimb();
-            
+            m_Motor.ApplyExternalForce(Vector3.zero, ForceMode.Impulse); // clears any leftover push
+            m_Motor.SetVerticalVelocity(upSpeed);
+            Walk()?.PushOff(outward * (wallJumpOutSpeed * power), wallJumpPushOffSeconds);
+            m_RegrabTimer = regrabCooldown;
         }
 
-        private void ControlledWallJump()
+        private WalkAbility m_Walk;
+
+        private WalkAbility Walk()
         {
-            float jumpVelocity = Mathf.Sqrt(wallJumpHeight * -2f * m_Motor.gravity);
-
-            Vector2 rawInput = m_Motor.MoveInput;
-            Vector3 jumpDirection = WallNormal;
-
-            if (rawInput.sqrMagnitude > 0.1f)
-            {
-                jumpDirection = rawInput.normalized;
-                
-            }
-            jumpDirection = PlayerCamera().transform.forward * wallJumpPushForce * m_Motor.WallJumpMultiplier; // Big Arms: x1.5
-            m_Motor.SetVerticalVelocity(jumpDirection.y );
-            m_Motor.ApplyExternalForce(jumpDirection, ForceMode.Impulse);
-
-            ExitClimb();
-            m_RegrabTimer = regrabCooldown;
+            if (m_Walk == null && m_Motor != null) m_Walk = m_Motor.GetComponent<WalkAbility>();
+            return m_Walk;
         }
 
 
@@ -431,12 +440,7 @@ namespace Blocks.Gameplay.Core
         {
             if (!m_IsActive || !IsOwner || m_Motor == null) return;
             if (!IsClimbing) return;
-            if (canTapToExit == false)
-            { 
-                canTapToExit = true;
-                return;
-
-            }
+            // Letting go of Parkour lets go of the wall (2026-11-23 - it used to take a second press and release).
             ExitClimb();
         }
         #endregion

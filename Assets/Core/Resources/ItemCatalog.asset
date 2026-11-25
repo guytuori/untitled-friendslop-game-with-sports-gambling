@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ItemCatalog
   m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.ItemCatalog
   itemBoxModel: {fileID: 8771091787928289351, guid: 5e748517cca513043b4b2d350bbd5791, type: 3}
-  boxRespawnSeconds: 60
+  boxRespawnSeconds: 30
   boxSize: 1.4
   useShopTiers: 0
   lowStandingMax: 0.34
@@ -22,9 +22,9 @@ MonoBehaviour:
   items:
   - id: 1
     displayName: Double Jump Boots
-    description: Double jump for 30 seconds.
+    description: Double jump for 20 seconds.
     kind: 1
-    durationSeconds: 30
+    durationSeconds: 20
     boxChance: 12
     inShop: 1
     shopCost: 100
@@ -50,9 +50,9 @@ MonoBehaviour:
     points: 0
   - id: 3
     displayName: Rocket Shoes
-    description: Run faster for 30 seconds.
+    description: Run faster for 20 seconds.
     kind: 1
-    durationSeconds: 30
+    durationSeconds: 20
     boxChance: 10
     inShop: 1
     shopCost: 100
@@ -64,9 +64,9 @@ MonoBehaviour:
     points: 0
   - id: 4
     displayName: Super Rocket Shoes
-    description: Run a lot faster for 15 seconds.
+    description: Run a lot faster for 10 seconds.
     kind: 1
-    durationSeconds: 15
+    durationSeconds: 10
     boxChance: 5
     inShop: 1
     shopCost: 100
@@ -150,9 +150,9 @@ MonoBehaviour:
     points: 0
   - id: 10
     displayName: Jetpack
-    description: You get a jetpack for 20 seconds.
+    description: You get a jetpack for 15 seconds.
     kind: 1
-    durationSeconds: 20
+    durationSeconds: 15
     boxChance: 3
     inShop: 1
     shopCost: 100
@@ -164,9 +164,9 @@ MonoBehaviour:
     points: 0
   - id: 11
     displayName: Spring Shoes
-    description: You get a high jump for 30 seconds.
+    description: You get a high jump for 20 seconds.
     kind: 1
-    durationSeconds: 30
+    durationSeconds: 20
     boxChance: 10
     inShop: 1
     shopCost: 100
@@ -193,9 +193,9 @@ MonoBehaviour:
     points: 0
   - id: 13
     displayName: Magnet Boots
-    description: You ignore slippery floors for 30 seconds.
+    description: You ignore slippery floors for 20 seconds.
     kind: 1
-    durationSeconds: 30
+    durationSeconds: 20
     boxChance: 3
     inShop: 1
     shopCost: 100
@@ -208,9 +208,9 @@ MonoBehaviour:
   - id: 14
     displayName: Big Arms
     description: Twice the launch off poles, twice the climbing speed and stronger
-      wall jumps for 30 seconds.
+      wall jumps for 20 seconds.
     kind: 1
-    durationSeconds: 30
+    durationSeconds: 20
     boxChance: 8
     inShop: 1
     shopCost: 100
@@ -222,9 +222,9 @@ MonoBehaviour:
     points: 0
   - id: 15
     displayName: Quadruple Jump Boots
-    description: Quadruple jump for 15 seconds.
+    description: Quadruple jump for 10 seconds.
     kind: 1
-    durationSeconds: 15
+    durationSeconds: 10
     boxChance: 4
     inShop: 1
     shopCost: 100
@@ -236,10 +236,10 @@ MonoBehaviour:
     points: 0
   - id: 16
     displayName: Slippery Boots
-    description: Every floor is slippery for 30 seconds - but challenges and pickups
+    description: Every floor is slippery for 20 seconds - but challenges and pickups
       are worth double.
     kind: 1
-    durationSeconds: 30
+    durationSeconds: 20
     boxChance: 5
     inShop: 1
     shopCost: 100
@@ -251,10 +251,10 @@ MonoBehaviour:
     points: 0
   - id: 17
     displayName: Gravity Boots
-    description: Triple gravity for 30 seconds - but challenges and pickups are worth
+    description: Triple gravity for 20 seconds - but challenges and pickups are worth
       double.
     kind: 1
-    durationSeconds: 30
+    durationSeconds: 20
     boxChance: 5
     inShop: 1
     shopCost: 100
@@ -266,9 +266,9 @@ MonoBehaviour:
     points: 0
   - id: 18
     displayName: Super Spring Shoes
-    description: An even higher jump for 15 seconds.
+    description: An even higher jump for 10 seconds.
     kind: 1
-    durationSeconds: 15
+    durationSeconds: 10
     boxChance: 5
     inShop: 1
     shopCost: 100

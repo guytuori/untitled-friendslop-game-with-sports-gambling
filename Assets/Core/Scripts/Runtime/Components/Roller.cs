@@ -26,6 +26,10 @@ namespace Blocks.Gameplay.Core
     ///   - Except (2026-11-01) a player standing on something else right above it - e.g. on top of the tunnel
     ///     block a one-way roller is tucked inside - who'd otherwise be within the margin of an unseen roller.
     ///     Landing on the roller itself still kills.
+    ///   - Upright (<see cref="upright"/>, 2026-11-23, the 1x7 rollers of Challenge_16_31 "Through the Middle" -
+    ///     Assets/Core/Prefabs/Roller1x7.prefab): the cylinder stands on end, sliding along beside a wall. Its axis is
+    ///     vertical, its radius is measured across and its length up, and it spins about the vertical as if rolling
+    ///     along the wall on its <see cref="wallSide"/>.
     /// </summary>
     [RequireComponent(typeof(MovingPlatform))]
     [DisallowMultipleComponent]
@@ -45,6 +49,12 @@ namespace Blocks.Gameplay.Core
 
         [Tooltip("How close to its surface counts as touching it (meters). Positive = bumping into the solid roller counts; negative = a little leeway.")]
         [SerializeField] private float touchMargin = 0.15f;
+
+        [Tooltip("Standing on end (a 1x7 roller): the cylinder's axis is vertical and it spins about it, as if rolling along a wall beside it.")]
+        [SerializeField] private bool upright;
+
+        [Tooltip("Upright rollers: which side of the roller the wall it rolls along is on, in the roller's own space. Only decides which way it spins.")]
+        [SerializeField] private Vector3 wallSide = Vector3.left;
 
         private MovingPlatform m_Mover;
         private Transform m_Part;
@@ -82,7 +92,10 @@ namespace Blocks.Gameplay.Core
             }
         }
 
-        /// <summary>The axis (level, square to A -> B) and the cylinder's radius / half length, from its model at rest.</summary>
+        /// <summary>
+        /// The axis (level, square to A -> B - or vertical when <see cref="upright"/>) and the cylinder's radius / half
+        /// length, from its model at rest.
+        /// </summary>
         private void Measure()
         {
             m_Part = m_Mover != null ? m_Mover.PlatformTransform : null;
@@ -100,8 +113,27 @@ namespace Blocks.Gameplay.Core
             for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
 
             Vector3 e = bounds.extents;
-            m_HalfLength = Mathf.Abs(m_Axis.x) * e.x + Mathf.Abs(m_Axis.y) * e.y + Mathf.Abs(m_Axis.z) * e.z;
-            m_Radius = e.y;
+            if (upright)
+            {
+                // Rolling along the wall: the same rule as rolling along the ground (axis = surface normal x direction
+                // of travel), with the wall's normal - pointing from the wall to the roller - in place of up.
+                Vector3 normal = -transform.TransformDirection(wallSide);
+                normal.y = 0f;
+                float sign = 1f;
+                if (normal.sqrMagnitude > 1e-6f && along.sqrMagnitude > 1e-6f)
+                {
+                    float dot = Vector3.Dot(Vector3.Cross(normal.normalized, along.normalized), Vector3.up);
+                    if (Mathf.Abs(dot) > 0.01f) sign = Mathf.Sign(dot);
+                }
+                m_Axis = Vector3.up * sign;
+                m_HalfLength = e.y;
+                m_Radius = Mathf.Max(e.x, e.z);
+            }
+            else
+            {
+                m_HalfLength = Mathf.Abs(m_Axis.x) * e.x + Mathf.Abs(m_Axis.y) * e.y + Mathf.Abs(m_Axis.z) * e.z;
+                m_Radius = e.y;
+            }
             m_CentreOffset = bounds.center - m_Part.position;
             m_Measured = true;
         }
@@ -137,7 +169,7 @@ namespace Blocks.Gameplay.Core
         {
             CoreMovement movement = player.CoreMovement;
             if (movement == null || !movement.IsGrounded || movement.GroundPlatform == m_Mover) return false;
-            float top = m_Part.position.y + m_CentreOffset.y + m_Radius;
+            float top = m_Part.position.y + m_CentreOffset.y + (upright ? m_HalfLength : m_Radius);
             return feet.y >= top - 0.05f;
         }
 
@@ -165,7 +197,9 @@ namespace Blocks.Gameplay.Core
             float uu = Vector3.Dot(u, u), uv = Vector3.Dot(u, lineDir), vv = Vector3.Dot(lineDir, lineDir);
             float uw = Vector3.Dot(u, w), vw = Vector3.Dot(lineDir, w);
             float denominator = uu * vv - uv * uv;
-            float s = denominator > 1e-6f ? (uv * vw - vv * uw) / denominator : 0f;
+            // Parallel (an upright roller and the upright player): the point of the body nearest the axis line's
+            // point instead - any point would do across, but along the axis it must be the nearest one.
+            float s = denominator > 1e-6f ? (uv * vw - vv * uw) / denominator : (uu > 1e-6f ? -uw / uu : 0f);
             return a + u * Mathf.Clamp01(s);
         }
 

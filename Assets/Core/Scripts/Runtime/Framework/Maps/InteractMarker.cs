@@ -25,6 +25,10 @@ namespace Blocks.Gameplay.Core
     /// <see cref="HiddenAlpha"/> over <see cref="FadeSeconds"/>. Checking the object's top as well as the arrow keeps
     /// an arrow poking into a low ceiling at full strength. Set HiddenAlpha to 1 to turn the fading off.
     ///
+    /// KEY PROMPT (2026-11-24): an owner can also say when this machine's player is close enough to use the object
+    /// (<see cref="Add"/>'s inReach); then InteractPromptHUD shows the Interact key's badge beside the arrow (for the
+    /// nearest such marker only).
+    ///
     /// The arrow is Resources/Interact/InteractArrow.png if there is one (pointing down, transparent
     /// background), otherwise one drawn in code. Purely local visuals: nothing networked, no colliders.
     ///
@@ -71,7 +75,13 @@ namespace Blocks.Gameplay.Core
         private static bool s_ResourcesMade;
         private static Volume s_BloomVolume;
 
+        private static readonly System.Collections.Generic.List<InteractMarker> s_All = new System.Collections.Generic.List<InteractMarker>();
+
+        /// <summary>Every marker there is now.</summary>
+        public static System.Collections.Generic.IReadOnlyList<InteractMarker> All => s_All;
+
         private Transform m_Target;
+        private Func<bool> m_InReach;
         private Vector3 m_LocalTop;      // the top of the object, in the target's own space
         private Func<bool> m_IsAvailable;
         private Transform m_Arrow;
@@ -85,10 +95,11 @@ namespace Blocks.Gameplay.Core
         /// <summary>
         /// Puts a marker over <paramref name="target"/>. <paramref name="worldBounds"/> is the object's size now
         /// (the arrow sits above its top, centred, and follows the target as it moves and turns).
-        /// <paramref name="isAvailable"/> (optional) hides the marker while it returns false. The marker removes
-        /// itself when the target is destroyed.
+        /// <paramref name="isAvailable"/> (optional) hides the marker while it returns false. <paramref name="inReach"/>
+        /// (optional): true while this machine's player is close enough to use it - the Interact key prompt shows then.
+        /// The marker removes itself when the target is destroyed.
         /// </summary>
-        public static InteractMarker Add(Transform target, Bounds worldBounds, Func<bool> isAvailable = null)
+        public static InteractMarker Add(Transform target, Bounds worldBounds, Func<bool> isAvailable = null, Func<bool> inReach = null)
         {
             if (target == null) return null;
             MakeResources();
@@ -98,6 +109,7 @@ namespace Blocks.Gameplay.Core
             marker.m_Target = target;
             marker.m_LocalTop = target.InverseTransformPoint(new Vector3(worldBounds.center.x, worldBounds.max.y, worldBounds.center.z));
             marker.m_IsAvailable = isAvailable;
+            marker.m_InReach = inReach;
             marker.m_Phase = UnityEngine.Random.value * BobSeconds;
             marker.Build();
             marker.LateUpdate();
@@ -117,6 +129,30 @@ namespace Blocks.Gameplay.Core
             }
             return found;
         }
+
+        /// <summary>The arrow is showing (available, and this machine's player is within <see cref="VisibleRange"/>).</summary>
+        public bool IsShown => m_Arrow != null && m_Arrow.gameObject.activeSelf;
+
+        /// <summary>Showing, and this machine's player is close enough to use the object (see <see cref="Add"/>).</summary>
+        public bool InReach
+        {
+            get
+            {
+                if (!IsShown || m_InReach == null) return false;
+                try { return m_InReach(); }
+                catch (Exception) { return false; }
+            }
+        }
+
+        /// <summary>Where the arrow is (its centre).</summary>
+        public Vector3 ArrowPosition => transform.position;
+
+        /// <summary>1 when seen, down to <see cref="HiddenAlpha"/> behind something.</summary>
+        public float Fade => m_Fade;
+
+        private void Awake() => s_All.Add(this);
+
+        private void OnDestroy() => s_All.Remove(this);
 
         private void Build()
         {

@@ -44,7 +44,6 @@ namespace Blocks.Gameplay.Core
         private const float RendererCheckSeconds = 0.5f;
 
         private static Sprite s_Sprite;
-        private static readonly RaycastHit[] s_Hits = new RaycastHit[16];
         private static int s_Mask = -1;
 
         private CorePlayerManager m_Player;
@@ -63,14 +62,35 @@ namespace Blocks.Gameplay.Core
         private void Awake()
         {
             if (m_Player == null) m_Player = GetComponent<CorePlayerManager>();
+            MakeShadow();
+        }
 
+        private void MakeShadow()
+        {
             m_Shadow = new GameObject("Jump Shadow") { layer = 2 }; // Ignore Raycast
             m_Renderer = m_Shadow.AddComponent<SpriteRenderer>();
             m_Renderer.sprite = ShadowSprite();
             m_Renderer.color = new Color(0f, 0f, 0f, 0f);
             m_Renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             m_Renderer.receiveShadows = false;
+            Material material = ShadowMaterial();
+            if (material != null) m_Renderer.sharedMaterial = material;
             m_Shadow.SetActive(false);
+        }
+
+        // Drawn with the interact arrows' shader (UI/Default, depth-tested normally) since 2026-11-25; the default
+        // sprite material if that shader is missing. DrawOnTop (testing only) would show it through floors and walls.
+        private const bool DrawOnTop = false;
+        private static Material s_Material;
+
+        private static Material ShadowMaterial()
+        {
+            if (s_Material != null) return s_Material;
+            Shader shader = Shader.Find("UI/Default");
+            if (shader == null) return null;
+            s_Material = new Material(shader) { name = "Jump Shadow", renderQueue = 3000, hideFlags = HideFlags.HideAndDontSave };
+            s_Material.SetInt("unity_GUIZTestMode", (int)(DrawOnTop ? UnityEngine.Rendering.CompareFunction.Always : UnityEngine.Rendering.CompareFunction.LessEqual));
+            return s_Material;
         }
 
         private void OnDestroy()
@@ -85,7 +105,12 @@ namespace Blocks.Gameplay.Core
 
         private void LateUpdate()
         {
-            if (m_Shadow == null) return;
+            // Something destroyed the shadow object (it isn't a child of the player): make a new one (2026-11-25).
+            if (m_Shadow == null || m_Renderer == null)
+            {
+                if (m_Shadow != null) Destroy(m_Shadow);
+                MakeShadow();
+            }
 
             if (!ShouldShow() || !FindGround(out RaycastHit hit))
             {
@@ -132,26 +157,37 @@ namespace Blocks.Gameplay.Core
             return m_ModelVisible;
         }
 
-        /// <summary>The nearest solid thing straight below the feet that isn't a player.</summary>
+        /// <summary>
+        /// The nearest solid thing straight below the feet that isn't a player.
+        ///
+        /// 2026-11-25: this used to collect every hit along the 80 m ray into a 16-slot buffer and take the nearest.
+        /// A map is split into one collider per texture (MapColliderSetup), so a ray down through a tall map like
+        /// Ninja Pirate Tower crosses more than 16 of them - and when the buffer is full, which 16 come back isn't
+        /// defined, so the floor right below could be left out and the shadow put on a floor further down (out of
+        /// sight, under the real one). Now it asks for the single nearest hit, stepping past any player in the way.
+        /// </summary>
         private bool FindGround(out RaycastHit ground)
         {
             ground = default;
             if (s_Mask == -1) s_Mask = BuildMask();
 
             Vector3 origin = transform.position + Vector3.up * RayStartAbove;
-            int count = Physics.RaycastNonAlloc(origin, Vector3.down, s_Hits, MaxDistance + RayStartAbove, s_Mask, QueryTriggerInteraction.Ignore);
-            float best = float.MaxValue;
-            bool found = false;
-            for (int i = 0; i < count; i++)
+            float remaining = MaxDistance + RayStartAbove;
+            for (int i = 0; i < 8 && remaining > 0f; i++)
             {
-                RaycastHit hit = s_Hits[i];
-                if (hit.collider == null || hit.distance >= best) continue;
-                if (hit.collider.GetComponentInParent<CorePlayerManager>() != null) continue; // a player (this one or another)
-                best = hit.distance;
-                ground = hit;
-                found = true;
+                if (!Physics.Raycast(origin, Vector3.down, out RaycastHit hit, remaining, s_Mask, QueryTriggerInteraction.Ignore)) return false;
+                if (hit.collider.GetComponentInParent<CorePlayerManager>() == null)
+                {
+                    ground = hit;
+                    return true;
+                }
+
+                // A player (this one or another): carry on from just inside it (a ray doesn't hit a collider it starts in).
+                float step = hit.distance + 0.01f;
+                origin += Vector3.down * step;
+                remaining -= step;
             }
-            return found;
+            return false;
         }
 
         private static int BuildMask()
@@ -185,7 +221,11 @@ namespace Blocks.Gameplay.Core
                 for (int x = 0; x < Size; x++)
                 {
                     float r = Mathf.Sqrt((x - half) * (x - half) + (y - half) * (y - half)) / half; // 0 centre .. 1 edge
-                    float a = 1f - Mathf.SmoothStep(0.7f, 1f, r);                                     // solid middle (70%, was 55%), soft rim
+                    // Solid middle (70% of the radius), soft rim. 2026-11-25: this was 1 - Mathf.SmoothStep(0.7, 1, r) -
+                    // but Unity's SmoothStep(from, to, t) blends FROM 0.7 TO 1, it isn't GLSL's smoothstep(edge0, edge1, x),
+                    // so the disc was only 30% opaque in the middle (45% before 2026-11-18), which is why it was so faint.
+                    float edge = Mathf.Clamp01((r - 0.7f) / 0.3f);
+                    float a = 1f - edge * edge * (3f - 2f * edge);
                     pixels[y * Size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(Mathf.Clamp01(a) * 255f));
                 }
             }

@@ -57,6 +57,7 @@ namespace Blocks.Gameplay.Core
         private ItemHUD m_ItemHUD;
         private PracticeItemMenu m_PracticeItemMenu;
         private LivesHUD m_LivesHUD;
+        private InteractPromptHUD m_InteractPromptHUD;
         private VisualElement m_ChallengeOverlay;
         private Label m_ChallengeTitleLabel;
         private Label m_ChallengeSubtitleLabel;
@@ -222,6 +223,10 @@ namespace Blocks.Gameplay.Core
                 // LIVES: n (or infinity) in the top-right corner (2026-11-10), with the 1-Up's shield glow.
                 m_LivesHUD = gameObject.AddComponent<LivesHUD>();
                 m_LivesHUD.Initialize(m_UIDocument.rootVisualElement);
+
+                // The Interact key's badge beside the nearest interact arrow the player is close enough to use (2026-11-24).
+                m_InteractPromptHUD = gameObject.AddComponent<InteractPromptHUD>();
+                m_InteractPromptHUD.Initialize(m_UIDocument.rootVisualElement);
             }
 
             if (PracticeMode.IsActive)
@@ -304,6 +309,12 @@ namespace Blocks.Gameplay.Core
                 {
                     Destroy(m_LivesHUD);
                     m_LivesHUD = null;
+                }
+
+                if (m_InteractPromptHUD != null)
+                {
+                    Destroy(m_InteractPromptHUD);
+                    m_InteractPromptHUD = null;
                 }
 
                 if (m_SubscribedChallengeManager != null)

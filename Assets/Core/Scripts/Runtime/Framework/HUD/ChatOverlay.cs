@@ -47,7 +47,7 @@ namespace Blocks.Gameplay.Core
         private const string BetweenRoundsScene = "RoundResults";
         private const string MatchScene = "Core";
 
-        private const float WidthPercent = 15f;
+        private const float WidthPercent = 18.75f; // 15 until 2026-11-24 (25% wider: short messages wrapped)
         private const float HeightPercent = 20f;
         private const float EdgeMargin = 16f;
         private const float InputHeight = 30f;

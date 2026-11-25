@@ -102,7 +102,7 @@ namespace Blocks.Gameplay.Core
         [Tooltip("The item box model (Assets/Maps/item_box.glb).")]
         [SerializeField] private GameObject itemBoxModel;
         [Tooltip("Seconds before a taken item box comes back.")]
-        [SerializeField, Min(1f)] private float boxRespawnSeconds = 60f;
+        [SerializeField, Min(1f)] private float boxRespawnSeconds = 30f; // 60 until 2026-11-24
         [Tooltip("How big the box is drawn (meters along its longest side).")]
         [SerializeField, Min(0.1f)] private float boxSize = 1.4f;
 
@@ -124,7 +124,7 @@ namespace Blocks.Gameplay.Core
         private const string GliderDescription = "Press Jump in the air to glide for 20 seconds. Use Item while gliding for a boost (uses stamina).";
         private const string GliderDescription20 = "Press Jump in the air to glide for 20 seconds. Use Item while gliding on full stamina for a boost.";
         private const string GliderDescription30 = "Press Jump in the air to glide for 30 seconds. Use Item while gliding on full stamina for a boost.";
-        private const string BigArmsDescription = "Twice the launch off poles, twice the climbing speed and stronger wall jumps for 30 seconds.";
+        private const string BigArmsDescription = "Twice the launch off poles, twice the climbing speed and stronger wall jumps for 20 seconds.";
         [SerializeField, HideInInspector] private int version = 1;
 
         private static ItemCatalog s_Loaded;
@@ -161,7 +161,7 @@ namespace Blocks.Gameplay.Core
         }
 
         public static GameObject ItemBoxModel => Instance != null ? Instance.itemBoxModel : null;
-        public static float BoxRespawnSeconds => Instance != null ? Instance.boxRespawnSeconds : 60f;
+        public static float BoxRespawnSeconds => Instance != null ? Instance.boxRespawnSeconds : 30f;
         public static float BoxSize => Instance != null ? Instance.boxSize : 1.4f;
         public static int ShopOfferCount => Instance != null ? Instance.shopOfferCount : 3;
 
@@ -301,24 +301,24 @@ namespace Blocks.Gameplay.Core
             // user's table of 2026-11-03 (both add up to 100). The points items and the 1-Up aren't in the shop.
             var items = new List<ItemDefinition>
             {
-                Timed(ItemId.DoubleJumpBoots, "Double Jump Boots", "Double jump for 30 seconds.", 30f, 0f, 1, new Color(0.20f, 0.55f, 0.95f)),
+                Timed(ItemId.DoubleJumpBoots, "Double Jump Boots", "Double jump for 20 seconds.", 20f, 0f, 1, new Color(0.20f, 0.55f, 0.95f)),
                 Timed(ItemId.TripleJumpBoots, "Triple Jump Boots", "Triple jump for 15 seconds.", 15f, 0f, 3, new Color(0.10f, 0.30f, 0.85f)),
-                Timed(ItemId.RocketShoes, "Rocket Shoes", "Run faster for 30 seconds.", 30f, 0f, 1, new Color(0.95f, 0.55f, 0.10f)),
-                Timed(ItemId.SuperRocketShoes, "Super Rocket Shoes", "Run a lot faster for 15 seconds.", 15f, 0f, 3, new Color(0.90f, 0.25f, 0.05f)),
+                Timed(ItemId.RocketShoes, "Rocket Shoes", "Run faster for 20 seconds.", 20f, 0f, 1, new Color(0.95f, 0.55f, 0.10f)),
+                Timed(ItemId.SuperRocketShoes, "Super Rocket Shoes", "Run a lot faster for 10 seconds.", 10f, 0f, 3, new Color(0.90f, 0.25f, 0.05f)),
                 WithPoints(Instant(ItemId.SmallPoints, "Small Points", "Single use: gain 100 points straight away.", 0f, 1, new Color(0.45f, 0.75f, 0.30f)), 100),
                 WithPoints(Instant(ItemId.MediumPoints, "Medium Points", "Single use: gain 300 points straight away.", 0f, 2, new Color(0.25f, 0.65f, 0.20f)), 300),
                 WithPoints(Instant(ItemId.BigPoints, "Big Points", "Single use: gain 500 points straight away.", 0f, 3, new Color(0.95f, 0.78f, 0.15f)), 500),
                 Instant(ItemId.OneUp, "1-Up", "Single use: gain a life if lives are limited; otherwise your next death costs no points.", 0f, 2, new Color(0.15f, 0.70f, 0.35f)),
                 Instant(ItemId.Teleporter, "Teleporter", "Single use: teleports you to a random challenge you haven't completed yet, or to the end if you've done them all.", 0f, 2, new Color(0.65f, 0.25f, 0.85f)),
-                Timed(ItemId.Jetpack, "Jetpack", "You get a jetpack for 20 seconds.", 20f, 0f, 3, new Color(0.55f, 0.55f, 0.60f)),
-                Timed(ItemId.SpringShoes, "Spring Shoes", "You get a high jump for 30 seconds.", 30f, 0f, 1, new Color(0.30f, 0.80f, 0.75f)),
+                Timed(ItemId.Jetpack, "Jetpack", "You get a jetpack for 15 seconds.", 15f, 0f, 3, new Color(0.55f, 0.55f, 0.60f)),
+                Timed(ItemId.SpringShoes, "Spring Shoes", "You get a high jump for 20 seconds.", 20f, 0f, 1, new Color(0.30f, 0.80f, 0.75f)),
                 Timed(ItemId.Glider, "Glider", GliderDescription, 20f, 0f, 2, new Color(0.45f, 0.75f, 0.95f)),
-                Timed(ItemId.MagnetBoots, "Magnet Boots", "You ignore slippery floors for 30 seconds.", 30f, 0f, 1, new Color(0.75f, 0.20f, 0.25f)),
-                Timed(ItemId.BigArms, "Big Arms", BigArmsDescription, 30f, 0f, 2, new Color(0.85f, 0.45f, 0.35f)),
-                Timed(ItemId.QuadrupleJumpBoots, "Quadruple Jump Boots", "Quadruple jump for 15 seconds.", 15f, 0f, 3, new Color(0.05f, 0.15f, 0.60f)),
-                Timed(ItemId.SlipperyBoots, "Slippery Boots", "Every floor is slippery for 30 seconds - but challenges and pickups are worth double.", 30f, 0f, 2, new Color(0.60f, 0.85f, 1.00f)),
-                Timed(ItemId.GravityBoots, "Gravity Boots", "Triple gravity for 30 seconds - but challenges and pickups are worth double.", 30f, 0f, 2, new Color(0.35f, 0.25f, 0.50f)),
-                Timed(ItemId.SuperSpringShoes, "Super Spring Shoes", "An even higher jump for 15 seconds.", 15f, 0f, 3, new Color(0.15f, 0.65f, 0.60f)),
+                Timed(ItemId.MagnetBoots, "Magnet Boots", "You ignore slippery floors for 20 seconds.", 20f, 0f, 1, new Color(0.75f, 0.20f, 0.25f)),
+                Timed(ItemId.BigArms, "Big Arms", BigArmsDescription, 20f, 0f, 2, new Color(0.85f, 0.45f, 0.35f)),
+                Timed(ItemId.QuadrupleJumpBoots, "Quadruple Jump Boots", "Quadruple jump for 10 seconds.", 10f, 0f, 3, new Color(0.05f, 0.15f, 0.60f)),
+                Timed(ItemId.SlipperyBoots, "Slippery Boots", "Every floor is slippery for 20 seconds - but challenges and pickups are worth double.", 20f, 0f, 2, new Color(0.60f, 0.85f, 1.00f)),
+                Timed(ItemId.GravityBoots, "Gravity Boots", "Triple gravity for 20 seconds - but challenges and pickups are worth double.", 20f, 0f, 2, new Color(0.35f, 0.25f, 0.50f)),
+                Timed(ItemId.SuperSpringShoes, "Super Spring Shoes", "An even higher jump for 10 seconds.", 10f, 0f, 3, new Color(0.15f, 0.65f, 0.60f)),
             };
             foreach (ItemDefinition item in items) ApplyOdds(item);
             return items;

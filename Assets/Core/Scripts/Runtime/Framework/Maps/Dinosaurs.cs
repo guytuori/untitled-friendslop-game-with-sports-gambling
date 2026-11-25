@@ -89,7 +89,9 @@ namespace Blocks.Gameplay.Core
 
                 // "This can be interacted with": an arrow over its head, following it around.
                 DinosaurWander dinosaur = wander;
-                if (InteractMarker.TryGetRendererBounds(found[i].Root, out Bounds bounds)) InteractMarker.Add(found[i].Root, bounds, () => !DinosaurRider.IsLocalPlayerRiding(dinosaur));
+                if (InteractMarker.TryGetRendererBounds(found[i].Root, out Bounds bounds)) InteractMarker.Add(found[i].Root, bounds, () => !DinosaurRider.IsLocalPlayerRiding(dinosaur),
+                    () => dinosaur != null && NetworkPlayers.Local != null
+                          && dinosaur.DistanceTo(NetworkPlayers.Local.transform.position + Vector3.up * 0.9f) <= InteractRange);
             }
 
             // One listener for the Interact button, living (and dying) with the map.

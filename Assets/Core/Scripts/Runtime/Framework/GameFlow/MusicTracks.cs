@@ -14,7 +14,8 @@ namespace Blocks.Gameplay.Core
     ///     round, under TIME!.
     ///   - Round won (Round Results screen): Banking_on_Victory. Target missed: <see cref="RoundLost"/>, from the
     ///     moment the result is in, on through the Game Results screen.
-    ///   - Practice Map: the map's song. Practice Challenges: <see cref="PracticeChallenge"/>.
+    ///   - Practice Map: the map's song. Practice Challenges: <see cref="PracticeChallenge"/>, unless the player picked another
+    ///     song (or No Music) with Esc > Change Music (MusicPlayer.PracticeChallengeTrack).
     /// </summary>
     public static class MusicTracks
     {

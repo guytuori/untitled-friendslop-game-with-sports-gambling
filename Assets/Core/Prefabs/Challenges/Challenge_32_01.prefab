@@ -1234,6 +1234,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1232813588882039187}
+  - component: {fileID: 6337411639491601341}
   m_Layer: 0
   m_Name: Challenge_32_01
   m_TagString: Untagged
@@ -1260,6 +1261,19 @@ Transform:
   - {fileID: 3222470413385675919}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6337411639491601341
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4009937417778457704}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dfb6f9718b2a4bceb5432996ed7dd9e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.ChallengeZone
+  definition: {fileID: 11400000, guid: 38b7951decfc93a419c7bb1bf3a5560d, type: 2}
 --- !u!1 &4079934507345537314
 GameObject:
   m_ObjectHideFlags: 0

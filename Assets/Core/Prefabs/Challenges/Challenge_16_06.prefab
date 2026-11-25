@@ -59,7 +59,7 @@ Transform:
   m_GameObject: {fileID: 150045541278188626}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -28, y: 1, z: 25}
+  m_LocalPosition: {x: -28, y: 1, z: 23}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -603,6 +603,7 @@ MonoBehaviour:
   exitMargin: 0.35
   isTube: 0
   localSpaceWaypoints: 1
+  closedLoop: 0
 --- !u!1 &2153846053965912598
 GameObject:
   m_ObjectHideFlags: 0
@@ -654,6 +655,7 @@ MonoBehaviour:
   exitMargin: 0.35
   isTube: 0
   localSpaceWaypoints: 1
+  closedLoop: 0
 --- !u!1 &2586425075244241783
 GameObject:
   m_ObjectHideFlags: 0
@@ -1222,6 +1224,7 @@ MonoBehaviour:
   exitMargin: 0.35
   isTube: 0
   localSpaceWaypoints: 1
+  closedLoop: 0
 --- !u!1 &4138261120511325780
 GameObject:
   m_ObjectHideFlags: 0
@@ -2090,6 +2093,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1146797915163595581}
+  - component: {fileID: -6079958491127765145}
   m_Layer: 0
   m_Name: Challenge_16_06
   m_TagString: Untagged
@@ -2120,6 +2124,19 @@ Transform:
   - {fileID: 2035614109742669788}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &-6079958491127765145
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6427044552598843027}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dfb6f9718b2a4bceb5432996ed7dd9e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.ChallengeZone
+  definition: {fileID: 11400000, guid: 2916ea11e05473541984438ac0fa7edb, type: 2}
 --- !u!1 &6443902674547365945
 GameObject:
   m_ObjectHideFlags: 0
@@ -2710,6 +2727,7 @@ MonoBehaviour:
   exitMargin: 0.35
   isTube: 0
   localSpaceWaypoints: 1
+  closedLoop: 0
 --- !u!1 &7893551169160087585
 GameObject:
   m_ObjectHideFlags: 0
@@ -2761,6 +2779,7 @@ MonoBehaviour:
   exitMargin: 0.35
   isTube: 0
   localSpaceWaypoints: 1
+  closedLoop: 0
 --- !u!1 &7894874041885950605
 GameObject:
   m_ObjectHideFlags: 0
@@ -3271,6 +3290,7 @@ MonoBehaviour:
   exitMargin: 0.35
   isTube: 0
   localSpaceWaypoints: 1
+  closedLoop: 0
 --- !u!1 &8811694249208815614
 GameObject:
   m_ObjectHideFlags: 0

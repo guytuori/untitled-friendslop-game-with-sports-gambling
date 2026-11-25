@@ -41,7 +41,8 @@ namespace Blocks.Gameplay.Core
                     door.Setup(NetKey.For(t), kind, side);
                     newDoors.Add(door);
                     ShojiDoor d = door;
-                    if (InteractMarker.TryGetRendererBounds(t, out Bounds bounds)) InteractMarker.Add(t, bounds, () => d != null);
+                    if (InteractMarker.TryGetRendererBounds(t, out Bounds bounds)) InteractMarker.Add(t, bounds, () => d != null,
+                        () => d != null && d.LocalPlayerDistance <= ShojiDoor.InteractRange);
                     doors++;
                 }
                 else if (PirateCannon.IsCannonName(t.name) && !HasMatchingAncestor(t, map.transform) && t.GetComponent<PirateCannon>() == null)
@@ -49,7 +50,8 @@ namespace Blocks.Gameplay.Core
                     var cannon = t.gameObject.AddComponent<PirateCannon>();
                     cannon.Setup(NetKey.For(t));
                     PirateCannon c = cannon;
-                    if (InteractMarker.TryGetRendererBounds(t, out Bounds bounds)) InteractMarker.Add(t, bounds, () => c != null && c.IsReady);
+                    if (InteractMarker.TryGetRendererBounds(t, out Bounds bounds)) InteractMarker.Add(t, bounds, () => c != null && c.IsReady,
+                        () => c != null && c.IsReady && LocalPlayerDistance(c.Bounds) <= PirateCannon.InteractRange);
                     cannons++;
                 }
             }

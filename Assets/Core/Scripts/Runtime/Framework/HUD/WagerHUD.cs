@@ -81,6 +81,17 @@ namespace Blocks.Gameplay.Core
         private readonly Dictionary<int, bool> m_MySide = new Dictionary<int, bool>();   // answered YES / NO (off the ticker)
         private readonly Dictionary<int, string> m_AnsweredText = new Dictionary<int, string>();
         private int m_MultiplierIndex;
+
+        // The purchase multiplier indicator (2026-11-24): [key] x1 x2 x3 with a box round the current one, just left of LIVES.
+        private const float MultBadgeSize = 34f;
+        private const float MultFontSize = 26f;
+        private const float MultPopSeconds = 0.35f;
+        private VisualElement m_HudRoot;
+        private VisualElement m_MultIndicator;
+        private Label m_MultKey;
+        private readonly List<Label> m_MultSteps = new List<Label>();
+        private int m_MultShown = -1;
+        private float m_MultPopStart = -10f;
         private readonly List<PhoneEntry> m_PhoneEntries = new List<PhoneEntry>();
         private List<WagerManager.WagerView> m_Offers = new List<WagerManager.WagerView>();
 
@@ -108,8 +119,10 @@ namespace Blocks.Gameplay.Core
             m_Notify = notify;
             m_Bindings = InputBindingsStore.Load();
             InputBindingsStore.Saved += ReloadBindings; // rebound mid-game (Esc > Settings > Change Keybindings)
+            m_HudRoot = root;
             BuildTicker(root);
             BuildPhone(root);
+            BuildMultiplierIndicator(root);
             RefreshPhone();
         }
 
@@ -120,6 +133,7 @@ namespace Blocks.Gameplay.Core
             InputBindingsStore.Saved -= ReloadBindings;
             Unsubscribe();
             m_Ticker?.RemoveFromHierarchy();
+            m_MultIndicator?.RemoveFromHierarchy();
             m_PhoneViewport?.parent?.RemoveFromHierarchy();
         }
 
@@ -367,6 +381,7 @@ namespace Blocks.Gameplay.Core
                 m_MultiplierIndex = (m_MultiplierIndex + 1) % Multipliers.Length;
                 RefreshTicker();
             }
+            UpdateMultiplierIndicator();
 
             if (!InGameMenu.IsOpen && !ChatOverlay.CapturesInput && m_Offers.Count > 0)
             {
@@ -580,6 +595,90 @@ namespace Blocks.Gameplay.Core
         }
 
         /// <summary>A white key badge (like the item slot's) hanging off a top corner of the phone, with an arrow.</summary>
+        /// <summary>
+        /// The purchase multiplier indicator: the Purchase Multiplier key's badge, then x1 x2 x3 with a box round the one
+        /// in use (it pops when it changes). Sits just left of LIVES in the top-right corner (placed each frame from
+        /// where LivesHUD's "lives" element is), or in the corner itself when LIVES isn't showing.
+        /// </summary>
+        private void BuildMultiplierIndicator(VisualElement root)
+        {
+            m_MultIndicator = new VisualElement { name = "purchase-multiplier", pickingMode = PickingMode.Ignore };
+            m_MultIndicator.style.position = Position.Absolute;
+            m_MultIndicator.style.right = 22;
+            m_MultIndicator.style.top = 18;
+            m_MultIndicator.style.flexDirection = FlexDirection.Row;
+            m_MultIndicator.style.alignItems = Align.Center;
+            root.Add(m_MultIndicator);
+
+            VisualElement badge = KeyBadge.Make(MultBadgeSize, out m_MultKey);
+            badge.style.marginRight = 6;
+            m_MultIndicator.Add(badge);
+
+            m_MultSteps.Clear();
+            foreach (int multiplier in Multipliers)
+            {
+                var step = new Label("x" + multiplier) { pickingMode = PickingMode.Ignore };
+                step.style.fontSize = MultFontSize;
+                step.style.color = Color.white;
+                step.style.unityFontStyleAndWeight = FontStyle.Bold;
+                step.style.unityTextOutlineWidth = 2f;
+                step.style.unityTextOutlineColor = Color.black;
+                step.style.unityTextAlign = TextAnchor.MiddleCenter;
+                step.style.marginLeft = step.style.marginRight = 2;
+                step.style.paddingLeft = step.style.paddingRight = 6;
+                step.style.paddingTop = step.style.paddingBottom = 0;
+                step.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(50));
+                ItemTile.SetRadius(step, 6f);
+                ItemTile.SetBorder(step, 3f, Color.clear); // always 3 px, so the box doesn't shift the row
+                m_MultSteps.Add(step);
+                m_MultIndicator.Add(step);
+            }
+
+            GameFont.Apply(m_MultIndicator);
+        }
+
+        private void UpdateMultiplierIndicator()
+        {
+            if (m_MultIndicator == null) return;
+
+            if (m_Bindings != null) KeyBadge.SetKey(m_MultKey, MultBadgeSize, m_Bindings.Keyboard.BetMultiplier, m_Bindings.Gamepad.BetMultiplier);
+
+            int current = Mathf.Clamp(m_MultiplierIndex, 0, m_MultSteps.Count - 1);
+            if (current != m_MultShown)
+            {
+                if (m_MultShown >= 0) m_MultPopStart = Time.unscaledTime;
+                m_MultShown = current;
+                for (int i = 0; i < m_MultSteps.Count; i++)
+                {
+                    bool selected = i == current;
+                    Label step = m_MultSteps[i];
+                    ItemTile.SetBorder(step, 3f, selected ? Color.white : Color.clear);
+                    step.style.backgroundColor = selected ? new Color(0f, 0f, 0f, 0.35f) : Color.clear;
+                    step.style.opacity = selected ? 1f : 0.6f;
+                    step.style.scale = new Scale(Vector2.one);
+                }
+            }
+
+            float pop = (Time.unscaledTime - m_MultPopStart) / MultPopSeconds;
+            float scale = pop >= 0f && pop < 1f ? 1f + 0.35f * Mathf.Exp(-5f * pop) * Mathf.Cos(pop * Mathf.PI * 2f) : 1f;
+            if (current < m_MultSteps.Count) m_MultSteps[current].style.scale = new Scale(new Vector2(scale, scale));
+
+            // Just left of LIVES, centred on it.
+            VisualElement lives = m_HudRoot?.Q("lives");
+            Rect area = m_HudRoot != null ? m_HudRoot.layout : default;
+            Rect own = m_MultIndicator.layout;
+            if (lives != null && lives.resolvedStyle.display == DisplayStyle.Flex && lives.layout.width > 1f && area.width > 1f && !float.IsNaN(own.height))
+            {
+                m_MultIndicator.style.right = area.width - lives.layout.xMin + 10f;
+                m_MultIndicator.style.top = lives.layout.center.y - own.height * 0.5f;
+            }
+            else
+            {
+                m_MultIndicator.style.right = 22;
+                m_MultIndicator.style.top = 18;
+            }
+        }
+
         private static VisualElement MakeViewBadge(VisualElement phone, bool left, out Label key)
         {
             var holder = new VisualElement { pickingMode = PickingMode.Ignore };

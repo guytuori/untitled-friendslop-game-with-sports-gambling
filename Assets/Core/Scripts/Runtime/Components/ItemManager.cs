@@ -10,7 +10,7 @@ namespace Blocks.Gameplay.Core
     /// spinning, bobbing <see cref="ItemBox"/>. A player with an empty item slot who runs through one gets a
     /// random item (rolled by the item box chances in <see cref="ItemCatalog"/>); a player who already has an
     /// item (held or still running) passes straight through without opening it. A taken box is gone for
-    /// everyone and comes back <see cref="ItemCatalog.BoxRespawnSeconds"/> (60 s) later, so camping a box
+    /// everyone and comes back <see cref="ItemCatalog.BoxRespawnSeconds"/> (30 s since 2026-11-24) later, so camping a box
     /// isn't worth it.
     ///
     /// Respects the Items rule from the Host Game screen - with Items Off the markers stay empty. Never in

@@ -23,6 +23,10 @@ namespace Blocks.Gameplay.Core
     /// Roller / Rebuild Long Roller Prefab): the same cylinder at x1 across (2 m) and x2 long (4 m) - a 2x1x1 in
     /// Total Editor cells, the size of the black tunnel blocks in Challenge_32_09 / 32_10. It's built a hair smaller
     /// (<see cref="LongFit"/>) so that, tucked inside a block, its ends don't flicker against the block's faces.
+    ///
+    /// The upright roller (2026-11-23, Assets/Core/Prefabs/Roller1x7.prefab - Friendslop > Challenges > Rebuild Upright
+    /// Roller Prefab): the same cylinder 2 m across and 14 m tall (a 1x7), standing on end (Roller.upright), sized
+    /// like the black slot of a vertical_roller_head. Also made a hair smaller (LongFit) to hide inside the slot.
     /// </summary>
     public static class RollerBuilder
     {
@@ -40,6 +44,11 @@ namespace Blocks.Gameplay.Core
         /// <summary>Slightly under size, so a roller hidden inside a block exactly its size doesn't z-fight with it.</summary>
         public const float LongFit = 0.99f;
 
+        public const string UprightPrefabPath = "Assets/Core/Prefabs/Roller1x7.prefab";
+
+        /// <summary>The upright roller: 2 m across, 14 m long along the model's Z (its axis), which is then stood up.</summary>
+        public static readonly Vector3 UprightModelScale = new Vector3(1f, 1f, 7f);
+
         private const float DefaultTravel = 12f;
 
         public static GameObject GetOrBuildPrefab()
@@ -52,6 +61,25 @@ namespace Blocks.Gameplay.Core
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(LongPrefabPath);
             return prefab != null ? prefab : BuildPrefab(LongPrefabPath, LongModelScale * LongFit, "Roller 2x1x1");
+        }
+
+        public static GameObject GetOrBuildUprightPrefab()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(UprightPrefabPath);
+            return prefab != null ? prefab : BuildUprightPrefab();
+        }
+
+        public static GameObject BuildUprightPrefab() => BuildPrefab(UprightPrefabPath, UprightModelScale * LongFit, "Roller 1x7", upright: true);
+
+        [MenuItem("Friendslop/Challenges/Rebuild Upright Roller Prefab")]
+        private static void RebuildUprightFromMenu()
+        {
+            GameObject prefab = BuildUprightPrefab();
+            if (prefab != null)
+            {
+                EditorGUIUtility.PingObject(prefab);
+                Debug.Log($"[Friendslop] Rebuilt {UprightPrefabPath}.", prefab);
+            }
         }
 
         [MenuItem("Friendslop/Challenges/Rebuild Long Roller Prefab")]
@@ -78,8 +106,12 @@ namespace Blocks.Gameplay.Core
 
         public static GameObject BuildPrefab() => BuildPrefab(PrefabPath, Vector3.one * ModelScale, "Roller");
 
-        /// <summary>A roller prefab at <paramref name="path"/> with the cylinder scaled by <paramref name="modelScale"/> (its axis is the model's Z).</summary>
-        public static GameObject BuildPrefab(string path, Vector3 modelScale, string rootName)
+        /// <summary>
+        /// A roller prefab at <paramref name="path"/> with the cylinder scaled by <paramref name="modelScale"/> (its axis is
+        /// the model's Z). <paramref name="upright"/>: the model is stood on end (its Z turned to point up) and the
+        /// Roller set to upright.
+        /// </summary>
+        public static GameObject BuildPrefab(string path, Vector3 modelScale, string rootName, bool upright = false)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
             if (model == null)
@@ -106,6 +138,7 @@ namespace Blocks.Gameplay.Core
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, preview);
                 instance.transform.SetParent(platform, false);
                 instance.transform.localScale = modelScale;
+                if (upright) instance.transform.localRotation = Quaternion.FromToRotation(Vector3.forward, Vector3.up) * instance.transform.localRotation;
                 foreach (Collider collider in instance.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(collider);
 
                 // Put the cylinder's centre on Platform's origin (it spins about that point).
@@ -113,7 +146,13 @@ namespace Blocks.Gameplay.Core
                 instance.transform.position -= bounds.center - platform.position;
 
                 root.AddComponent<MovingPlatform>().Configure(platform, nodeA, nodeB, 8f, 0f, 0f);
-                root.AddComponent<Roller>();
+                var roller = root.AddComponent<Roller>();
+                if (upright)
+                {
+                    var serialized = new SerializedObject(roller);
+                    serialized.FindProperty("upright").boolValue = true;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
 
                 GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path, out bool saved);
                 return saved ? prefab : null;

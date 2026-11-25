@@ -285,8 +285,39 @@ namespace Blocks.Gameplay.Core
             for (int i = 0; i < m_Pumps.Count; i++)
             {
                 int index = i;
-                InteractMarker.Add(m_Pumps[i].Transform, m_Pumps[i].Bounds, () => this != null && IsPumpLive(index));
+                InteractMarker.Add(m_Pumps[i].Transform, m_Pumps[i].Bounds, () => this != null && IsPumpLive(index),
+                    () => this != null && IsPumpLive(index) && LocalPlayerCanReachPump(index));
             }
+        }
+
+        /// <summary>This machine's player is close enough to set off pump <paramref name="index"/> (the Interact key prompt).</summary>
+        private bool LocalPlayerCanReachPump(int index)
+        {
+            CorePlayerManager local = NetworkPlayers.Local;
+            if (local == null || !local.IsSpawned) return false;
+            if (local.PlayerState != null && local.PlayerState.LifeState == PlayerLifeState.Eliminated) return false;
+            if (!ChallengeManager.IsRoundOpenFor(NetworkPlayers.LocalClientId)) return false;
+            return PumpGap(LocalBody(local), m_Pumps[index].Bounds) <= grabRange;
+        }
+
+        private Bounds LocalBody(CorePlayerManager local)
+        {
+            if (m_LocalControllerOwner != local)
+            {
+                m_LocalControllerOwner = local;
+                m_LocalController = local.GetComponent<CharacterController>();
+            }
+            return m_LocalController != null && m_LocalController.enabled
+                ? m_LocalController.bounds
+                : new Bounds(local.transform.position + Vector3.up * 0.9f, new Vector3(0.7f, 1.8f, 0.7f));
+        }
+
+        /// <summary>The gap between the player's body and a pump (0 when touching).</summary>
+        private static float PumpGap(Bounds body, Bounds pump)
+        {
+            Vector3 closestOnPump = pump.ClosestPoint(body.center);
+            Vector3 closestOnBody = body.ClosestPoint(closestOnPump);
+            return (closestOnPump - closestOnBody).magnitude;
         }
 
         /// <summary>True while setting off pump <paramref name="index"/> would still raise the water.</summary>
@@ -377,15 +408,7 @@ namespace Blocks.Gameplay.Core
             if (local.PlayerState != null && local.PlayerState.LifeState == PlayerLifeState.Eliminated) return;
             if (!ChallengeManager.IsRoundOpenFor(NetworkPlayers.LocalClientId)) return;
 
-            if (m_LocalControllerOwner != local)
-            {
-                m_LocalControllerOwner = local;
-                m_LocalController = local.GetComponent<CharacterController>();
-            }
-
-            Bounds body = m_LocalController != null && m_LocalController.enabled
-                ? m_LocalController.bounds
-                : new Bounds(local.transform.position + Vector3.up * 0.9f, new Vector3(0.7f, 1.8f, 0.7f));
+            Bounds body = LocalBody(local);
 
             float current = TargetTop;
             for (int i = 0; i < m_Pumps.Count; i++)
@@ -393,10 +416,7 @@ namespace Blocks.Gameplay.Core
                 Bounds pump = m_Pumps[i].Bounds;
                 if (pump.min.y <= current + 0.01f) continue; // wouldn't raise the water
 
-                // Gap between the player's body and the pump (0 when touching).
-                Vector3 closestOnPump = pump.ClosestPoint(body.center);
-                Vector3 closestOnBody = body.ClosestPoint(closestOnPump);
-                if ((closestOnPump - closestOnBody).sqrMagnitude > grabRange * grabRange) continue;
+                if (PumpGap(body, pump) > grabRange) continue;
 
                 m_LastReportTime = Time.time;
                 ActivatePumpRpc(i);

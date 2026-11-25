@@ -10,11 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 82c179f0c83740299304c6547f1799e8, type: 3}
-  m_Name: balance_beam_challenge_1Definition
+  m_Name: Challenge_32_02Definition
   m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.ChallengeDefinition
-  challengeName: balance_beam_challenge_1
-  basePoints: 100
-  parDeaths: 3
-  parDeathBonus: 25
-  parTimeSeconds: 10
-  parTimeBonus: 25
+  challengeName: Round Trip
+  basePoints: 150
