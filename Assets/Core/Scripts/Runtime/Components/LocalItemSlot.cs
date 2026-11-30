@@ -178,6 +178,13 @@ namespace Blocks.Gameplay.Core
                     {
                         SetState(SlotState.Holding);
                         Debug.Log($"[Items] Got {ItemCatalog.NameOf(Item)} from an item box.", this);
+                        // Hyper Mode (2026-11-30): critical.mp3 the moment it lands - its use sound is played on getting it,
+                        // not on using it (using it plays the Rocket Shoes' sound - see ItemEffects.Used).
+                        if (Item == ItemId.HyperMode)
+                        {
+                            AudioClip critical = Definition != null ? Definition.useSound : null;
+                            if (critical != null) AudioVolumeService.PlayOneShot(critical, AudioCategory.SoundEffects, Vector3.zero);
+                        }
                     }
                     break;
 

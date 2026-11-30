@@ -143,6 +143,7 @@ namespace Blocks.Gameplay.Core
         private DropdownField m_MonitorDropdown; // 2026-11-22
         private List<DisplayInfo> m_Monitors = new List<DisplayInfo>();
         private DropdownField m_WindowedDropdown;
+        private DropdownField m_ShadowsDropdown; // 2026-11-29
 
         private readonly Dictionary<DropdownField, System.Action<int>> m_DropdownOnChanged = new Dictionary<DropdownField, System.Action<int>>();
 
@@ -213,6 +214,7 @@ namespace Blocks.Gameplay.Core
                 Fullscreen = source.Fullscreen,
                 MonitorIndex = source.MonitorIndex,
                 MonitorName = source.MonitorName,
+                Shadows = source.Shadows,
                 FieldOfView = source.ClampedFieldOfView,
                 DefaultZoom = source.DefaultZoom // legacy, kept as saved (Default Zoom is on the Gameplay screen now)
             };
@@ -288,6 +290,10 @@ namespace Blocks.Gameplay.Core
         private static List<string> VSyncChoices => new List<string> { "VSync On", "VSync Off" };
         private static List<string> WindowedChoices => new List<string> { "Full Screen", "Windowed" };
 
+        // SHADOWS (2026-11-29): index 0 = Off (default), 1 = On.
+        private static List<string> ShadowChoices => new List<string> { "Off", "On" };
+        private static int ShadowIndexFromSettings(GraphicsSettingsData settings) => settings.Shadows ? 1 : 0;
+
         private void BuildUI(VisualElement root)
         {
             root.style.flexGrow = 1;
@@ -357,11 +363,17 @@ namespace Blocks.Gameplay.Core
                 m_Settings.Fullscreen = (idx == 0);
                 LiveApply();
             });
+            // SHADOWS (2026-11-29): blocky, softened real shadows, or the flat full-bright look (FullBrightMode).
+            m_ShadowsDropdown = AddDropdownRow(dropdownColumn, "SHADOWS", ShadowChoices, ShadowIndexFromSettings(m_Settings), idx =>
+            {
+                m_Settings.Shadows = (idx == 1);
+                LiveApply();
+            });
             m_FieldOfViewSlider = AddSliderRow(dropdownColumn, "FIELD OF VIEW",
                 GraphicsSettingsData.MinFieldOfView, GraphicsSettingsData.MaxFieldOfView, m_Settings.ClampedFieldOfView,
                 DegreesText, value => m_Settings.FieldOfView = value, FieldOfViewStep);
             // (Default Zoom was here until 2026-11-13 - it's on the Gameplay screen now.)
-            m_RowsInOrder = new VisualElement[] { m_ResolutionDropdown, m_FrameRateDropdown, m_VSyncDropdown, m_MonitorDropdown, m_WindowedDropdown, m_FieldOfViewSlider };
+            m_RowsInOrder = new VisualElement[] { m_ResolutionDropdown, m_FrameRateDropdown, m_VSyncDropdown, m_MonitorDropdown, m_WindowedDropdown, m_ShadowsDropdown, m_FieldOfViewSlider };
 
             // Same absolutely-positioned bottom-right column as every other GameFlow settings screen, with
             // Restore Defaults and Save Changes above Back.
@@ -883,6 +895,7 @@ namespace Blocks.Gameplay.Core
             m_VSyncDropdown.SetValueWithoutNotify(m_VSyncDropdown.choices[VSyncIndexFromSettings(m_Settings)]);
             m_MonitorDropdown.SetValueWithoutNotify(m_MonitorDropdown.choices[MonitorIndexFromSettings(m_Settings)]);
             m_WindowedDropdown.SetValueWithoutNotify(m_WindowedDropdown.choices[WindowedIndexFromSettings(m_Settings)]);
+            m_ShadowsDropdown.SetValueWithoutNotify(m_ShadowsDropdown.choices[ShadowIndexFromSettings(m_Settings)]);
             SetSliderWithoutNotify(m_FieldOfViewSlider, m_Settings.ClampedFieldOfView);
         }
 

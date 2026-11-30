@@ -10,11 +10,11 @@ namespace Blocks.Gameplay.Core
     /// Voice volume from Audio Settings) and the big on-screen text that goes with them.
     ///
     /// COUNTDOWN (RoundTimer's Countdown phase, after the intro): 321.mp3 plays and the middle of the screen
-    /// shows 3, 2, 1, PARKOUR! on the clip's own beats (<see cref="Beats"/>: 0, 0.469, 0.823 and 1.192 s) -
+    /// shows 3, 2, 1, PARKOUR! on the clip's own beats (<see cref="Beats"/>: 0, 0.35, 0.7 and 1.05 s) -
     /// each one slammed in with rays, a shockwave ring, sparks, a flash and a screen shake, over a dark band.
     /// Until "PARKOUR!" this machine's player can't move (input lock "Countdown", also held through the
     /// intro so there's no gap) and the Esc menu is shut and won't open (<see cref="InGameMenu.Suppress"/>).
-    /// The round itself starts at 1.192 s (the master switches RoundTimer to Playing then), while PARKOUR!
+    /// The round itself starts at 1.05 s (the master switches RoundTimer to Playing then), while PARKOUR!
     /// is on screen; it fades out over the next ~2.7 s, drifting up and shrinking, so it doesn't get in the
     /// way.
     ///
@@ -36,8 +36,12 @@ namespace Blocks.Gameplay.Core
     {
         public const string InputLock = "Countdown";
 
-        /// <summary>Where "3", "2", "1" and "PARKOUR!" start in 321.mp3, in seconds.</summary>
-        public static readonly float[] Beats = { 0f, 0.469f, 0.823f, RoundTimer.CountdownSeconds };
+        /// <summary>
+        /// Where "3", "2", "1" and "PARKOUR!" start in 321.mp3, in seconds. 2026-11-30: the user re-timed the clip to
+        /// exactly 0 / 0.35 / 0.7 / 1.05 s (was 0 / 0.469 / 0.823 / 1.192) and will keep any future version on these.
+        /// Used by the match countdown here and the respawn countdown (GameManager).
+        /// </summary>
+        public static readonly float[] Beats = { 0f, 0.35f, 0.7f, RoundTimer.CountdownSeconds };
 
         private static readonly int[] CalloutSeconds = { 30, 10, 5, 4, 3, 2, 1 };
         private static readonly string[] CalloutClips = { "30seconds", "10seconds", "five", "four", "three", "two", "one" };

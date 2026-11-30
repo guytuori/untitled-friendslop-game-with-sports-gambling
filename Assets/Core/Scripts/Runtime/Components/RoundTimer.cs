@@ -61,7 +61,7 @@ namespace Blocks.Gameplay.Core
         private const int MaxPlayers = 32;
 
         /// <summary>Seconds of "3, 2, 1" before the round starts: where "PARKOUR!" begins in the 321 voice clip.</summary>
-        public const float CountdownSeconds = 1.192f;
+        public const float CountdownSeconds = 1.05f; // 1.192 until 2026-11-30 (the user re-timed 321.mp3: 0 / 0.35 / 0.7 / 1.05 s)
         private const string RoundOverInputLock = "RoundOver";
 
         [Header("Configuration")]

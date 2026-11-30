@@ -29,6 +29,7 @@ namespace Blocks.Gameplay.Core
         SlipperyBoots = 16,
         GravityBoots = 17,
         SuperSpringShoes = 18,
+        HyperMode = 19,         // 2026-11-30: the last-chance comeback item - item boxes only, late in a round the team is losing (ItemManager.RollHyperMode)
     }
 
     /// <summary>Single use (works straight away, then it's gone) or lasts a while (a timer counts down).</summary>
@@ -124,6 +125,7 @@ namespace Blocks.Gameplay.Core
         private const string GliderDescription = "Press Jump in the air to glide for 20 seconds. Use Item while gliding for a boost (uses stamina).";
         private const string GliderDescription20 = "Press Jump in the air to glide for 20 seconds. Use Item while gliding on full stamina for a boost.";
         private const string GliderDescription30 = "Press Jump in the air to glide for 30 seconds. Use Item while gliding on full stamina for a boost.";
+        private const string HyperModeDescription = "Quadruple jump and run twice as fast for 20 seconds. Only from item boxes near the end of a round the team is losing.";
         private const string BigArmsDescription = "Twice the launch off poles, twice the climbing speed and stronger wall jumps for 20 seconds.";
         [SerializeField, HideInInspector] private int version = 1;
 
@@ -208,6 +210,7 @@ namespace Blocks.Gameplay.Core
                 case ItemId.SlipperyBoots: return "SlipperyBoots";
                 case ItemId.GravityBoots: return "GravityBoots";
                 case ItemId.SuperSpringShoes: return "SuperSpringBoots";
+                case ItemId.HyperMode: return "HyperMode"; // no picture yet - drawn as a coloured tile with its name until there is one
                 default: return null;
             }
         }
@@ -319,6 +322,7 @@ namespace Blocks.Gameplay.Core
                 Timed(ItemId.SlipperyBoots, "Slippery Boots", "Every floor is slippery for 20 seconds - but challenges and pickups are worth double.", 20f, 0f, 2, new Color(0.60f, 0.85f, 1.00f)),
                 Timed(ItemId.GravityBoots, "Gravity Boots", "Triple gravity for 20 seconds - but challenges and pickups are worth double.", 20f, 0f, 2, new Color(0.35f, 0.25f, 0.50f)),
                 Timed(ItemId.SuperSpringShoes, "Super Spring Shoes", "An even higher jump for 10 seconds.", 10f, 0f, 3, new Color(0.15f, 0.65f, 0.60f)),
+                Timed(ItemId.HyperMode, "Hyper Mode", HyperModeDescription, 20f, 0f, 3, new Color(1.00f, 0.20f, 0.75f)),
             };
             foreach (ItemDefinition item in items) ApplyOdds(item);
             return items;
@@ -351,6 +355,9 @@ namespace Blocks.Gameplay.Core
                 case ItemId.SlipperyBoots: boxChance = 5f; shopWeight = 6f; return true;
                 case ItemId.GravityBoots: boxChance = 5f; shopWeight = 6f; return true;
                 case ItemId.Teleporter: boxChance = 3f; shopWeight = 4f; return true;
+                // Hyper Mode (2026-11-30): never from the normal box roll, never in the shop - only ItemManager's
+                // late-round comeback roll gives it.
+                case ItemId.HyperMode: boxChance = 0f; shopWeight = 0f; return true;
                 default: boxChance = 0f; shopWeight = 0f; return false;
             }
         }
@@ -399,6 +406,7 @@ namespace Blocks.Gameplay.Core
                 case ItemId.SpringShoes: return "item_springboot";
                 case ItemId.SuperSpringShoes: return "item_superspringboot";
                 case ItemId.Teleporter: return "item_teleporter";
+                case ItemId.HyperMode: return "critical"; // played when it lands in the slot (LocalItemSlot), not on use (ItemEffects.Used)
                 default: return null;
             }
         }

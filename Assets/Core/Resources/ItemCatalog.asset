@@ -278,4 +278,19 @@ MonoBehaviour:
     color: {r: 0.15, g: 0.65, b: 0.6, a: 1}
     useSound: {fileID: 8300000, guid: d0b3ff1a82d4e2c4c8af3e1ec69659f3, type: 3}
     points: 0
+  - id: 19
+    displayName: Hyper Mode
+    description: Quadruple jump and run twice as fast for 20 seconds. Only from item
+      boxes near the end of a round the team is losing.
+    kind: 1
+    durationSeconds: 20
+    boxChance: 0
+    inShop: 0
+    shopCost: 100
+    shopTier: 3
+    shopWeight: 0
+    icon: {fileID: 2800000, guid: 25e33e8667d30bd448ecad94386df1b2, type: 3}
+    color: {r: 1, g: 0.2, b: 0.75, a: 1}
+    useSound: {fileID: 8300000, guid: a8be4e9eaca3421478929f28f31216d1, type: 3}
+    points: 0
   version: 10

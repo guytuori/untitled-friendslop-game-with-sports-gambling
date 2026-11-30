@@ -901,9 +901,9 @@ namespace Blocks.Gameplay.Core
 
             if (m_Editing == m_MapArea)
             {
-                ExitEditMode(commit: true); // plays the select sound
+                ExitEditMode(commit: true); // says the map's name (or plays the select sound)
             }
-            else
+            else if (!PlayMapVoice(index))
             {
                 PlaySound(selectSound);
             }
@@ -1001,12 +1001,33 @@ namespace Blocks.Gameplay.Core
 
                 PlaySound(cancelSound);
             }
+            else if (element == m_MapArea && PlayMapVoice(m_SelectedMapIndex))
+            {
+                // A map confirmed: its name, said by the announcer, instead of select.mp3 (2026-11-30).
+            }
             else
             {
                 PlaySound(selectSound);
             }
 
             m_FilterBeforeEdit = null;
+        }
+
+        /// <summary>
+        /// The announcer saying a map's name (2026-11-30): Assets/Core/Audio/Voice/&lt;name&gt;_filter.mp3, the display name
+        /// in lower case with spaces as underscores ("Ninja Pirate Tower" -> ninja_pirate_tower_filter, "Random" ->
+        /// random_filter), at the Voice volume. Played when a map is actually chosen - confirming the map grid's edit
+        /// (A / Enter) or clicking a thumbnail - not while moving through the grid. False (so the caller plays the
+        /// usual select sound) if there's no such clip.
+        /// </summary>
+        private bool PlayMapVoice(int index)
+        {
+            if (index < 0 || index >= MapCount || string.IsNullOrWhiteSpace(maps[index].displayName)) return false;
+            string id = maps[index].displayName.Trim().ToLowerInvariant().Replace(' ', '_') + "_filter";
+            AudioClip clip = VoiceCatalog.Get(id);
+            if (clip == null) return false;
+            AudioVolumeService.PlayOneShot(clip, AudioCategory.Voice, Vector3.zero);
+            return true;
         }
 
         // ----- navigation -----

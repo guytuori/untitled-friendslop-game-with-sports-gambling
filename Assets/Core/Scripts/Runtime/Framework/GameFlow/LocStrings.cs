@@ -86,6 +86,7 @@ namespace Blocks.Gameplay.Core
             ["RESOLUTION"] = new[] { "RESOLUCIÓN", "RISOLUZIONE", "RÉSOLUTION", "AUFLÖSUNG", "RESOLUÇÃO" },
             ["FRAME RATE"] = new[] { "FOTOGRAMAS POR SEGUNDO", "FREQUENZA FOTOGRAMMI", "FRÉQUENCE D'IMAGES", "BILDRATE", "TAXA DE QUADROS" },
             ["VSYNC"] = new[] { "VSYNC", "VSYNC", "VSYNC", "VSYNC", "VSYNC" },
+            ["SHADOWS"] = new[] { "SOMBRAS", "OMBRE", "OMBRES", "SCHATTEN", "SOMBRAS" },
             ["MONITOR"] = new[] { "MONITOR", "MONITOR", "ÉCRAN", "MONITOR", "MONITOR" },
             ["Monitor {0}"] = new[] { "Monitor {0}", "Monitor {0}", "Écran {0}", "Monitor {0}", "Monitor {0}" },
             ["WINDOWED MODE"] = new[] { "MODO VENTANA", "MODALITÀ FINESTRA", "MODE FENÊTRÉ", "FENSTERMODUS", "MODO JANELA" },

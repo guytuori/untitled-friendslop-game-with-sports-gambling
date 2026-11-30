@@ -9,7 +9,8 @@ namespace Blocks.Gameplay.Core
     /// Quadruple Jump Boots (2 / 3 / 4 jumps in total while they last), Rocket Shoes / Super Rocket Shoes (+50% /
     /// +100% run speed), Spring Shoes / Super Spring Shoes (+50% / +100% jump height) and the Jetpack (hold Jump in
     /// the air, burning stamina - see JetpackAbility), (2026-11-03) the Teleporter (see Teleporter) and (2026-11-04)
-    /// Slippery Boots, Magnet Boots, Gravity Boots and Big Arms, and (2026-11-08) the Glider (see GlideAbility).
+    /// Slippery Boots, Magnet Boots, Gravity Boots and Big Arms, (2026-11-08) the Glider (see GlideAbility) and
+    /// (2026-11-30) Hyper Mode - Quadruple Jump Boots and Super Rocket Shoes at once.
     ///
     /// The planned effects, for whoever fills these in:
     ///   - Double / Triple / Quadruple Jump Boots: 2 / 3 / 4 jumps in total - the jump off the ground plus 1 / 2 / 3
@@ -66,6 +67,7 @@ namespace Blocks.Gameplay.Core
             {
                 case ItemId.RocketShoes: return 1.5f;
                 case ItemId.SuperRocketShoes: return 2f;
+                case ItemId.HyperMode: return 2f; // ... plus Super Rocket Shoes
                 default: return 0f;
             }
         }
@@ -89,6 +91,7 @@ namespace Blocks.Gameplay.Core
                 case ItemId.DoubleJumpBoots: return 1;
                 case ItemId.TripleJumpBoots: return 2;
                 case ItemId.QuadrupleJumpBoots: return 3;
+                case ItemId.HyperMode: return 3; // Quadruple Jump Boots ...
                 default: return -1;
             }
         }
@@ -100,7 +103,9 @@ namespace Blocks.Gameplay.Core
             string who = player != null ? player.name : "The local player";
 
             // Every item's own sound (ItemDefinition.useSound - points.mp3, item_1up.mp3, ...), heard by this player.
-            if (item.useSound != null) AudioVolumeService.PlayOneShot(item.useSound, AudioCategory.SoundEffects, Vector3.zero);
+            // Hyper Mode's own sound (critical.mp3) plays when it's got (LocalItemSlot); using it sounds like the Rocket Shoes.
+            AudioClip useSound = item.id == ItemId.HyperMode ? ItemCatalog.Get(ItemId.RocketShoes)?.useSound : item.useSound;
+            if (useSound != null) AudioVolumeService.PlayOneShot(useSound, AudioCategory.SoundEffects, Vector3.zero);
 
             PlayerScore score = player != null ? player.GetComponent<PlayerScore>() : null;
             switch (item.id)
@@ -130,6 +135,13 @@ namespace Blocks.Gameplay.Core
                 case ItemId.SuperRocketShoes:
                 case ItemId.SpringShoes:
                 case ItemId.SuperSpringShoes:
+                    StartBoost(item, player, who);
+                    return;
+
+                case ItemId.HyperMode:
+                    // Quadruple Jump Boots plus Super Rocket Shoes, together (2026-11-30). Expired ends both, through
+                    // AirJumpsFor / RunSpeedFor.
+                    StartJumpBoots(item, player, who);
                     StartBoost(item, player, who);
                     return;
 

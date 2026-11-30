@@ -14,7 +14,8 @@ namespace Blocks.Gameplay.Core
     ///   - Gravity Boots: their sound on every jump (off the ground, a rail, a wall or a pole).
     ///   - Big Arms: their sound on every jump off a pole or a climbing wall.
     ///   - Rocket Shoes / Super Rocket Shoes: their sound whenever the player starts moving from a standstill
-    ///     on the ground.
+    ///     on the ground. Hyper Mode (2026-11-30) does the same with the Rocket Shoes' sound, and its air jumps sound
+    ///     like any other (above).
     ///   - Slippery Boots: their sound on a loop while the player is moving on the ground (not in the air).
     ///   - Magnet Boots: their sound on a loop while the player is moving on slippery ground (where they're
     ///     actually doing something).
@@ -164,13 +165,13 @@ namespace Blocks.Gameplay.Core
             }
 
             // Rocket Shoes: starting to move from a standstill on the ground.
-            if (active == ItemId.RocketShoes || active == ItemId.SuperRocketShoes)
+            if (active == ItemId.RocketShoes || active == ItemId.SuperRocketShoes || active == ItemId.HyperMode)
             {
                 if (grounded && speed < StoppedSpeed) m_WasStopped = true;
                 else if (m_WasStopped && grounded && speed > StartedSpeed)
                 {
                     m_WasStopped = false;
-                    Play(active);
+                    Play(active == ItemId.HyperMode ? ItemId.RocketShoes : active); // Hyper Mode: the (normal) Rocket Shoes' sound
                 }
             }
 

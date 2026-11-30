@@ -341,7 +341,7 @@ namespace Blocks.Gameplay.Core
             ulong localId = playerState.OwnerClientId;
 
             // The "3, 2, 1, PARKOUR!" voice line (2026-11-04): RESPAWNING IN shows 3, 2, 1 on the clip's own beats
-            // (RoundAnnouncer.Beats: 0, 0.469, 0.823 s) and the player is back as it says PARKOUR! (1.192 s).
+            // (RoundAnnouncer.Beats: 0, 0.35, 0.7 s) and the player is back as it says PARKOUR! (1.05 s; re-timed 2026-11-30).
             AudioClip countdown = VoiceCatalog.Get(RespawnVoiceId);
             if (countdown != null) AudioVolumeService.PlayOneShot(countdown, AudioCategory.Voice, Vector3.zero);
             float start = Time.time;

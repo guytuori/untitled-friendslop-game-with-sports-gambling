@@ -23,6 +23,12 @@ namespace Blocks.Gameplay.Core
     /// box's bit in a networked bit set (so everyone - late joiners too - hides it), rolls the item and tells
     /// everyone who got what. The master also brings boxes back when their minute is up.
     ///
+    /// HYPER MODE (2026-11-30, the last-chance comeback item): when a box is opened in the round's last
+    /// <see cref="HyperModeLateSeconds"/> seconds and the team hasn't reached its target yet, the master first rolls for
+    /// Hyper Mode - <see cref="HyperModeLateChance"/> (10%), or <see cref="HyperModeLastChance"/> (50%) in the last
+    /// <see cref="HyperModeLastSeconds"/> seconds. If that roll fails, the box rolls as usual (Hyper Mode's own box
+    /// chance is 0, so the normal roll never gives it; it isn't in the shop either). See <see cref="RollHyperMode"/>.
+    ///
     /// Added to the Core scene by Friendslop > Refresh Everything From Assets.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
@@ -40,6 +46,15 @@ namespace Blocks.Gameplay.Core
         [SerializeField] private float pendingSeconds = 2.5f;
 
         public static ItemManager Instance { get; private set; }
+
+        /// <summary>Hyper Mode can come from a box with this many seconds (or fewer) left in the round...</summary>
+        public const float HyperModeLateSeconds = 30f;
+        /// <summary>... at this chance ...</summary>
+        public const float HyperModeLateChance = 0.1f;
+        /// <summary>... or, with this many seconds (or fewer) left ...</summary>
+        public const float HyperModeLastSeconds = 10f;
+        /// <summary>... at this one. Only while the team is short of its target.</summary>
+        public const float HyperModeLastChance = 0.5f;
 
         /// <summary>Raised on every machine when someone opens a box (player id, box index, item).</summary>
         public static event Action<ulong, int, ItemId> ItemBoxOpened;
@@ -228,12 +243,33 @@ namespace Blocks.Gameplay.Core
             if (index < 0 || index >= MaxBoxes || IsBitSet(index)) return; // someone beat them to it
             if (!ChallengeManager.IsRoundOpenFor(player)) return;
 
-            ItemId item = ItemCatalog.RollBox(m_Rng);
+            ItemId item = RollHyperMode() ? ItemId.HyperMode : ItemCatalog.RollBox(m_Rng);
             if (item == ItemId.None) return;
 
             SetBit(index, true);
             m_RespawnAt[index] = Time.time + ItemCatalog.BoxRespawnSeconds;
             BoxOpenedRpc(index, (int)player, (int)item);
+        }
+
+        /// <summary>
+        /// The master's first roll for a box (see the class summary): Hyper Mode, late in a round the team is still short
+        /// of its target? False (roll the box as usual) any other time, or if the roll fails.
+        /// </summary>
+        private bool RollHyperMode()
+        {
+            RoundTimer round = RoundTimer.Instance;
+            if (round == null || !round.IsPlaying) return false;
+
+            float left = round.TimeRemaining;
+            float chance = left <= HyperModeLastSeconds ? HyperModeLastChance : left <= HyperModeLateSeconds ? HyperModeLateChance : 0f;
+            if (chance <= 0f) return false;
+
+            int target = round.TeamTarget;
+            if (target > 0 && RoundTimer.ComputeTeamTotal() >= target) return false; // already there - no comeback needed
+
+            bool hyper = m_Rng.NextDouble() < chance;
+            if (hyper) Debug.Log($"[Items] Hyper Mode! ({left:0.#} s left, team short of its {target} target, {chance:P0} roll).", this);
+            return hyper;
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]

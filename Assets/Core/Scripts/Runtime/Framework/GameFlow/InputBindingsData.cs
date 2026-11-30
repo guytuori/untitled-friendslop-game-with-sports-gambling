@@ -151,6 +151,12 @@ namespace Blocks.Gameplay.Core
         public string MonitorName = "";
 
         /// <summary>
+        /// SHADOWS (2026-11-29): off (default) = the flat full-bright look; on = soft-strength, blocky hard shadows that
+        /// players and objects cast. Applied by FullBrightMode. The jump shadow blob shows either way.
+        /// </summary>
+        public bool Shadows = false;
+
+        /// <summary>
         /// LEGACY (2026-11-13): Default Zoom moved to Settings > Gameplay (<see cref="GameplaySettingsData.DefaultZoom"/>).
         /// Still read once so an older settings.json's choice carries over, and kept as it was when Graphics is saved.
         /// </summary>

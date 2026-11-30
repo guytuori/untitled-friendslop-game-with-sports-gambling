@@ -21,6 +21,11 @@ namespace Blocks.Gameplay.Core
     ///
     /// A small copyright line sits in the bottom-left corner: "©2026-" followed by the current year,
     /// read from the system clock at runtime (so it reads "©2026-2026" until 2027, deliberately).
+    ///
+    /// TITLE VOICE (2026-11-30): the announcer's "Parkour Predictions!" (Assets/Core/Audio/Voice/
+    /// parkour_predictions_title.mp3) plays as the title song starts (once MusicPlayer reports it's playing, at most
+    /// <see cref="TitleVoiceWaitSeconds"/> later), at the Voice volume, from an AudioSource on this screen - so it
+    /// fades with the screen when the player moves on and stops when the scene unloads, like the music does.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public class TitleScreenController : MonoBehaviour
@@ -45,6 +50,11 @@ namespace Blocks.Gameplay.Core
         private bool m_PromptVisible = true;
         private bool m_Advancing;
 
+        private const string TitleVoiceId = "parkour_predictions_title";
+        private const float TitleVoiceWaitSeconds = 3f;
+        private AudioSource m_Voice;
+        private float m_VoiceVolume;
+
         private void Awake()
         {
             m_Root = GetComponent<UIDocument>().rootVisualElement;
@@ -54,6 +64,29 @@ namespace Blocks.Gameplay.Core
         private void OnEnable()
         {
             StartCoroutine(FlashPrompt());
+            StartCoroutine(PlayTitleVoice());
+        }
+
+        /// <summary>The title voice line, started with the title song (see the class summary).</summary>
+        private IEnumerator PlayTitleVoice()
+        {
+            AudioClip clip = VoiceCatalog.Get(TitleVoiceId);
+            if (clip == null) yield break;
+            if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
+
+            // Wait for the title song to actually start (it may still be loading), or give up waiting.
+            float giveUp = Time.unscaledTime + TitleVoiceWaitSeconds;
+            while (Time.unscaledTime < giveUp && !MusicPlayer.TryGetProgress(out _, out _)) yield return null;
+            while (clip.loadState == AudioDataLoadState.Loading) yield return null;
+            if (m_Advancing || clip.loadState != AudioDataLoadState.Loaded) yield break;
+
+            m_Voice = gameObject.AddComponent<AudioSource>();
+            m_Voice.playOnAwake = false;
+            m_Voice.spatialBlend = 0f;
+            m_Voice.clip = clip;
+            m_VoiceVolume = AudioVolumeService.GetMultiplier(AudioCategory.Voice);
+            m_Voice.volume = m_VoiceVolume;
+            m_Voice.Play();
         }
 
         private void BuildUI(VisualElement root)
@@ -168,6 +201,7 @@ namespace Blocks.Gameplay.Core
                 // Everything but the logo fades: Main Menu shows the same logo in the same place, so it just
                 // stays up across the change (MenuTransition picks it up there without a fade).
                 float opacity = 1f - Mathf.Clamp01(t / fadeDuration);
+                if (m_Voice != null) m_Voice.volume = m_VoiceVolume * opacity; // the title voice fades out with the screen
                 foreach (VisualElement child in m_Root.Children())
                 {
                     if (child != m_Title) child.style.opacity = opacity;
@@ -175,6 +209,7 @@ namespace Blocks.Gameplay.Core
                 yield return null;
             }
 
+            if (m_Voice != null) m_Voice.Stop();
             SceneManager.LoadScene(nextSceneName);
         }
     }
