@@ -180,6 +180,13 @@ namespace Blocks.Gameplay.Core
                 row.Text.style.whiteSpace = current ? WhiteSpace.Normal : WhiteSpace.NoWrap;
                 if (current)
                 {
+                    // 2026-12-01: the current row never actually wrapped - it showed one line ending in "...". A label in a
+                    // flex row is measured at its full one-line width and then squeezed, and its height stays one line.
+                    // A flex-basis of 0 (and no minimum width) makes the layout give it the leftover width first and
+                    // measure its height at that width, so it wraps onto the second line (and FitCurrentText sees the
+                    // real width).
+                    row.Text.style.flexBasis = 0f;
+                    row.Text.style.minWidth = 0f;
                     Label text = row.Text;
                     text.RegisterCallback<GeometryChangedEvent>(_ => FitCurrentText(text));
                 }

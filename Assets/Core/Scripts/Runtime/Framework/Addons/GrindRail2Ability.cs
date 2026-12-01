@@ -214,6 +214,12 @@ namespace Blocks.Gameplay.Core
             if (IsOnRail) GetOff(null);
         }
 
+        /// <summary>Off the rail at once, no momentum (CoreMovement.ResetMovementForces - respawn, teleport, Retry; 2026-12-01).</summary>
+        public void Cancel()
+        {
+            if (IsOnRail) GetOff(null);
+        }
+
         #endregion
 
         #region Rail tops

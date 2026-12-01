@@ -25,8 +25,12 @@ namespace Blocks.Gameplay.Core
     /// </summary>
     public static class NameFilter
     {
-        /// <summary>Longest display name allowed.</summary>
-        public const int MaxLength = 24;
+        /// <summary>
+        /// Longest display name allowed: 16 since 2026-12-01 (was 24 - long names didn't fit the scoreboard). Longer names
+        /// saved or sent before are cut to this wherever they're cleaned (Clean), so they show at 16 too. The scoreboard
+        /// is sized to always fit "Player 16: " plus this many capital Ws (CoreHUD.UpdateScoreboardWidth).
+        /// </summary>
+        public const int MaxLength = 16;
 
         private const string WordListResource = "BlockedWords";
 

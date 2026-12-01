@@ -343,6 +343,9 @@ namespace Blocks.Gameplay.Core
         /// around" state to fall back to anyway. Pass false only for lifecycle cleanup (despawn,
         /// life-state changes) where there's no player around to feel a cooldown.
         /// </summary>
+        /// <summary>Off the beam at once (CoreMovement.ResetMovementForces - respawn, teleport, Retry; 2026-12-01).</summary>
+        public void Cancel() => ExitBeam(applyReentryCooldown: false);
+
         private void ExitBeam(bool applyReentryCooldown = true)
         {
             if (!IsOnBeam) return;

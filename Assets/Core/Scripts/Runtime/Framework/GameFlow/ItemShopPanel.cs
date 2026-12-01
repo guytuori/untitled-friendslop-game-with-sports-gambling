@@ -42,6 +42,10 @@ namespace Blocks.Gameplay.Core
 
             Root = new VisualElement { name = "item-shop" };
             Root.style.alignItems = Align.Center;
+            // Scaled down to fit the space it's given (2026-12-01: on smaller screens the third card and NO ITEM ran off
+            // the right edge) - see FitToWidth.
+            Root.style.transformOrigin = new TransformOrigin(Length.Percent(50), 0f);
+            Root.RegisterCallback<GeometryChangedEvent>(_ => FitToWidth());
 
             var title = new Label(Loc.T("ITEM SHOP"));
             title.style.fontSize = 34;
@@ -67,7 +71,9 @@ namespace Blocks.Gameplay.Core
             var row = new VisualElement();
             row.style.flexDirection = FlexDirection.Row;
             row.style.justifyContent = Justify.Center;
+            row.style.flexShrink = 0;
             Root.Add(row);
+            m_CardRow = row;
 
             foreach (ItemDefinition item in offer)
             {
@@ -80,7 +86,9 @@ namespace Blocks.Gameplay.Core
             noItemRow.style.justifyContent = Justify.FlexEnd;
             noItemRow.style.width = Mathf.Max(1, offer.Count) * (CardWidth + 16f);
             noItemRow.style.marginTop = 18;
+            noItemRow.style.flexShrink = 0;
             Root.Add(noItemRow);
+            m_NoItemRow = noItemRow;
 
             Button noItem = MakeButton(Loc.T("NO ITEM"), null);
             noItem.style.width = 200;
@@ -89,6 +97,27 @@ namespace Blocks.Gameplay.Core
             noItemRow.Add(noItem);
 
             GameFont.Apply(Root);
+        }
+
+        private VisualElement m_CardRow;
+        private VisualElement m_NoItemRow;
+
+        /// <summary>Space kept clear at each side when the shop has to shrink to fit.</summary>
+        private const float EdgeMargin = 24f;
+
+        /// <summary>
+        /// Shrinks the whole shop (cards, NO ITEM and the text above them, together, from the top middle) when the cards
+        /// are wider than the space it was given - the right half of the Round Results screen - less <see cref="EdgeMargin"/>
+        /// each side. Full size whenever they fit.
+        /// </summary>
+        private void FitToWidth()
+        {
+            float available = Root.layout.width;
+            if (float.IsNaN(available) || available <= 0f || m_CardRow == null) return;
+            float content = Mathf.Max(m_CardRow.layout.width, m_NoItemRow != null ? m_NoItemRow.layout.width : 0f);
+            if (float.IsNaN(content) || content <= 0f) return;
+            float scale = Mathf.Clamp((available - 2f * EdgeMargin) / content, 0.5f, 1f);
+            Root.style.scale = new Scale(new Vector2(scale, scale));
         }
 
         /// <summary>Focuses the first item that can be bought (or No Item), for gamepad play.</summary>

@@ -679,6 +679,32 @@ namespace Blocks.Gameplay.Core
             // A glide stops dead too, and a dinosaur ride ends (2026-11-08).
             if (TryGetComponent(out GlideAbility glide)) glide.Cancel();
             if (TryGetComponent(out DinosaurRider rider)) rider.Cancel();
+
+            // And whatever the player was holding on to lets go (2026-12-01 - a death on a climbing wall left the player
+            // stuck in the climb after respawning): walls, rails, poles, bars, beams. Each lets go properly (its own state,
+            // animation, facing); then, whatever happened, nothing still claims the player.
+            ReleaseHolds();
+        }
+
+        /// <summary>
+        /// Every grab / ride ability lets go at once (respawn, teleport, Retry, Change Challenge - via
+        /// <see cref="ResetMovementForces"/>), and the movement states they set are cleared, so the player can always move
+        /// again afterwards. A new ability that holds the player (sets one of these states) should get a Cancel here.
+        /// </summary>
+        public void ReleaseHolds()
+        {
+            if (TryGetComponent(out WallClimbAbility climb)) climb.Cancel();
+            if (TryGetComponent(out GrindRail2Ability rail2)) rail2.Cancel();
+            if (TryGetComponent(out GrindRailAbility rail)) rail.Cancel();
+            if (TryGetComponent(out PoleSwing2Ability bar)) bar.Cancel();
+            if (TryGetComponent(out PoleGrabAbility pole)) pole.Cancel();
+            if (TryGetComponent(out BalanceBeamAbility beam)) beam.Cancel();
+
+            IsGrinding = false;
+            IsClimbing = false;
+            IsPoleGrabbing = false;
+            IsRiding = false;
+            RotationOverride = null;
         }
 
         private WalkAbility m_Walk;

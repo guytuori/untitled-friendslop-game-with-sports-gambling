@@ -257,6 +257,13 @@ namespace Blocks.Gameplay.Core
             m_HasLastPosition = false;
         }
 
+        /// <summary>Off the bar at once, no launch (CoreMovement.ResetMovementForces - respawn, teleport, Retry; 2026-12-01).</summary>
+        public void Cancel()
+        {
+            if (IsSwinging) LetGo(jumped: false, launch: false);
+            m_HasLastPosition = false;
+        }
+
         private void OnDisable()
         {
             if (IsSwinging) LetGo(jumped: false, launch: false);

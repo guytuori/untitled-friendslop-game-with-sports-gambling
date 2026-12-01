@@ -14,7 +14,7 @@ namespace Blocks.Gameplay.Core
     /// the new skeleton.
     ///
     /// What's shown also follows THIS player's spider settings (CharacterCatalog.ResolveForViewer):
-    /// Arachnophobia shows other players' spiders as Girl, Arachnophilia shows everyone as the spider.
+    /// Arachnophilia shows everyone as the spider; otherwise there are no spiders (2026-12-01).
     /// </summary>
     [DisallowMultipleComponent]
     public class PlayerCharacterModel : MonoBehaviour

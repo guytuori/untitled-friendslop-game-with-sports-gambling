@@ -408,6 +408,9 @@ namespace Blocks.Gameplay.Core
 
 
 
+        /// <summary>Off the pole at once (CoreMovement.ResetMovementForces - respawn, teleport, Retry; 2026-12-01).</summary>
+        public void Cancel() => ExitPole(applyRegrabCooldown: false);
+
         private void ExitPole(bool applyRegrabCooldown)
         {
             if (!IsOnPole) return;

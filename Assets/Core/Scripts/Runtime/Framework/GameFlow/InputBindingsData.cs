@@ -171,8 +171,9 @@ namespace Blocks.Gameplay.Core
     ///   - Language: an <see cref="Loc"/> language code ("en", "es", "it", "fr", "de", "pt"). English default.
     ///   - ShowDisplayNames: moved here from Change Profile - off shows other players as "Player 1", ...
     ///   - MatureLanguageFilter: bad words in player names show as *** (NameFilter.Mask). On by default.
-    ///   - ArachnophobiaMode / ArachnophiliaMode: never both on. Nothing reads them yet - phobia mode will swap
-    ///     any spiders for something else, philia mode swaps some objects for obviously fake cartoon spiders.
+    ///   - ArachnophobiaMode / ArachnophiliaMode: never both on. Since 2026-12-01 there are no spiders unless a player opts
+    ///     in: ArachnophiliaMode shows every player as Arachne on this player's screen only (CharacterCatalog.
+    ///     ResolveForViewer); ArachnophobiaMode changes nothing - the game is spider-free either way.
     /// </summary>
     [Serializable]
     public class GameplaySettingsData

@@ -44,6 +44,9 @@ namespace Blocks.Gameplay.Core
     ///   - Grabbing a wall clears WalkAbility's old air velocity (from before the grab); it used to come back after a
     ///     jump or a let-go and carry the player back into the wall.
     ///
+    /// 2026-12-01: ledge climb (see TryMantle) - climbing up past the top of a wall pops the player up onto it again;
+    /// and the prefab's climb / shimmy speed multipliers went from 1 to 0.67 (Big Arms still doubles them).
+    ///
     /// Setup: add this component to a player prefab (CorePlayer or PlatformerPlayer both work) next to
     /// the existing movement abilities, then drag the same GameEvent asset used by CoreInputHandler's
     /// "On Jump Pressed" field into this component's "On Jump Pressed" field. Friendslop > Add Wall
@@ -217,16 +220,33 @@ namespace Blocks.Gameplay.Core
         {
             m_IsActive = newState == PlayerLifeState.InitialSpawn || newState == PlayerLifeState.Respawned;
 
-            if (!m_IsActive)
-            {
-                IsClimbing = false;
-            }
+            // 2026-12-01 (critical bug - Through the Middle: killed by a roller while on the wall, the player respawned
+            // stuck): this used to set only its own IsClimbing = false, so CoreMovement.IsClimbing (and the facing
+            // override) stayed on - WalkAbility stayed off for good, and since this ability thought it wasn't climbing,
+            // letting go of Parkour did nothing. ExitClimb clears all of it.
+            Cancel();
+        }
 
-            if (newState == PlayerLifeState.Respawned || newState == PlayerLifeState.InitialSpawn)
+        /// <summary>
+        /// Lets go of the wall at once, with everything that goes with it (CoreMovement's climb state, the facing
+        /// override, the animation) and no regrab wait - on death / respawn, and from CoreMovement.ResetMovementForces
+        /// (respawn, teleport, Retry, Change Challenge).
+        /// </summary>
+        public void Cancel()
+        {
+            ExitClimb();
+            m_RegrabTimer = 0f;
+            // Belt and braces: never leave the motor thinking we're on a wall.
+            if (m_Motor != null && m_Motor.IsClimbing)
             {
-                IsClimbing = false;
-                m_RegrabTimer = 0f;
+                m_Motor.SetClimbState(false);
+                m_Motor.RotationOverride = null;
             }
+        }
+
+        private void OnDisable()
+        {
+            Cancel();
         }
 
         #endregion
@@ -236,19 +256,98 @@ namespace Blocks.Gameplay.Core
         [SerializeField] private float topCheckOffsetY = 1.0f; // Height offset to check above character's origin/hands
         [SerializeField] private LayerMask wallLayer;
 
+        /// <summary>
+        /// True when there's no more wall where the player is heading (the stick's direction, about a meter out).
+        /// 2026-12-01: the ray only looks as far as the wall itself (<see cref="WallFaceDistance"/> + a margin). It used to
+        /// look 5 m, so a taller wall or building a few meters BEHIND the one being climbed (the brick wall behind the
+        /// climbing block) counted as more wall - the player then climbed on up into thin air past the top, and whether
+        /// the ledge climb happened depended on where along the wall they were.
+        /// </summary>
         private bool HasReachedWallEnd(Vector2 rawInput)
         {
-                Vector3 origin = transform.position + (transform.up * (rawInput.y)) + (transform.right * (rawInput.x));
+            Vector3 origin = transform.position + (transform.up * (rawInput.y)) + (transform.right * (rawInput.x));
+            float reach = WallFaceDistance() + WallEndMargin;
+            return !Physics.Raycast(origin, -WallNormal, reach, ~0, QueryTriggerInteraction.Ignore);
+        }
 
-                RaycastHit hit ;
+        private const float WallEndMargin = 0.5f;
 
-                if (Physics.Raycast(origin, -WallNormal, out hit, 5))
-                {
-                    return false;
-                }
+        /// <summary>
+        /// How far the wall's face is from the player's position (along -WallNormal), measured low down where the wall
+        /// certainly is. A player can grab a wall from up to about 0.9 m away and climbing doesn't pull them in, so this
+        /// varies from grab to grab.
+        /// </summary>
+        private float WallFaceDistance()
+        {
+            float fallback = (m_Controller != null ? m_Controller.radius : 0.3f) + wallCheckDistance;
+            Vector3 low = transform.position + Vector3.up * 0.3f;
+            if (Physics.Raycast(low, -WallNormal, out RaycastHit hit, fallback + 1f, ~0, QueryTriggerInteraction.Ignore)
+                && hit.collider.GetComponentInParent<CorePlayerManager>() == null)
+            {
+                return hit.distance;
+            }
+            return fallback;
+        }
+        [Header("Ledge Climb")]
+        [Tooltip("Climbing up past the top of a wall pops the player up onto it when there's floor up there no higher than this above their feet.")]
+        [SerializeField] private float mantleMaxHeight = 2.5f;
+        [Tooltip("How far above the top the pop lifts the feet, so they clear the edge.")]
+        [SerializeField] private float mantleClearance = 0.35f;
+        [Tooltip("Speed over the edge onto the top (meters per second), kept for Mantle Forward Seconds.")]
+        [SerializeField] private float mantleForwardSpeed = 3.5f;
+        [SerializeField] private float mantleForwardSeconds = 0.35f;
+        private const float MantleInput = 0.3f; // how far up the stick has to be pushed
 
+        /// <summary>
+        /// LEDGE CLIMB (2026-12-01 - the user: climbing a wall like a ladder, e.g. Challenge 32.06, used to pop you up onto
+        /// the top; since the 11-23 rework it stopped you at the edge). At the top of the wall with the stick pushed up:
+        /// if there's walkable floor just over the edge (a ray down onto the top, a little way into the wall) within
+        /// <see cref="mantleMaxHeight"/> of the feet, with room to stand there, the player lets go and is popped up
+        /// (just enough to clear the edge, plus <see cref="mantleClearance"/>) and over it (WalkAbility.PushOff) -
+        /// with a short regrab lockout so they don't catch the wall again on the way up. False if there's nowhere to go.
+        /// </summary>
+        private bool TryMantle()
+        {
+            if (m_Controller == null) return false;
+            Vector3 into = -WallNormal;
+            into.y = 0f;
+            if (into.sqrMagnitude < 0.0001f) return false;
+            into.Normalize();
+
+            Vector3 feet = transform.position;
+            float radius = m_Controller.radius;
+            // Measured from the wall's face, not the player: they may be hanging anywhere up to ~0.9 m off it (2026-12-01).
+            float face = WallFaceDistance();
+            Vector3 probe = feet + Vector3.up * (mantleMaxHeight + 0.1f) + into * (face + 0.45f);
+            if (!Physics.Raycast(probe, Vector3.down, out RaycastHit hit, mantleMaxHeight + 0.6f, ~0, QueryTriggerInteraction.Ignore)) return false;
+            if (hit.collider.GetComponentInParent<CorePlayerManager>() != null) return false;
+            if (!m_Motor.IsWalkable(hit.normal)) return false;
+
+            float rise = hit.point.y - feet.y;
+            if (rise <= 0.05f || rise > mantleMaxHeight) return false;
+
+            // Room to stand up there.
+            Vector3 bottom = hit.point + Vector3.up * (radius + 0.05f);
+            Vector3 top = hit.point + Vector3.up * Mathf.Max(radius + 0.06f, m_Controller.height - radius);
+            int count = Physics.OverlapCapsuleNonAlloc(bottom, top, radius * 0.9f, s_Overlaps, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (s_Overlaps[i] != null && s_Overlaps[i].GetComponentInParent<CorePlayerManager>() == null) return false;
+            }
+
+            ExitClimb();
+            float gravity = Mathf.Abs(m_Motor.gravity * m_Motor.GravityMultiplier);
+            m_Motor.ApplyExternalForce(Vector3.zero, ForceMode.Impulse);
+            m_Motor.SetVerticalVelocity(Mathf.Sqrt(2f * gravity * (rise + mantleClearance)));
+            // Far enough over the edge to stand: the gap to the wall, plus the body, plus a little.
+            float overSeconds = Mathf.Clamp((face + radius + 0.35f) / Mathf.Max(0.5f, mantleForwardSpeed), mantleForwardSeconds, 0.9f);
+            Walk()?.PushOff(into * mantleForwardSpeed, overSeconds);
+            m_RegrabTimer = Mathf.Max(m_RegrabTimer, 0.6f);
             return true;
         }
+
+        private static readonly Collider[] s_Overlaps = new Collider[16];
+
         private void ProcessClimbMovement(ref MovementModifier modifier)
         {
             Vector2 rawInput = m_Motor.MoveInput;
@@ -260,6 +359,9 @@ namespace Blocks.Gameplay.Core
             modifier.OverrideGravity = true;
             if (HasReachedWallEnd(rawInput))
             {
+                // Climbing up past the top: pop up onto it, ladder style (2026-12-01).
+                if (rawInput.y > MantleInput && TryMantle()) return;
+
                 modifier.ArealVelocity = Vector3.zero;
                 m_Motor.SetMoveInput(Vector2.zero);
                 m_Motor.SetVerticalVelocity(0);

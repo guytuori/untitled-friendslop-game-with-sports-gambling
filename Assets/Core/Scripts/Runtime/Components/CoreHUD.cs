@@ -1024,6 +1024,7 @@ namespace Blocks.Gameplay.Core
         private void FitScoreboard()
         {
             if (m_ScoreboardContainer == null || m_ScoreboardContainer.parent == null) return;
+            UpdateScoreboardWidth();
             float parentHeight = m_ScoreboardContainer.parent.layout.height;
             if (float.IsNaN(parentHeight) || parentHeight <= 0f) return;
 
@@ -1053,6 +1054,38 @@ namespace Blocks.Gameplay.Core
             ApplyScoreboardSize();
         }
 
+        private float m_ScoreboardWidth = -1f;
+
+        /// <summary>
+        /// The scoreboard's width (2026-12-01): always room for the longest name row - "Player 16: " plus
+        /// <see cref="NameFilter.MaxLength"/> (16) capital Ws, measured in the scoreboard's own font at its current size -
+        /// next to a 5-digit score, so a full-length name never ends in "...". (A "(finished)" / "(out)" after a long name
+        /// may still be cut; the row also turns grey.) At most 45% of the screen's width. Was a fixed 280 px (CoreHUD.uss),
+        /// which cut "Player 1: Parkour Player".
+        /// </summary>
+        private void UpdateScoreboardWidth()
+        {
+            if (m_ScoreboardContainer == null) return;
+            Label sample = m_ScoreboardContainer.Q<Label>(className: "scoreboard-name");
+            if (sample == null || sample.panel == null) return;
+
+            float size = k_ScoreboardFontSizes[m_ScoreboardSizeStep];
+            string longest = Loc.F("Player {0}", 16) + ": " + new string('W', NameFilter.MaxLength);
+            Vector2 measured = sample.MeasureTextSize(longest, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined);
+            if (float.IsNaN(measured.x) || measured.x <= 0f) return;
+            float drawnSize = sample.resolvedStyle.fontSize;
+            if (!float.IsNaN(drawnSize) && drawnSize > 0f) measured.x *= size / drawnSize; // measured at the size it's drawn at now
+
+            // Name + its right margin (6) + the score cell + row padding (6 + 6) + highlight border (2 + 2) +
+            // the container's padding (10 + 10) + a little slack for the label's own padding.
+            float width = Mathf.Ceil(measured.x + 6f + Mathf.Round(size * k_ScoreCellEms) + 12f + 4f + 20f + 12f);
+            float screen = m_ScoreboardContainer.parent != null ? m_ScoreboardContainer.parent.layout.width : float.NaN;
+            if (!float.IsNaN(screen) && screen > 0f) width = Mathf.Min(width, screen * 0.45f);
+            if (Mathf.Abs(width - m_ScoreboardWidth) < 1f) return;
+            m_ScoreboardWidth = width;
+            m_ScoreboardContainer.style.width = width;
+        }
+
         private void ApplyScoreboardSize()
         {
             if (m_ScoreboardContainer == null) return;
@@ -1069,6 +1102,7 @@ namespace Blocks.Gameplay.Core
                     if (cell.ClassListContains("scoreboard-score")) cell.style.minWidth = Mathf.Round(size * k_ScoreCellEms);
                 }
             }
+            UpdateScoreboardWidth();
         }
 
         /// <summary>One of the TOTAL / TARGET rows at the top of the scoreboard. Returns its value label.</summary>

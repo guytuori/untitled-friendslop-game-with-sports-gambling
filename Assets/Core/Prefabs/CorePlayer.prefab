@@ -623,8 +623,8 @@ MonoBehaviour:
   wallCheckRadius: 0.15
   maxWallSurfaceAngle: 20
   minPressInto: 0.4
-  climbSpeedMultiplier: 1
-  shimmySpeedMultiplier: 1
+  climbSpeedMultiplier: 0.67
+  shimmySpeedMultiplier: 0.67
   slideSpeedMultiplier: 1
   staminaCostPerSecond: 0
   stickForce: 5

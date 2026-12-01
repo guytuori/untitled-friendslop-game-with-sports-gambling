@@ -7,7 +7,7 @@ namespace Blocks.Gameplay.Core
 {
     /// <summary>
     /// Change Profile screen, reached from the Single Player menu. Edits this player's PlayerProfile:
-    ///   - DISPLAY NAME: text box, up to NameFilter.MaxLength (24) characters, default "Parkour Player".
+    ///   - DISPLAY NAME: text box, up to NameFilter.MaxLength (16 since 2026-12-01) characters, default "Parkour Player".
     ///     Shown to everyone in the lobby and in game ("Player 1: name"). Checked against the bad-word
     ///     Any name is allowed; other players see bad words as *** if their Mature Language Filter is on
     ///     (Settings > Gameplay, where SHOW DISPLAY NAMES also moved on 2026-10-12).
@@ -91,8 +91,9 @@ namespace Blocks.Gameplay.Core
             GamepadUIBindingFix.Apply();
 
             m_Catalog = CharacterCatalog.Load();
-            // Arachnophobia Mode hides the spiders from the list.
-            if (m_Catalog != null) m_Characters = m_Catalog.GetSelectable(GameplaySettings.ArachnophobiaMode);
+            // Spiders are never in the list (2026-12-01): Arachne is only ever seen through Arachnophilia Mode, a
+            // purely local cosmetic (CharacterCatalog.ResolveForViewer).
+            if (m_Catalog != null) m_Characters = m_Catalog.GetSelectable(hideSpiders: true);
 
             VisualElement root = GetComponent<UIDocument>().rootVisualElement;
             BuildUI(root);
@@ -323,6 +324,9 @@ namespace Blocks.Gameplay.Core
             info.Add(m_CharacterPreview);
 
             int saved = IndexOfCharacter(PlayerProfile.CharacterId);
+            // A profile that picked Arachne before she left the list: start on the character she's shown as now.
+            if (saved < 0 && m_Catalog != null && m_Catalog.Find(PlayerProfile.CharacterId)?.isSpider == true)
+                saved = IndexOfCharacter(m_Catalog.ArachnophobiaStandInId);
             SetSelected(saved >= 0 ? saved : 0);
 
             SetGridHighlight(false);

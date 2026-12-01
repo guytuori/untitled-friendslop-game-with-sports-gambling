@@ -462,6 +462,13 @@ namespace Blocks.Gameplay.Core
         }
 
         /// <summary>Leaves the current rail. Always applies the (short) same-rail re-entry guard - see the class summary for why that's brief here, unlike BalanceBeamAbility's long one.</summary>
+        /// <summary>Off the rail at once, no momentum (CoreMovement.ResetMovementForces - respawn, teleport, Retry; 2026-12-01).</summary>
+        public void Cancel()
+        {
+            m_AirborneMomentum = Vector3.zero;
+            ExitRail();
+        }
+
         private void ExitRail()
         {
             if (!IsOnRail) return;
