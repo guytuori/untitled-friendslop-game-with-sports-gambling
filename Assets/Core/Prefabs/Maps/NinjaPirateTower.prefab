@@ -499,6 +499,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: barrel (12)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -619,6 +623,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 4c1faafdecdcc6443ac68ee53117f0e5, type: 3}
       propertyPath: m_Name
       value: pirate_flag
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 4c1faafdecdcc6443ac68ee53117f0e5, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -917,6 +925,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: shuriken
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: bdc925159d0c8f647aea2b488e2fb5ab, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -990,6 +1002,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
       propertyPath: m_Name
       value: barrel (10)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -1162,6 +1178,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: shuriken (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: bdc925159d0c8f647aea2b488e2fb5ab, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1235,6 +1255,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
       propertyPath: m_Name
       value: barrel
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -1478,6 +1502,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: beach_chair (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 0e0fc3571aa5e7141852aee564fbccb2, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1598,6 +1626,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
       propertyPath: m_Name
       value: barrel (8)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -1961,6 +1993,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
       propertyPath: m_Name
       value: barrel (4)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -2446,6 +2482,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: samurai_armor_stand (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 629beddcb47214245b99211e6e4ca8d4, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2567,6 +2607,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: samurai_armor_stand
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 629beddcb47214245b99211e6e4ca8d4, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2676,6 +2720,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tea_set (15)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2749,6 +2797,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 0f6b1d9b2b0c55b408525d543a1a1ebe, type: 3}
       propertyPath: m_Name
       value: cannonball_pile (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 0f6b1d9b2b0c55b408525d543a1a1ebe, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -2870,6 +2922,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: b685b86aae38d7645b54d50b3c781e44, type: 3}
       propertyPath: m_Name
       value: palm_tree (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: b685b86aae38d7645b54d50b3c781e44, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -3101,6 +3157,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tea_set (14)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -3175,6 +3235,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tatami_mat (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 162ad5edb6ae1734a8120545a6dacb05, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -3248,6 +3312,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 0e0fc3571aa5e7141852aee564fbccb2, type: 3}
       propertyPath: m_Name
       value: beach_chair (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 0e0fc3571aa5e7141852aee564fbccb2, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -3369,6 +3437,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 0e0fc3571aa5e7141852aee564fbccb2, type: 3}
       propertyPath: m_Name
       value: beach_chair
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 0e0fc3571aa5e7141852aee564fbccb2, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -3553,6 +3625,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: seashell
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 0c4b731a8876b2a48ace5c30c4a76d88, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -3626,6 +3702,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 9f5519e859303884a9165595cb007f0e, type: 3}
       propertyPath: m_Name
       value: training_dummy
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 9f5519e859303884a9165595cb007f0e, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -3735,6 +3815,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
       propertyPath: m_Name
       value: tea_set (9)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -3872,6 +3956,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: rowboat (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 367d5f6305df2dd42be75cf611c86f67, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -3993,6 +4081,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tansu_chest (4)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 23615147ec7411541b695fc561c6aa2c, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -4113,6 +4205,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 1621dc900cab3864c98ef5e85d345110, type: 3}
       propertyPath: m_Name
       value: dock_plank
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 1621dc900cab3864c98ef5e85d345110, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -4356,6 +4452,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: treasure_chest
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 3f2e8471af3b14f489140ae208203ef3, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -4477,6 +4577,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tansu_chest (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 23615147ec7411541b695fc561c6aa2c, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -4597,6 +4701,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
       propertyPath: m_Name
       value: barrel (9)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -4840,6 +4948,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: palm_tree
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: b685b86aae38d7645b54d50b3c781e44, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -5082,6 +5194,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: torii_gate
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: d489f511adafee44f8e6ec7e8df56198, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -5202,6 +5318,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 0e0fc3571aa5e7141852aee564fbccb2, type: 3}
       propertyPath: m_Name
       value: beach_chair (4)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 0e0fc3571aa5e7141852aee564fbccb2, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -5445,6 +5565,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: seashell (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 0c4b731a8876b2a48ace5c30c4a76d88, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -5506,6 +5630,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
       propertyPath: m_Name
       value: tea_set (13)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -5569,6 +5697,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tea_set (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -5631,6 +5763,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: shuriken (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: bdc925159d0c8f647aea2b488e2fb5ab, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -5692,6 +5828,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
       propertyPath: m_Name
       value: tea_set (19)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -5766,6 +5906,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 629beddcb47214245b99211e6e4ca8d4, type: 3}
       propertyPath: m_Name
       value: samurai_armor_stand (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 629beddcb47214245b99211e6e4ca8d4, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -5887,6 +6031,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
       propertyPath: m_Name
       value: barrel (16)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -6118,6 +6266,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tea_set (6)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -6313,6 +6465,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: cannonball_pile
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 0f6b1d9b2b0c55b408525d543a1a1ebe, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -6433,6 +6589,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
       propertyPath: m_Name
       value: barrel (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -6676,6 +6836,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tatami_mat
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 162ad5edb6ae1734a8120545a6dacb05, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -6812,6 +6976,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tansu_chest
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 23615147ec7411541b695fc561c6aa2c, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -6933,6 +7101,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: beach_rocks
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 43b483a3d4beb5a45a4b9847ca27cf88, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -7007,6 +7179,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: cannonball_pile (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 0f6b1d9b2b0c55b408525d543a1a1ebe, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -7075,6 +7251,10 @@ PrefabInstance:
     - target: {fileID: -7723456558131962681, guid: 6b2811f1403550943890f39afb650c0c, type: 3}
       propertyPath: m_Name
       value: bottle_test_tube_rack (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: -7723456558131962681, guid: 6b2811f1403550943890f39afb650c0c, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     - target: {fileID: -4945836365628177450, guid: 6b2811f1403550943890f39afb650c0c, type: 3}
       propertyPath: m_LocalScale.x
@@ -7249,6 +7429,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tatami_mat (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 162ad5edb6ae1734a8120545a6dacb05, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -7310,6 +7494,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
       propertyPath: m_Name
       value: tea_set (5)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -7384,6 +7572,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 23615147ec7411541b695fc561c6aa2c, type: 3}
       propertyPath: m_Name
       value: tansu_chest (3)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 23615147ec7411541b695fc561c6aa2c, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -7506,6 +7698,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: barrel (6)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -7626,6 +7822,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 4c1faafdecdcc6443ac68ee53117f0e5, type: 3}
       propertyPath: m_Name
       value: pirate_flag (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 4c1faafdecdcc6443ac68ee53117f0e5, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -7748,6 +7948,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: barrel (11)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -7868,6 +8072,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 162ad5edb6ae1734a8120545a6dacb05, type: 3}
       propertyPath: m_Name
       value: tatami_mat (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 162ad5edb6ae1734a8120545a6dacb05, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -8173,6 +8381,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tea_set (8)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -8246,6 +8458,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 3b8aa01f0fb3c1a4385c14a2a3cc7e65, type: 3}
       propertyPath: m_Name
       value: katana_stand
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 3b8aa01f0fb3c1a4385c14a2a3cc7e65, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -8734,6 +8950,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: sword_wall_mount
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: e2a6cf8aebd70124da9090d21b3ee4ea, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -8929,6 +9149,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: arched_bridge
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: beb159823fded024ba1af396bb52b6c7, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -9049,6 +9273,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
       propertyPath: m_Name
       value: barrel (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -9171,6 +9399,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: barrel (7)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -9292,6 +9524,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: starfish
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: d904f837f4550354d97a20d922794f5a, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -9353,6 +9589,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
       propertyPath: m_Name
       value: tea_set (7)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -9427,6 +9667,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 652cf55a5a72ec94bbebc0e0b4783ca1, type: 3}
       propertyPath: m_Name
       value: zen_garden
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 652cf55a5a72ec94bbebc0e0b4783ca1, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -9537,6 +9781,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tea_set (12)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -9610,6 +9858,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: d5b5a37d2e265494ca66e21977f7692b, type: 3}
       propertyPath: m_Name
       value: anchor
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: d5b5a37d2e265494ca66e21977f7692b, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -9732,6 +9984,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: floor_cushion
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 33076644dcb65994f9979bd2a38d06bc, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -9853,6 +10109,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: sword_wall_mount (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: e2a6cf8aebd70124da9090d21b3ee4ea, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -9926,6 +10186,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 652cf55a5a72ec94bbebc0e0b4783ca1, type: 3}
       propertyPath: m_Name
       value: zen_garden (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 652cf55a5a72ec94bbebc0e0b4783ca1, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -10036,6 +10300,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tea_set (10)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -10097,6 +10365,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
       propertyPath: m_Name
       value: tea_set (20)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -10293,6 +10565,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: beach_chair (5)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 0e0fc3571aa5e7141852aee564fbccb2, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -10413,6 +10689,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
       propertyPath: m_Name
       value: barrel (13)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -10644,6 +10924,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tea_set
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -10718,6 +11002,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: seashell (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 0c4b731a8876b2a48ace5c30c4a76d88, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -10791,6 +11079,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
       propertyPath: m_Name
       value: barrel (15)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -10913,6 +11205,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: barrel (5)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -11033,6 +11329,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: a699dde023bdb9e42945b2824b14ad20, type: 3}
       propertyPath: m_Name
       value: rope_coil
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a699dde023bdb9e42945b2824b14ad20, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -11223,6 +11523,10 @@ PrefabInstance:
     - target: {fileID: -7723456558131962681, guid: 6b2811f1403550943890f39afb650c0c, type: 3}
       propertyPath: m_Name
       value: bottle_test_tube_rack
+      objectReference: {fileID: 0}
+    - target: {fileID: -7723456558131962681, guid: 6b2811f1403550943890f39afb650c0c, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     - target: {fileID: -4945836365628177450, guid: 6b2811f1403550943890f39afb650c0c, type: 3}
       propertyPath: m_LocalScale.x
@@ -11580,6 +11884,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: open_chest_gold
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: c54547f9fcb5c2648bc37ebf63110482, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -11689,6 +11997,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: bonsai_pot
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 34dd59c09ce9c6b4298fc4ba0d600f86, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -11750,6 +12062,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
       propertyPath: m_Name
       value: tea_set (11)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -11824,6 +12140,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 97aeed2ccf754f74da932c9805bf474f, type: 3}
       propertyPath: m_Name
       value: weapon_rack (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 97aeed2ccf754f74da932c9805bf474f, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -11934,6 +12254,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tea_set (18)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -11995,6 +12319,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 7c3516f29bf67ff4abd21fb9307559a4, type: 3}
       propertyPath: m_Name
       value: castle_tower
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 7c3516f29bf67ff4abd21fb9307559a4, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -12237,6 +12565,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 367d5f6305df2dd42be75cf611c86f67, type: 3}
       propertyPath: m_Name
       value: rowboat
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 367d5f6305df2dd42be75cf611c86f67, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -12601,6 +12933,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tansu_chest (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 23615147ec7411541b695fc561c6aa2c, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -12722,6 +13058,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: low_table (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 39ce73be9ef1e554c82cca68f9d1bad6, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -12831,6 +13171,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tea_set (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -12904,6 +13248,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 89235607048083b4fbae3b9958694f46, type: 3}
       propertyPath: m_Name
       value: banner_flag
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 89235607048083b4fbae3b9958694f46, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -13013,6 +13361,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: bdc925159d0c8f647aea2b488e2fb5ab, type: 3}
       propertyPath: m_Name
       value: shuriken (4)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: bdc925159d0c8f647aea2b488e2fb5ab, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -13192,6 +13544,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: weapon_rack
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 97aeed2ccf754f74da932c9805bf474f, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -13312,6 +13668,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 23615147ec7411541b695fc561c6aa2c, type: 3}
       propertyPath: m_Name
       value: tansu_chest (5)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 23615147ec7411541b695fc561c6aa2c, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -13555,6 +13915,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: torii_gate (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: d489f511adafee44f8e6ec7e8df56198, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -13616,6 +13980,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
       propertyPath: m_Name
       value: tea_set (17)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -13791,6 +14159,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tea_set (16)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -13864,6 +14236,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 0e0fc3571aa5e7141852aee564fbccb2, type: 3}
       propertyPath: m_Name
       value: beach_chair (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 0e0fc3571aa5e7141852aee564fbccb2, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -13986,6 +14362,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: crate
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 20ff6794c3fd2cc49a14effecbefb655, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -14107,6 +14487,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: barrel (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -14227,6 +14611,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: b685b86aae38d7645b54d50b3c781e44, type: 3}
       propertyPath: m_Name
       value: palm_tree (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: b685b86aae38d7645b54d50b3c781e44, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -14470,6 +14858,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: training_dummy (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 9f5519e859303884a9165595cb007f0e, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -14590,6 +14982,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: b685b86aae38d7645b54d50b3c781e44, type: 3}
       propertyPath: m_Name
       value: palm_tree (3)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: b685b86aae38d7645b54d50b3c781e44, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -14898,6 +15294,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 3241769113435069602}
     m_Modifications:
+    - target: {fileID: -6871507392937405595, guid: ab4ef27e10d61024788599277dea5de5, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     - target: {fileID: -3910990755373119420, guid: ab4ef27e10d61024788599277dea5de5, type: 3}
       propertyPath: m_LocalScale.x
       value: 2
@@ -14950,9 +15350,25 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1622810058597966152, guid: ab4ef27e10d61024788599277dea5de5, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
+    - target: {fileID: 1895093362237821993, guid: ab4ef27e10d61024788599277dea5de5, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
+    - target: {fileID: 3789096114612291153, guid: ab4ef27e10d61024788599277dea5de5, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     - target: {fileID: 8771091787928289351, guid: ab4ef27e10d61024788599277dea5de5, type: 3}
       propertyPath: m_Name
       value: ship_sloop
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: ab4ef27e10d61024788599277dea5de5, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -15075,6 +15491,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: rowboat (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 367d5f6305df2dd42be75cf611c86f67, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -15195,6 +15615,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 23615147ec7411541b695fc561c6aa2c, type: 3}
       propertyPath: m_Name
       value: tansu_chest (6)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 23615147ec7411541b695fc561c6aa2c, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -15317,6 +15741,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: weapon_rack (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 97aeed2ccf754f74da932c9805bf474f, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -15437,6 +15865,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: e2a6cf8aebd70124da9090d21b3ee4ea, type: 3}
       propertyPath: m_Name
       value: sword_wall_mount (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: e2a6cf8aebd70124da9090d21b3ee4ea, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -15819,6 +16251,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: beach_chair (6)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 0e0fc3571aa5e7141852aee564fbccb2, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -16054,6 +16490,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: bdc925159d0c8f647aea2b488e2fb5ab, type: 3}
       propertyPath: m_Name
       value: shuriken (3)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: bdc925159d0c8f647aea2b488e2fb5ab, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -16303,6 +16743,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: tea_set (4)
       objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: a5f134ed792b0e8458e52b1cf6b03271, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -16376,6 +16820,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 39ce73be9ef1e554c82cca68f9d1bad6, type: 3}
       propertyPath: m_Name
       value: low_table
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 39ce73be9ef1e554c82cca68f9d1bad6, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -16485,6 +16933,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 88d081397e0264441adebe78bc382054, type: 3}
       propertyPath: m_Name
       value: castle_gate
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 88d081397e0264441adebe78bc382054, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -16606,6 +17058,10 @@ PrefabInstance:
     - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
       propertyPath: m_Name
       value: barrel (14)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 236cc120db496e741ad42104c6b52220, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

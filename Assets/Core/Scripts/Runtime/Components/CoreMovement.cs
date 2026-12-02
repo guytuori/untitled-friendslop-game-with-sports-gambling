@@ -130,7 +130,10 @@ namespace Blocks.Gameplay.Core
 
         [Header("Slope Handling")]
         [Tooltip("Steepest surface (degrees from level) that counts as ground you can stand and walk on. Steeper is a wall: you slide off it and can't walk up it (2026-11-18 - the CharacterController's own Slope Limit was 89, so near-vertical things like a leaning tree trunk could be walked up).")]
-        [SerializeField] private float maxWalkableSlope = 50f;
+        // 50 -> 55.74 (2026-12-02): Total Editor's corner ramp pieces slope at 54.74 degrees (their face points up the
+        // cube's diagonal: arccos(1/sqrt(3))), steeper than the 45-degree straight ramps - the cobblestone ramp in
+        // Dinosaur Zoo is made of them and couldn't be walked up. The user: "1 more than whatever this angle is".
+        [SerializeField] private float maxWalkableSlope = 55.74f;
         [Tooltip("Extra downward force applied when on slopes to prevent bouncing.")]
         [SerializeField] private float slopeForce = 5f;
         [Tooltip("Multiplier for raycast length when detecting slopes.")]

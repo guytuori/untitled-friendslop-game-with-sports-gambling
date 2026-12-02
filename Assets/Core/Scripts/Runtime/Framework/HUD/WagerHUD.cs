@@ -187,11 +187,20 @@ namespace Blocks.Gameplay.Core
                     // real width).
                     row.Text.style.flexBasis = 0f;
                     row.Text.style.minWidth = 0f;
+                    // 2026-12-02: that still showed one line with "..." (the user's screenshot). Now the label doesn't rely
+                    // on its measured height at all: it fills the row's full height (room for 2-3 lines), the text sits
+                    // in the middle of it, and it's clipped rather than ellipsised (UI Toolkit's "..." cut it to one
+                    // line). FitCurrentText picks a size that fits that many lines.
+                    row.Text.style.height = Length.Percent(100);
+                    row.Text.style.alignSelf = Align.Stretch;
+                    row.Text.style.unityTextAlign = TextAnchor.MiddleLeft;
+                    row.Text.style.marginTop = row.Text.style.marginBottom = 0;
+                    row.Text.style.paddingTop = row.Text.style.paddingBottom = 0;
                     Label text = row.Text;
                     text.RegisterCallback<GeometryChangedEvent>(_ => FitCurrentText(text));
                 }
                 row.Text.style.overflow = Overflow.Hidden;
-                row.Text.style.textOverflow = TextOverflow.Ellipsis;
+                row.Text.style.textOverflow = current ? TextOverflow.Clip : TextOverflow.Ellipsis;
                 row.Root.Add(row.Text);
 
                 // Seconds left to bet, and (current row) the purchase multiplier.
@@ -456,13 +465,17 @@ namespace Blocks.Gameplay.Core
             }
         }
 
-        /// <summary>The current wager's text sizes, largest first: the first one that fits on two lines is used.</summary>
-        private static readonly float[] CurrentTextSizes = { 16f, 15f, 14f, 13f, 12f, 11f };
+        /// <summary>The current wager's text sizes, largest first (16 at most until 2026-12-02; smaller now, at the user's ask).</summary>
+        private static readonly float[] CurrentTextSizes = { 14f, 13f, 12f, 11f, 10f };
+
+        /// <summary>A line of text's height, as a multiple of the font size (the game font draws a little tall).</summary>
+        private const float LineHeightEms = 1.3f;
 
         /// <summary>
-        /// Picks the current wager's font size: the largest of <see cref="CurrentTextSizes"/> at which the text fits on
-        /// two lines of the space it has. Measured as one line at the size it's drawn at now (a line's width grows in
-        /// step with the font size), allowing some slack for where the line breaks fall.
+        /// Picks the current wager's font size: the largest of <see cref="CurrentTextSizes"/> at which the text fits in as
+        /// many lines as the row's height holds at that size (2 at 14 px, 3 at 10-11 px in the 60 px row). Measured as one
+        /// line at the size it's drawn at now (a line's width grows in step with the font size), allowing some slack for
+        /// where the line breaks fall.
         /// </summary>
         private static void FitCurrentText(Label label)
         {
@@ -474,10 +487,13 @@ namespace Blocks.Gameplay.Core
             float lineWidth = label.MeasureTextSize(label.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
             if (float.IsNaN(lineWidth) || lineWidth <= 0f) return;
 
-            float room = width * 2f * 0.88f; // two lines, less what word wrapping wastes
+            float height = label.resolvedStyle.height;
+            if (float.IsNaN(height) || height < 10f) height = 54f; // the current row's inside
             float size = CurrentTextSizes[CurrentTextSizes.Length - 1];
             foreach (float candidate in CurrentTextSizes)
             {
+                int lines = Mathf.Max(1, Mathf.FloorToInt(height / (candidate * LineHeightEms)));
+                float room = width * lines * 0.85f; // that many lines, less what word wrapping wastes
                 if (lineWidth * candidate / drawnSize <= room) { size = candidate; break; }
             }
             if (!Mathf.Approximately(drawnSize, size)) label.style.fontSize = size;

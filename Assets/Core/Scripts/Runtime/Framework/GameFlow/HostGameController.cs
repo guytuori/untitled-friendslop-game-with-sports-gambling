@@ -1022,8 +1022,19 @@ namespace Blocks.Gameplay.Core
         /// </summary>
         private bool PlayMapVoice(int index)
         {
-            if (index < 0 || index >= MapCount || string.IsNullOrWhiteSpace(maps[index].displayName)) return false;
-            string id = maps[index].displayName.Trim().ToLowerInvariant().Replace(' ', '_') + "_filter";
+            if (index < 0 || index >= MapCount) return false;
+            return TryPlayMapVoice(maps[index].displayName);
+        }
+
+        /// <summary>
+        /// The announcer saying the map called <paramref name="displayName"/> (its &lt;name&gt;_filter.mp3, see
+        /// <see cref="PlayMapVoice"/>), at the Voice volume. Also used by Practice Map (SinglePlayerController, 2026-12-02).
+        /// False if there's no such clip (play the usual select sound instead).
+        /// </summary>
+        public static bool TryPlayMapVoice(string displayName)
+        {
+            if (string.IsNullOrWhiteSpace(displayName)) return false;
+            string id = displayName.Trim().ToLowerInvariant().Replace(' ', '_') + "_filter";
             AudioClip clip = VoiceCatalog.Get(id);
             if (clip == null) return false;
             AudioVolumeService.PlayOneShot(clip, AudioCategory.Voice, Vector3.zero);

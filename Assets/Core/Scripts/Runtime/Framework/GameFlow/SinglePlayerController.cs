@@ -313,7 +313,7 @@ namespace Blocks.Gameplay.Core
                     if (index != m_Selected)
                     {
                         Select(index);
-                        MenuUI.PlaySound(selectSound);
+                        PlayMapChosenSound(); // clicking a map chooses it: the announcer says its name
                     }
                     if (evt.clickCount >= 2) StartPractice();
                 });
@@ -354,7 +354,11 @@ namespace Blocks.Gameplay.Core
             buttons.style.marginTop = 4;
             panel.Add(buttons);
 
-            m_StartButton = MenuUI.MakeButton("Start", StartPractice, selectSound, 180f);
+            m_StartButton = MenuUI.MakeButton("Start", () =>
+            {
+                if (!m_Starting) PlayMapChosenSound();
+                StartPractice();
+            }, null, 180f);
             m_StartButton.style.marginRight = 12;
             buttons.Add(m_StartButton);
             m_PopupBackButton = MenuUI.MakeButton("Back", ClosePracticePopup, cancelSound, 180f);
@@ -366,7 +370,7 @@ namespace Blocks.Gameplay.Core
             m_Grid.RegisterCallback<NavigationSubmitEvent>(evt =>
             {
                 evt.StopPropagation();
-                MenuUI.PlaySound(selectSound);
+                if (!m_Starting) PlayMapChosenSound();
                 StartPractice();
             }, TrickleDown.TrickleDown);
             m_Grid.RegisterCallback<FocusInEvent>(_ => RefreshCells());
@@ -514,6 +518,17 @@ namespace Blocks.Gameplay.Core
                 Select(next);
                 MenuUI.PlaySound(selectSound);
             }
+        }
+
+        /// <summary>
+        /// A map was chosen on Practice Map (2026-12-02, like the Host Game / Find Games map grids): clicking its thumbnail,
+        /// A / Enter on the grid, or Start. The announcer says its name (its &lt;name&gt;_filter.mp3 -
+        /// HostGameController.TryPlayMapVoice), or select.mp3 if it has no clip. Moving through the grid stays select.mp3.
+        /// </summary>
+        private void PlayMapChosenSound()
+        {
+            string name = MapCount > 0 && m_Selected >= 0 && m_Selected < MapCount ? maps[m_Selected].displayName : null;
+            if (!HostGameController.TryPlayMapVoice(name)) MenuUI.PlaySound(selectSound);
         }
 
         private void Select(int index)
