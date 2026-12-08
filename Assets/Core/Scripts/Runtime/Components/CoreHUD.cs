@@ -245,6 +245,8 @@ namespace Blocks.Gameplay.Core
 
             ChallengeManager.ChallengeCompleted -= HandleChallengeCompleted;
             ChallengeManager.ChallengeCompleted += HandleChallengeCompleted;
+            ChallengeManager.TimeBonusAwarded -= HandleTimeBonusAwarded;
+            ChallengeManager.TimeBonusAwarded += HandleTimeBonusAwarded;
         }
 
         /// <summary>
@@ -325,6 +327,7 @@ namespace Blocks.Gameplay.Core
                     m_SubscribedChallengeManager = null;
                 }
                 ChallengeManager.ChallengeCompleted -= HandleChallengeCompleted;
+                ChallengeManager.TimeBonusAwarded -= HandleTimeBonusAwarded;
 
                 ClearScoreboardRows();
             }
@@ -1352,6 +1355,19 @@ namespace Blocks.Gameplay.Core
                     ? Loc.F("{0} completed a challenge! +{1}", GetPlayerName(playerId), StarLabel.Amount(points))
                     : Loc.F("{0} completed a challenge!", GetPlayerName(playerId)));
             }
+        }
+
+        /// <summary>A completion earned the team a challenge's time bonus (ChallengeManager, 2026-12-07): seconds back on the clock.</summary>
+        private void HandleTimeBonusAwarded(ulong playerId, int courseIndex, int seconds)
+        {
+            if (this == null)
+            {
+                ChallengeManager.TimeBonusAwarded -= HandleTimeBonusAwarded;
+                return;
+            }
+            AddNotification(playerId == OwnerClientId
+                ? Loc.F("Time bonus! +{0}s", seconds)
+                : Loc.F("{0} earned a time bonus! +{1}s", GetPlayerName(playerId), seconds));
         }
 
         private void HandleRoundPhaseChanged(RoundTimer.RoundPhase phase)

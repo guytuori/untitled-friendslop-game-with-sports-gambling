@@ -13,11 +13,15 @@ namespace Blocks.Gameplay.Core
     /// Builds the wager master list (Resources/WagerCatalog.asset) from the plain-text wager file
     /// (<see cref="TextFilePath"/>), so new wagers are added by editing that file:
     ///
-    ///   On jump:                                                      &lt;- a section header (ends with ':') = the trigger
-    ///   Will [PLAYER] jump [1-100] times before the end of the game?  &lt;- a wager, with its own number span
-    ///   Will [PLAYER] jump [1-50] times in the next [40-90] seconds?  &lt;- a window wager (its own window span)
-    ///   !CHALLENGE! Will [PLAYER] jump [1-15] times before ...        &lt;- challenge-only (the marker isn't shown in game)
-    ///   !DINOSAUR ZOO! Will [PLAYER] ride on a dinosaur [1-3] ...      &lt;- map-only (any other !NAME!: that map, e.g. DinosaurZoo)
+    ///   Jump Type:                                                        &lt;- a section header (ends with ':') = the wager's type
+    ///   Will {[PLAYER]} {jump} [1-7] time(s) in the next [20-40] seconds? &lt;- a window wager (number span, window span)
+    ///   Will {[PLAYER]} {jump} [1-4] times during his next challenge?     &lt;- a next-challenge wager
+    ///   !DINOSAUR ZOO! Will {[PLAYER]} {ride on a dinosaur} [1-3] ...      &lt;- map-only (any other !NAME!: that map, e.g. DinosaurZoo)
+    ///
+    /// 2026-12-08: the section is the wager's TYPE ("Jump Type:" -> Jump, <see cref="WagerCatalog.Template.category"/>):
+    /// wagers are served at random and at most one of a type every 20 s (WagerManager). A line that's in the file twice
+    /// is offered twice as often - deliberate, for tuning. {Braces} mark the words highlighted on the ticker (the braces
+    /// themselves are never shown). "time(s)" becomes "time" or "times" by the number before it.
     ///
     /// Every wager has its own [min-max] span (since 2026-10-30), so each one can be tuned on its own. A
     /// second span right after "in the next" makes it a window wager: the window's length in seconds is rolled
@@ -26,8 +30,8 @@ namespace Blocks.Gameplay.Core
     /// [WINDOW_SECONDS] - and that English text is what LocStrings translates, so a new wording needs a new
     /// LocStrings row (the English shows until it has one).
     ///
-    /// Headers: "No particular trigger", "On all movement" (any of the others, 2026-11-22), or ones mentioning grind
-    /// (rail), wall, vertical pole, horizontal pole, pole, jump, walk or run. [PLAYER] becomes the player's display name.
+    /// [PLAYER] becomes the player's display name. "during his next challenge" (or the old !CHALLENGE! marker) makes it
+    /// a challenge wager (WagerScope.Challenge).
     ///
     /// Distances (2026-11-22) are written as "units" (meters; shown as yards in English, Loc.Units): "travel [N] total
     /// units" (any movement), "run / walk [N] units", "fall [N] units total" (height fallen), "fall [N] units in a
@@ -36,8 +40,8 @@ namespace Blocks.Gameplay.Core
     ///
     /// Which hidden stat a wager is about is worked out from its wording (see InferStat - e.g. "jump ...
     /// from a vertical pole" = vertical pole jumps, "swing ... rotations on a horizontal pole" = turns round
-    /// bars, "end with a score" = final score). To force one, put it in braces anywhere in the line, e.g.
-    /// {RailSeconds} - see WagerStat for names. The summary after an update lists what each line was read
+    /// bars, "end with a score" = final score). To force one, put its exact WagerStat name in braces anywhere in the
+    /// line, e.g. {RailSeconds} (any other braces are highlights). The summary after an update lists what each line was read
     /// as, so check it after adding wagers. Pickup wagers are offered on maps that have pickups (see
     /// PickupManager), item wagers when items are on and the map has item boxes.
     ///
@@ -64,6 +68,7 @@ namespace Blocks.Gameplay.Core
         private static readonly Regex InlineSpan = new Regex(@"\[\s*(\d+)\s*-\s*(\d+)\s*\]");
         private static readonly Regex WindowLead = new Regex(@"in\s+the\s+next\s*$", RegexOptions.IgnoreCase);
         private static readonly Regex StatTag = new Regex(@"\{\s*([A-Za-z]+)\s*\}");
+        private static readonly Regex NextChallenge = new Regex(@"\b(during|in|before the end of)\s+(his|her|their)\s+next\s+challenge\b", RegexOptions.IgnoreCase);
         private static readonly Regex Range = new Regex(@"^\s*(-?\d+)\s*-\s*(-?\d+)\s*$");
 
         static WagerCatalogImporter()
@@ -128,7 +133,8 @@ namespace Blocks.Gameplay.Core
                 string window = t.scope == WagerScope.Window ? $" window {t.minWindowSeconds}-{t.maxWindowSeconds} s," : "";
                 string missing = Loc.HasEntry(t.text) ? "" : "(no translations yet) ";
                 string map = string.IsNullOrEmpty(t.mapId) ? "" : $", {t.mapId} only";
-                summary.AppendLine($"- [{t.trigger}, {t.scope}{map}] {t.stat},{span}{window} {(t.supported ? "" : "(can't be offered) ")}{missing}{t.text}");
+                string scope = t.scope == WagerScope.Challenge ? "NextChallenge" : t.scope.ToString();
+                summary.AppendLine($"- [{t.category}, {scope}{map}] {t.stat},{span}{window} {(t.supported ? "" : "(can't be offered) ")}{missing}{t.text}");
             }
             if (problems.Length > 0) summary.AppendLine().AppendLine("Problems:").Append(problems);
 
@@ -152,7 +158,7 @@ namespace Blocks.Gameplay.Core
             var oldStyle = new List<WagerCatalog.Template>(); // named placeholders, spans from RANDOM SPANS
             var spans = new Dictionary<string, (int Min, int Max)>(StringComparer.OrdinalIgnoreCase);
 
-            WagerTrigger trigger = WagerTrigger.None;
+            string category = "";
             bool inSpans = false;
             string pendingSpanName = null;
 
@@ -189,15 +195,11 @@ namespace Blocks.Gameplay.Core
 
                 if (line.EndsWith(":"))
                 {
-                    if (!TryParseTrigger(line, out trigger))
-                    {
-                        problems.AppendLine($"Line {n + 1}: didn't recognize the section '{line}' - its wagers are treated as 'no particular trigger'.");
-                        trigger = WagerTrigger.None;
-                    }
+                    category = CategoryFromHeader(line);
                     continue;
                 }
 
-                var template = new WagerCatalog.Template { trigger = trigger, scope = WagerScope.Round };
+                var template = new WagerCatalog.Template { trigger = WagerTrigger.None, category = category, scope = WagerScope.Round };
                 string text = line;
                 // Markers in front, in any order: !CHALLENGE! (challenge-only) and/or a map's name (map-only).
                 for (Match marker = MapMarker.Match(text); marker.Success; marker = MapMarker.Match(text))
@@ -213,13 +215,18 @@ namespace Blocks.Gameplay.Core
                     text = text.Substring(marker.Length).Trim();
                 }
 
+                // "during his next challenge" (2026-12-08) - the old !CHALLENGE! marker still works too.
+                if (NextChallenge.IsMatch(text)) template.scope = WagerScope.Challenge;
+
+                // A stat tag is an exact WagerStat name in braces ({RailSeconds}); any other braces are highlights and stay.
                 WagerStat? stat = null;
-                Match tag = StatTag.Match(text);
-                if (tag.Success)
+                foreach (Match tag in StatTag.Matches(text))
                 {
-                    if (Enum.TryParse(tag.Groups[1].Value, true, out WagerStat tagged)) stat = tagged;
-                    else problems.AppendLine($"Line {n + 1}: unknown stat {{{tag.Groups[1].Value}}} - working it out from the wording instead.");
-                    text = StatTag.Replace(text, "").Replace("  ", " ").Trim();
+                    string name = tag.Groups[1].Value;
+                    if (!Enum.IsDefined(typeof(WagerStat), name)) continue;
+                    stat = (WagerStat)Enum.Parse(typeof(WagerStat), name);
+                    text = text.Replace(tag.Value, "").Replace("  ", " ").Trim();
+                    break;
                 }
 
                 stat ??= InferStat(text);
@@ -233,7 +240,7 @@ namespace Blocks.Gameplay.Core
                 template.supported = true;
                 // "score [100-1000] points" = points gained from when it's offered; "achieve a score of [N]" = the score itself.
                 template.scoreGained = template.stat == WagerStat.ScoreReached &&
-                                       Regex.IsMatch(text.ToLowerInvariant(), @"\bscores?\s+\[\s*\d+\s*-\s*\d+\s*\]\s*points?\b");
+                                       Regex.IsMatch(WithoutBraces(text).ToLowerInvariant(), @"\bscores?\s+\[\s*\d+\s*-\s*\d+\s*\]\s*points?\b");
                 text = ReadInlineSpans(text, template, n + 1, problems, out bool hasSpans);
                 template.text = text;
 
@@ -298,13 +305,13 @@ namespace Blocks.Gameplay.Core
 
                 int a = int.Parse(m.Groups[1].Value), b = int.Parse(m.Groups[2].Value);
                 int min = Mathf.Min(a, b), max = Mathf.Max(a, b);
-                bool isWindow = WindowLead.IsMatch(text.Substring(0, m.Index));
+                bool isWindow = WindowLead.IsMatch(WithoutBraces(text.Substring(0, m.Index)));
 
                 if (isWindow && string.IsNullOrEmpty(template.windowPlaceholder))
                 {
                     if (template.scope == WagerScope.Challenge)
                     {
-                        problems.AppendLine($"Line {lineNumber}: a challenge wager can't also be 'in the next ... seconds' - it runs as a window wager.");
+                        problems.AppendLine($"Line {lineNumber}: a next-challenge wager can't also be 'in the next ... seconds' - it runs as a window wager.");
                     }
                     template.scope = WagerScope.Window;
                     template.windowPlaceholder = WindowPlaceholder;
@@ -355,31 +362,20 @@ namespace Blocks.Gameplay.Core
             return "NUMBER";
         }
 
-        private static bool TryParseTrigger(string header, out WagerTrigger trigger)
+        /// <summary>"Jump Type:" -> "Jump", "Map Specific Type:" -> "Map Specific" (2026-12-08). Any other header is used as it is.</summary>
+        private static string CategoryFromHeader(string header)
         {
-            string h = header.ToLowerInvariant();
-            if (h.Contains("no particular")) trigger = WagerTrigger.None;
-            else if (h.Contains("all movement") || h.Contains("any movement")) trigger = WagerTrigger.AnyMovement; // 2026-11-22
-            else if (h.Contains("grind")) trigger = WagerTrigger.GrindRail;
-            else if (h.Contains("wall")) trigger = WagerTrigger.WallRun;
-            else if (h.Contains("vertical pole")) trigger = WagerTrigger.VerticalPole;
-            else if (h.Contains("horizontal pole")) trigger = WagerTrigger.HorizontalPole;
-            else if (h.Contains("pole")) trigger = WagerTrigger.PoleClimb;
-            else if (h.Contains("jump")) trigger = WagerTrigger.Jump;
-            else if (h.Contains("walk")) trigger = WagerTrigger.Walk;
-            else if (h.Contains("run")) trigger = WagerTrigger.Run;
-            else
-            {
-                trigger = WagerTrigger.None;
-                return false;
-            }
-            return true;
+            string name = header.TrimEnd(':').Trim();
+            if (name.EndsWith(" type", StringComparison.OrdinalIgnoreCase)) name = name.Substring(0, name.Length - 5).Trim();
+            return name;
         }
+
+        private static string WithoutBraces(string text) => text.Replace("{", "").Replace("}", "");
 
         /// <summary>What the wager is about, from its wording. Order matters: the more specific phrases come first.</summary>
         internal static WagerStat? InferStat(string text)
         {
-            string t = text.ToLowerInvariant();
+            string t = WithoutBraces(text).ToLowerInvariant();
             bool jump = t.Contains("jump");
             bool vertical = t.Contains("vertical pole");
             bool horizontal = t.Contains("horizontal pole");

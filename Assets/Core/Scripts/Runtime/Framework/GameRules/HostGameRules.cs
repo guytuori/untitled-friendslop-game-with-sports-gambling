@@ -11,9 +11,9 @@ namespace Blocks.Gameplay.Core
     /// Sentinel values: <see cref="Lives"/> == -1 means Unlimited, and <see cref="DeathPenalty"/> == -1
     /// means All (the player loses every point they have).
     ///
-    /// Field defaults match the Normal preset (see <see cref="HostGamePresets"/>), so a fresh Host Game
-    /// screen starts on Normal. Presets don't touch <see cref="IsPublic"/> - visibility isn't part of any
-    /// preset.
+    /// Field defaults are the Host Game screen's defaults (2026-12-08, when the presets were removed): 2:00 round and
+    /// bonus time, 3 rounds, unlimited lives, 500 starting points, no death penalty, 1500 average target score growing
+    /// x1.2, Random map.
     /// </summary>
     [Serializable]
     public class HostGameRulesData
@@ -21,11 +21,11 @@ namespace Blocks.Gameplay.Core
         public bool IsPublic = true;
         public string MapName = "Random";
         public int MaxPlayers = 8;
-        public int RoundTimeSeconds = 180;
-        public int BonusTimeSeconds = 180;
+        public int RoundTimeSeconds = 120;
+        public int BonusTimeSeconds = 120;
         public int Lives = -1;
         public int StartingPoints = 500;
-        public int DeathPenalty = 50;
+        public int DeathPenalty = 0;
         public float WagerPayout = 3f;
         public bool ItemsEnabled = true;
         public bool PickupsEnabled = true;
@@ -35,7 +35,7 @@ namespace Blocks.Gameplay.Core
         /// team must average by the end of round 1. The round's team target is this times the number of
         /// players, growing by a fixed step each round already cleared (see <see cref="TargetScoreGrowth"/>).
         /// </summary>
-        public int AverageTargetScore = 2000;
+        public int AverageTargetScore = 1500;
 
         /// <summary>
         /// Target Score Growth (Host Game screen, host only): every round the team clears adds (this - 1) x round 1's target
@@ -66,26 +66,20 @@ namespace Blocks.Gameplay.Core
 
         /// <summary>
         /// Max Rounds (2026-11-13): the game ends after this many rounds even if the team keeps hitting the target,
-        /// and goes to the Game Results screen. Missing a target still ends it sooner. -1 = No Limit. Host Game
-        /// slider (3-9, then No Limit) and a search filter. The field default matches the Normal preset (5).
+        /// and goes to the Game Results screen. Missing a target still ends it sooner. -1 = Unlimited. Host Game
+        /// slider (1-9, then Unlimited - since 2026-12-08) and a search filter. Default 3.
         /// </summary>
-        public int MaxRounds = 5;
+        public int MaxRounds = 3;
 
         /// <summary>True when <see cref="MaxRounds"/> limits the game (anything above 0).</summary>
         public bool HasRoundLimit => MaxRounds > 0;
 
         public HostGameRulesData Clone() => (HostGameRulesData)MemberwiseClone();
 
-        /// <summary>Copies every field from <paramref name="other"/>, including IsPublic.</summary>
-        public void CopyFrom(HostGameRulesData other)
+        /// <summary>Copies every rule from <paramref name="preset"/> (not MapPrefab or MessageBuilderOnly).</summary>
+        public void CopyFrom(HostGameRulesData preset)
         {
-            IsPublic = other.IsPublic;
-            ApplyPreset(other);
-        }
-
-        /// <summary>Copies every preset-controlled field from <paramref name="preset"/>, leaving IsPublic as-is.</summary>
-        public void ApplyPreset(HostGameRulesData preset)
-        {
+            IsPublic = preset.IsPublic;
             MapName = preset.MapName;
             MaxPlayers = preset.MaxPlayers;
             RoundTimeSeconds = preset.RoundTimeSeconds;
@@ -102,35 +96,6 @@ namespace Blocks.Gameplay.Core
             CarryOverPercent = preset.CarryOverPercent;
             MaxRounds = preset.MaxRounds;
         }
-    }
-
-    /// <summary>
-    /// The Host Game screen's Normal / Hard / Very Hard presets. Map names must match HostGameController's map display names.
-    /// 2026-11-22 (after a full Normal game was almost too easy): Starting Points 500 / 400 / 300, Target Score Growth
-    /// x1.2 for all three, Hard 9 rounds. Players 8 / 8 / 4 and Random map for Normal and Hard were already so.
-    /// </summary>
-    public static class HostGamePresets
-    {
-        public static HostGameRulesData Normal => new HostGameRulesData
-        {
-            MapName = "Random", MaxPlayers = 8, RoundTimeSeconds = 180, BonusTimeSeconds = 180, Lives = -1,
-            StartingPoints = 500, DeathPenalty = 50, WagerPayout = 3f, ItemsEnabled = true, PickupsEnabled = true,
-            AverageTargetScore = 2000, TargetScoreGrowth = 1.2f, MaxRounds = 5
-        };
-
-        public static HostGameRulesData Hard => new HostGameRulesData
-        {
-            MapName = "Random", MaxPlayers = 8, RoundTimeSeconds = 150, BonusTimeSeconds = 150, Lives = 10,
-            StartingPoints = 400, DeathPenalty = 100, WagerPayout = 3f, ItemsEnabled = true, PickupsEnabled = true,
-            AverageTargetScore = 3000, TargetScoreGrowth = 1.2f, MaxRounds = 9
-        };
-
-        public static HostGameRulesData VeryHard => new HostGameRulesData
-        {
-            MapName = "Last Stop", MaxPlayers = 4, RoundTimeSeconds = 90, BonusTimeSeconds = 90, Lives = 1,
-            StartingPoints = 300, DeathPenalty = -1, WagerPayout = 2.5f, ItemsEnabled = false, PickupsEnabled = false,
-            AverageTargetScore = 4000, TargetScoreGrowth = 1.2f, MaxRounds = -1
-        };
     }
 
     /// <summary>

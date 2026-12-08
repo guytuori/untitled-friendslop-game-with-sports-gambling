@@ -13,18 +13,22 @@ namespace Blocks.Gameplay.Core
     ///   - HostGame (the HostGame scene): the rules a host picks before starting a session, written into
     ///     <see cref="HostGameRules.Current"/>. Bottom-right button is Host Game, which creates the
     ///     session through Photon Fusion 2 (FusionSessionService) and opens the pre-match lobby.
-    ///   - FindGamesFilter (the FindGames scene, Join Game > Public > Custom): the same rows minus
-    ///     Visibility, each with an "All" checkbox on the left, editing <see cref="GameSearch.CustomFilter"/>.
-    ///     A checked All means that rule isn't filtered on; its control is dimmed, and changing the control
-    ///     unchecks All. Presets here apply the search presets (GameSearchPresets), and the bottom-right
-    ///     button is Find Games, which opens the Game Browser with this filter.
+    ///   - FindGamesFilter (the FindGames scene, Join Game > Browse Games > Filter Results): the same rows minus
+    ///     Visibility and the target score, each with an "All" checkbox on the left, editing
+    ///     <see cref="GameSearch.CustomFilter"/> (a copy of the browser's filter). A checked All means that rule
+    ///     isn't filtered on; its control is dimmed, and changing the control unchecks All. The bottom-right button
+    ///     is Find Games, which makes this the browser's filter and opens it with a fresh search; Back returns to
+    ///     the browser's list as it was, without searching again.
     ///
-    /// Rows, top to bottom: Presets (Normal / Hard / Very Hard), Visibility (host only), Map (2x5 grid of
+    /// The Normal / Hard / Very Hard presets row was removed 2026-12-08, along with the presets themselves; the
+    /// option lists were changed at the same time (see the option lists below; defaults in HostGameRulesData).
+    ///
+    /// Rows, top to bottom: Visibility (host only), Map (2x5 grid of
     /// thumbnails - see <see cref="maps"/> - with the hovered/selected map's name to the right and flavor
     /// text underneath; unselected maps grayed out), Max Players, Round Time, Bonus Time, Max Rounds, Average Target
     /// Score and Target Score Growth (host only - not search filters), Lives, Starting Points, Death
-    /// Penalty, Wager Payout (sliders over fixed option lists, current option shown to the
-    /// right), Items and Pickups (On/Off dropdowns). Back is bottom-left; B/Esc while not editing also
+    /// Penalty (sliders over fixed option lists, current option shown to the
+    /// right), Items and Pickup ★ (On/Off dropdowns). Back is bottom-left; B/Esc while not editing also
     /// acts as Back. Choices aren't saved to disk - they're remembered for as long as the game runs.
     ///
     /// The settings column scales down uniformly to fit the screen (e.g. 1280x720) - see
@@ -43,8 +47,7 @@ namespace Blocks.Gameplay.Core
     /// NAVIGATION (not editing): every focusable element sits in an explicit grid of rows
     /// (<see cref="m_NavRows"/>). Up/Down move between rows, keeping the same column when both rows have
     /// the same number of elements (so in FindGamesFilter mode you can run straight down the All
-    /// checkboxes) and otherwise landing on that row's entry column (the control, Normal, or the
-    /// bottom-right button). Left/Right move within a row. UI Toolkit's automatic navigation is never used.
+    /// checkboxes) and otherwise landing on that row's entry column (the control, or the bottom-right button). Left/Right move within a row. UI Toolkit's automatic navigation is never used.
     ///
     /// Sliders, dropdowns, checkboxes and the map grid register Submit/Cancel/Move in the capture phase
     /// (TrickleDown) as per-element closures, never reading evt.target - the lessons from the Audio slider
@@ -72,23 +75,23 @@ namespace Blocks.Gameplay.Core
             public string mapPrefab;
         }
 
-        [Tooltip("HostGame: rules for hosting. FindGamesFilter: the Join Game > Public > Custom search filter.")]
+        [Tooltip("HostGame: rules for hosting. FindGamesFilter: the Game Browser's Filter Results screen.")]
         [SerializeField] private ScreenMode mode = ScreenMode.HostGame;
 
         [Tooltip("Maps in grid order, left-to-right then top-to-bottom (5 per row). By convention Last Stop is 9th and Random is 10th, so they land bottom-right.")]
         [SerializeField] private MapEntry[] maps;
 
-        [Tooltip("Scene to load when Back (or B/Esc) is pressed.")]
+        [Tooltip("HostGame mode: scene to load when Back (or B/Esc) is pressed. FindGamesFilter mode always goes back to the Game Browser.")]
         [FormerlySerializedAs("mainMenuSceneName")]
         [SerializeField] private string backSceneName = "MainMenu";
 
-        [Tooltip("FindGamesFilter mode only: scene Find Games opens.")]
+        [Tooltip("FindGamesFilter mode only: scene Find Games (and Back) opens.")]
         [SerializeField] private string gameBrowserSceneName = "GameBrowser";
 
         [Tooltip("HostGame mode only: scene opened once the session has been created.")]
         [SerializeField] private string gameLobbySceneName = "GameLobby";
 
-        [Tooltip("Played when entering/confirming an edit, selecting a map, toggling All, or clicking a preset/Host Game/Find Games.")]
+        [Tooltip("Played when entering/confirming an edit, selecting a map, toggling All, or clicking Host Game/Find Games.")]
         [SerializeField] private AudioClip selectSound;
 
         [Tooltip("Played when Back is selected, or an edit is cancelled.")]
@@ -96,27 +99,44 @@ namespace Blocks.Gameplay.Core
 
         private const int MapColumns = 5;
 
-        // ----- option lists -----
+        // ----- option lists (2026-12-08) -----
+        // The fallback index in each row's IndexOf is the default's position (HostGameRulesData's field defaults),
+        // used only if the stored value somehow isn't one of the options.
 
         private static readonly int[] MaxPlayerOptions = BuildRange(2, 16);
-        private static readonly int[] RoundTimeOptions = { 60, 90, 120, 150, 180, 240, 300, 360, 420, 480 };
+        private static readonly int[] RoundTimeOptions = { 60, 90, 120, 150, 180, 210, 240, 270, 300 }; // 1:00-5:00, default 2:00
         private static readonly int[] BonusTimeOptions = RoundTimeOptions; // the same choices as Round Time (2026-11-15)
-        private static readonly int[] MaxRoundsOptions = { 3, 4, 5, 6, 7, 8, 9, -1 }; // -1 = No Limit
-        private static readonly int[] AverageTargetScoreOptions = { 1500, 2000, 2500, 3000, 3200, 3400, 3600, 4000, 4200, 4400, 4600, 4800, 5000 }; // 1500 and 2000 added 2026-11-15, 2500 on 2026-11-22
-        private static readonly float[] TargetScoreGrowthOptions = { 1.0f, 1.1f, 1.2f, 1.3f, 1.4f, 1.5f }; // 2026-11-22 (was 1.0-1.2 in 0.05 steps)
+        private static readonly int[] MaxRoundsOptions = { 1, 2, 3, 4, 5, 6, 7, 8, 9, -1 }; // -1 = Unlimited, default 3
+        private static readonly int[] AverageTargetScoreOptions = { 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500 }; // default 1500
+        private static readonly float[] TargetScoreGrowthOptions = { 1.0f, 1.1f, 1.2f, 1.3f, 1.4f }; // default x1.2
         private static readonly int[] LivesOptions = BuildLivesOptions(); // 1-20, then -1 (Unlimited)
-        private static readonly int[] StartingPointsOptions = { 0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1500, 2000 };
-        private static readonly int[] DeathPenaltyOptions = { 0, 25, 50, 100, 200, 300, 400, 500, -1 }; // -1 = All
+        private static readonly int[] StartingPointsOptions = BuildSteps(0, 1000, 100); // default 500
+        private static readonly int[] DeathPenaltyOptions = { 0, 25, 50, 75, 100, -1 }; // -1 = All, default 0
+
+        private const int DefaultRoundTimeIndex = 2;
+        private const int DefaultMaxRoundsIndex = 2;
+        private const int DefaultAverageTargetScoreIndex = 4;
+        private const int DefaultTargetScoreGrowthIndex = 2;
+        private const int DefaultStartingPointsIndex = 5;
+        private const int DefaultDeathPenaltyIndex = 0;
 
         private static readonly List<string> VisibilityChoices = new List<string> { "Public Game", "Private Game" };
         private static readonly List<string> ItemsChoices = new List<string> { "Items On", "Items Off" };
-        private static readonly List<string> PickupsChoices = new List<string> { "Pickups On", "Pickups Off" };
+        // Renamed with the row (2026-12-08). The ★ is drawn as the star icon - see AddDropdownRow.
+        private static readonly List<string> PickupsChoices = new List<string> { "Pickup " + StarLabel.Token + " On", "Pickup " + StarLabel.Token + " Off" };
 
         private static int[] BuildRange(int min, int max)
         {
             var values = new int[max - min + 1];
             for (int i = 0; i < values.Length; i++) values[i] = min + i;
             return values;
+        }
+
+        private static int[] BuildSteps(int min, int max, int step)
+        {
+            var values = new List<int>();
+            for (int v = min; v <= max; v += step) values.Add(v);
+            return values.ToArray();
         }
 
         private static int[] BuildLivesOptions()
@@ -187,7 +207,7 @@ namespace Blocks.Gameplay.Core
         /// <summary>m_Editing's value right before editing started, restored on Cancel.</summary>
         private int m_ValueBeforeEdit;
 
-        /// <summary>Filter mode: the whole filter right before editing started, restored on Cancel (covers All flags and LivesMoreThan).</summary>
+        /// <summary>Filter mode: the whole filter right before editing started, restored on Cancel (covers the All flags).</summary>
         private GameSearchFilter m_FilterBeforeEdit;
 
         /// <summary>Explicit navigation grid - see the class summary's NAVIGATION section.</summary>
@@ -205,12 +225,10 @@ namespace Blocks.Gameplay.Core
         private int m_SelectedMapIndex;
         private int m_HoveredMapIndex = -1;
 
-        private Button m_NormalPresetButton;
-
         /// <summary>The scalable settings column - see FitColumnToScreen.</summary>
         private VisualElement m_Column;
 
-        /// <summary>Re-reads m_Rules (and m_Filter's All flags) into each control without firing change callbacks - run after a preset or a cancelled edit.</summary>
+        /// <summary>Re-reads m_Rules (and m_Filter's All flags) into each control without firing change callbacks - run after a cancelled edit.</summary>
         private readonly List<Action> m_RefreshFromRules = new List<Action>();
 
         private int MapCount => maps != null ? maps.Length : 0;
@@ -229,6 +247,8 @@ namespace Blocks.Gameplay.Core
 
             if (IsFilterMode)
             {
+                // A fresh copy of the browser's filter each time (made by its Filter Results button), so Back
+                // here leaves the browser's filter as it was.
                 m_Filter = GameSearch.CustomFilter;
                 m_Rules = m_Filter.Values;
             }
@@ -274,18 +294,6 @@ namespace Blocks.Gameplay.Core
             root.RegisterCallback<GeometryChangedEvent>(_ => FitColumnToScreen(root));
             m_Column.RegisterCallback<GeometryChangedEvent>(_ => FitColumnToScreen(root));
 
-            // Presets
-            VisualElement presetsRow = MakeRow(column, "PRESETS", out _, hasAllToggle: false);
-            m_NormalPresetButton = MakeButton("Normal", () => ApplyPreset(0), selectSound, 160f);
-            Button hardButton = MakeButton("Hard", () => ApplyPreset(1), selectSound, 160f);
-            Button veryHardButton = MakeButton("Very Hard", () => ApplyPreset(2), selectSound, 160f);
-            hardButton.style.marginLeft = 20;
-            veryHardButton.style.marginLeft = 20;
-            presetsRow.Add(m_NormalPresetButton);
-            presetsRow.Add(hardButton);
-            presetsRow.Add(veryHardButton);
-            AddNavRow(0, m_NormalPresetButton, hardButton, veryHardButton);
-
             // Visibility (hosting only - searches only ever list public games)
             if (!IsFilterMode)
             {
@@ -298,8 +306,7 @@ namespace Blocks.Gameplay.Core
             // Map
             BuildMapRows(column);
 
-            // Sliders. The fallback index in each IndexOf is the Normal host preset's value, used only if
-            // the stored value somehow isn't one of the options.
+            // Sliders. The fallback index in each IndexOf is the default's position (see the option lists).
             AddSliderRow(column, "MAX PLAYERS", MaxPlayerOptions.Length,
                 () => IndexOf(MaxPlayerOptions, m_Rules.MaxPlayers, 6),
                 i => MaxPlayerOptions[i].ToString(CultureInfo.InvariantCulture),
@@ -307,81 +314,66 @@ namespace Blocks.Gameplay.Core
                 Flag(() => m_Filter.AllMaxPlayers, v => m_Filter.AllMaxPlayers = v));
 
             AddSliderRow(column, "ROUND TIME", RoundTimeOptions.Length,
-                () => IndexOf(RoundTimeOptions, m_Rules.RoundTimeSeconds, 4),
+                () => IndexOf(RoundTimeOptions, m_Rules.RoundTimeSeconds, DefaultRoundTimeIndex),
                 i => GameRulesFormat.Time(RoundTimeOptions[i]),
                 i => m_Rules.RoundTimeSeconds = RoundTimeOptions[i],
                 Flag(() => m_Filter.AllRoundTimes, v => m_Filter.AllRoundTimes = v));
 
             AddSliderRow(column, "BONUS TIME", BonusTimeOptions.Length,
-                () => IndexOf(BonusTimeOptions, m_Rules.BonusTimeSeconds, 4),
+                () => IndexOf(BonusTimeOptions, m_Rules.BonusTimeSeconds, DefaultRoundTimeIndex),
                 i => GameRulesFormat.Time(BonusTimeOptions[i]),
                 i => m_Rules.BonusTimeSeconds = BonusTimeOptions[i],
                 Flag(() => m_Filter.AllBonusTimes, v => m_Filter.AllBonusTimes = v));
 
-            // Max Rounds (2026-11-13). In filter mode the Normal search preset means "up to 5"
-            // (GameSearchFilter.MaxRoundsAtMost); the label says so, and any edit makes it an exact match.
+            // Max Rounds (2026-11-13).
             AddSliderRow(column, "MAX ROUNDS", MaxRoundsOptions.Length,
-                () => IndexOf(MaxRoundsOptions, m_Rules.MaxRounds, MaxRoundsOptions.Length - 1),
-                i => m_Filter != null && m_Filter.MaxRoundsAtMost
-                    ? Loc.F("Up to {0}", GameRulesFormat.MaxRounds(MaxRoundsOptions[i]))
-                    : GameRulesFormat.MaxRounds(MaxRoundsOptions[i]),
-                i =>
-                {
-                    m_Rules.MaxRounds = MaxRoundsOptions[i];
-                    if (m_Filter != null) m_Filter.MaxRoundsAtMost = false;
-                },
+                () => IndexOf(MaxRoundsOptions, m_Rules.MaxRounds, DefaultMaxRoundsIndex),
+                i => GameRulesFormat.MaxRounds(MaxRoundsOptions[i]),
+                i => m_Rules.MaxRounds = MaxRoundsOptions[i],
                 Flag(() => m_Filter.AllMaxRounds, v => m_Filter.AllMaxRounds = v));
 
             // Host only - the target score isn't something games are searched by.
             if (!IsFilterMode)
             {
                 AddSliderRow(column, "AVERAGE TARGET SCORE", AverageTargetScoreOptions.Length,
-                    () => IndexOf(AverageTargetScoreOptions, m_Rules.AverageTargetScore, 1),
+                    () => IndexOf(AverageTargetScoreOptions, m_Rules.AverageTargetScore, DefaultAverageTargetScoreIndex),
                     i => AverageTargetScoreOptions[i].ToString(CultureInfo.InvariantCulture),
                     i => m_Rules.AverageTargetScore = AverageTargetScoreOptions[i],
                     null);
 
                 AddSliderRow(column, "TARGET SCORE GROWTH", TargetScoreGrowthOptions.Length,
-                    () => IndexOf(TargetScoreGrowthOptions, m_Rules.TargetScoreGrowth, 2),
+                    () => IndexOf(TargetScoreGrowthOptions, m_Rules.TargetScoreGrowth, DefaultTargetScoreGrowthIndex),
                     i => "x" + TargetScoreGrowthOptions[i].ToString("0.0", CultureInfo.InvariantCulture),
                     i => m_Rules.TargetScoreGrowth = TargetScoreGrowthOptions[i],
                     null);
             }
 
-            // In filter mode the Hard search preset means "more than 5 lives" (GameSearchFilter.LivesMoreThan);
-            // the label says so, and any edit to this slider turns it back into an exact match.
             AddSliderRow(column, "LIVES", LivesOptions.Length,
                 () => IndexOf(LivesOptions, m_Rules.Lives, LivesOptions.Length - 1),
-                i => m_Filter != null && m_Filter.LivesMoreThan
-                    ? Loc.F("More than {0}", GameRulesFormat.Lives(LivesOptions[i]))
-                    : GameRulesFormat.Lives(LivesOptions[i]),
-                i =>
-                {
-                    m_Rules.Lives = LivesOptions[i];
-                    if (m_Filter != null) m_Filter.LivesMoreThan = false;
-                },
+                i => GameRulesFormat.Lives(LivesOptions[i]),
+                i => m_Rules.Lives = LivesOptions[i],
                 Flag(() => m_Filter.AllLives, v => m_Filter.AllLives = v));
 
             AddSliderRow(column, "STARTING POINTS", StartingPointsOptions.Length,
-                () => IndexOf(StartingPointsOptions, m_Rules.StartingPoints, 5),
+                () => IndexOf(StartingPointsOptions, m_Rules.StartingPoints, DefaultStartingPointsIndex),
                 i => StartingPointsOptions[i].ToString(CultureInfo.InvariantCulture),
                 i => m_Rules.StartingPoints = StartingPointsOptions[i],
                 Flag(() => m_Filter.AllStartingPoints, v => m_Filter.AllStartingPoints = v));
 
             AddSliderRow(column, "DEATH PENALTY", DeathPenaltyOptions.Length,
-                () => IndexOf(DeathPenaltyOptions, m_Rules.DeathPenalty, 2),
+                () => IndexOf(DeathPenaltyOptions, m_Rules.DeathPenalty, DefaultDeathPenaltyIndex),
                 i => GameRulesFormat.DeathPenalty(DeathPenaltyOptions[i]),
                 i => m_Rules.DeathPenalty = DeathPenaltyOptions[i],
                 Flag(() => m_Filter.AllDeathPenalties, v => m_Filter.AllDeathPenalties = v));
 
             // Prediction Payout removed 2026-11-17: a winning share always pays 100, like a prediction market.
 
-            // Items / Pickups
+            // Items / Pickup ★ (renamed from Pickups 2026-12-08 - the ★ is drawn as the star icon, see MakeRow)
             AddDropdownRow(column, "ITEMS", ItemsChoices,
                 () => m_Rules.ItemsEnabled ? 0 : 1,
                 i => m_Rules.ItemsEnabled = i == 0,
                 Flag(() => m_Filter.AllItems, v => m_Filter.AllItems = v));
-            AddDropdownRow(column, "PICKUPS", PickupsChoices,
+            AddDropdownRow(column, "PICKUP " + StarLabel.Token, PickupsChoices,
                 () => m_Rules.PickupsEnabled ? 0 : 1,
                 i => m_Rules.PickupsEnabled = i == 0,
                 Flag(() => m_Filter.AllPickups, v => m_Filter.AllPickups = v));
@@ -412,10 +404,21 @@ namespace Blocks.Gameplay.Core
             m_StatusLabel.style.fontSize = 16;
             root.Add(m_StatusLabel);
 
-            // Nothing is focused by default, and gamepad navigation needs a starting point - start at
-            // the top-left element.
-            m_NormalPresetButton.Focus();
-            SetButtonFocusedVisual(m_NormalPresetButton, true);
+            // Nothing is focused by default, and gamepad navigation needs a starting point - start on the
+            // first row's control (Visibility when hosting, the map grid on the filter screen).
+            FocusInitial();
+        }
+
+        private void FocusInitial()
+        {
+            if (m_NavRows.Count == 0) return;
+            VisualElement[] first = m_NavRows[0];
+            VisualElement element = first[Mathf.Clamp(m_RowEntryColumn[0], 0, first.Length - 1)];
+            element.Focus();
+            // FocusInEvent may not arrive before the panel's first update, so show the focus right away.
+            if (element is Button button) SetButtonFocusedVisual(button, true);
+            else if (element is Toggle toggle) SetToggleFocusedVisual(toggle, true);
+            else SetFocusedVisual(element, true);
         }
 
         /// <summary>Getter/setter pair for one of m_Filter's All flags, or null in host mode (no checkbox).</summary>
@@ -446,27 +449,6 @@ namespace Blocks.Gameplay.Core
             scale = Mathf.Max(0.1f, scale);
 
             m_Column.style.scale = new Scale(new Vector2(scale, scale));
-        }
-
-        /// <summary>0 = Normal, 1 = Hard, 2 = Very Hard. Host mode applies HostGamePresets (visibility untouched); filter mode applies GameSearchPresets.</summary>
-        private void ApplyPreset(int presetIndex)
-        {
-            if (IsFilterMode)
-            {
-                GameSearchFilter preset = presetIndex == 0 ? GameSearchPresets.Normal
-                                        : presetIndex == 1 ? GameSearchPresets.Hard
-                                        : GameSearchPresets.VeryHard;
-                m_Filter.CopyFrom(preset);
-            }
-            else
-            {
-                HostGameRulesData preset = presetIndex == 0 ? HostGamePresets.Normal
-                                         : presetIndex == 1 ? HostGamePresets.Hard
-                                         : HostGamePresets.VeryHard;
-                m_Rules.ApplyPreset(preset);
-            }
-
-            RefreshAllControls();
         }
 
         private void RefreshAllControls()
@@ -510,7 +492,8 @@ namespace Blocks.Gameplay.Core
                 }
             }
 
-            var nameLabel = new Label(label);
+            // A ★ in the name is drawn as the star icon (the font has no ★) - see StarLabel.
+            VisualElement nameLabel = label.Contains(StarLabel.Token) ? MakeStarName(label) : new Label(label);
             nameLabel.style.color = Color.white;
             nameLabel.style.fontSize = 16;
             nameLabel.style.width = LabelWidth;
@@ -519,6 +502,29 @@ namespace Blocks.Gameplay.Core
 
             parent.Add(row);
             return row;
+        }
+
+        /// <summary>
+        /// A row name with a star in it ("PICKUP ★"): the words as their own Label (so the exact-match translation
+        /// still finds them) followed by the star icon.
+        /// </summary>
+        private static VisualElement MakeStarName(string label)
+        {
+            var name = new VisualElement();
+            name.style.flexDirection = FlexDirection.Row;
+            name.style.alignItems = Align.Center;
+            int star = label.IndexOf(StarLabel.Token, StringComparison.Ordinal);
+            string words = label.Substring(0, star).Trim();
+            var text = new Label(words);
+            text.style.marginLeft = 0;
+            text.style.marginRight = 0;
+            text.style.paddingLeft = 0;
+            text.style.paddingRight = 0;
+            name.Add(text);
+            var icon = new StarLabel(StarLabel.Token);
+            icon.style.marginLeft = 4;
+            name.Add(icon);
+            return name;
         }
 
         private static Label MakeValueLabel(string text)
@@ -601,14 +607,43 @@ namespace Blocks.Gameplay.Core
             dropdown.style.flexShrink = 0;
             row.Add(dropdown);
 
+            // Choices with a ★ in them ("Pickup ★ On"): the font has no ★, so the shown value is drawn by a
+            // StarLabel over the field (its own text blanked), translated here as a whole since the exact-match
+            // translation can't see it once split up. The mouse's popup list can only show text, so it leaves the
+            // star out.
+            Action syncStar = () => { };
+            if (choices.Exists(c => c.Contains(StarLabel.Token)))
+            {
+                dropdown.formatSelectedValueCallback = _ => "";
+                dropdown.formatListItemCallback = value => WithoutStar(Loc.T(value));
+
+                var starValue = new StarLabel("");
+                starValue.style.position = Position.Absolute;
+                starValue.style.left = 6;
+                starValue.style.top = 0;
+                starValue.style.bottom = 0;
+                starValue.style.right = 24; // clear of the dropdown arrow
+                starValue.style.flexWrap = Wrap.NoWrap;
+                VisualElement input = dropdown.Q(className: DropdownField.inputUssClassName) ?? dropdown;
+                input.Add(starValue);
+
+                syncStar = () => starValue.text = Loc.T(dropdown.value);
+                syncStar();
+            }
+
             dropdown.RegisterValueChangedCallback(evt =>
             {
+                syncStar();
                 if (evt.newValue == evt.previousValue) return;
                 onChanged(dropdown.index);
                 UncheckAll(dropdown);
             });
 
-            m_RefreshFromRules.Add(() => dropdown.SetValueWithoutNotify(dropdown.choices[readIndex()]));
+            m_RefreshFromRules.Add(() =>
+            {
+                dropdown.SetValueWithoutNotify(dropdown.choices[readIndex()]);
+                syncStar();
+            });
 
             RegisterEditable(dropdown, new Editable
             {
@@ -616,6 +651,7 @@ namespace Blocks.Gameplay.Core
                 Set = i =>
                 {
                     dropdown.SetValueWithoutNotify(dropdown.choices[i]);
+                    syncStar();
                     onChanged(i);
                 },
                 // Wraps, same as GraphicsSettingsController's dropdowns. Setting .index fires
@@ -632,6 +668,10 @@ namespace Blocks.Gameplay.Core
 
             FinishControlRow(dropdown, allToggle, flag);
         }
+
+        /// <summary>"Pickup ★ On" -> "Pickup On", for places that can only show plain text.</summary>
+        private static string WithoutStar(string text) =>
+            text.Replace(" " + StarLabel.Token + " ", " ").Replace(StarLabel.Token, "").Trim();
 
         private void BuildMapRows(VisualElement parent)
         {
@@ -1186,15 +1226,23 @@ namespace Blocks.Gameplay.Core
             m_StatusLabel.text = error;
         }
 
+        /// <summary>Filter mode: this becomes the Game Browser's filter, and the browser searches again.</summary>
         private void OnFindGamesClicked()
         {
             GameSearch.CurrentFilter = m_Filter.Clone();
-            GameSearch.BrowserBackScene = SceneManager.GetActiveScene().name;
+            GameSearch.RestoreBrowserResults = false;
             MenuTransition.LoadScene(gameBrowserSceneName);
         }
 
+        /// <summary>Host mode: backSceneName. Filter mode: back to the Game Browser's list as it was - no new search, filter unchanged.</summary>
         private void OnBackClicked()
         {
+            if (IsFilterMode)
+            {
+                GameSearch.RestoreBrowserResults = true;
+                MenuTransition.LoadScene(gameBrowserSceneName);
+                return;
+            }
             MenuTransition.LoadScene(backSceneName);
         }
     }

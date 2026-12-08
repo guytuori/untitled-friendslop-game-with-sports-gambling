@@ -51,6 +51,9 @@ namespace Blocks.Gameplay.Core
         /// <summary>Raised on every client when a player completes a challenge: (player, course index, points awarded).</summary>
         public static event Action<ulong, int, int> ChallengeCompleted;
 
+        /// <summary>Raised on every client when a player's completion earned the team a challenge's time bonus: (player, course index, seconds).</summary>
+        public static event Action<ulong, int, int> TimeBonusAwarded;
+
         // Master-client-only bookkeeping.
         private readonly Dictionary<ulong, int> m_RunningCourseByPlayer = new Dictionary<ulong, int>();
         private readonly HashSet<long> m_Completed = new HashSet<long>(); // (player << 16) | course index
@@ -169,6 +172,26 @@ namespace Blocks.Gameplay.Core
             if (score != null) points *= score.PointsMultiplier; // Slippery / Gravity Boots: double
             if (points != 0) score?.AddScore(points);
             ChallengeCompletedRpc((int)player, courseIndex, points);
+
+            // The time bonus (2026-12-07): the first completion of this challenge by anyone on the team puts time back on
+            // the round clock. Decided here, as completions arrive (one at a time), so of two players who ran it together
+            // only the first to finish earns it. The course's flag is set at once on this machine (a second completion
+            // processed straight after sees it) and on everyone's by the RPC - so a new master after a hand-over knows too.
+            if (ChallengeCourse.TimeBonusesApply && !course.TimeBonusClaimed)
+            {
+                course.MarkTimeBonusClaimed();
+                int seconds = course.TimeBonusSeconds;
+                if (RoundTimer.Instance != null) RoundTimer.Instance.AddRoundTime(seconds);
+                TimeBonusRpc((int)player, courseIndex, seconds);
+            }
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void TimeBonusRpc(int playerId, int courseIndex, int seconds)
+        {
+            ChallengeCourse course = GetCourse(courseIndex);
+            if (course != null) course.MarkTimeBonusClaimed(); // the stopwatch line comes off its start flag
+            TimeBonusAwarded?.Invoke((ulong)playerId, courseIndex, seconds);
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]

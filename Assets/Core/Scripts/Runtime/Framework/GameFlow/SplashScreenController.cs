@@ -38,6 +38,8 @@ namespace Blocks.Gameplay.Core
         {
             m_Root = GetComponent<UIDocument>().rootVisualElement;
             BuildUI(m_Root);
+            // Pads do nothing while the window isn't focused - bring it to the front if something took the focus (2026-12-07).
+            StartupInput.RequestWindowFocus("Splash");
         }
 
         private static readonly string[] CreditLines = { "Guy Tuori", "and", "Daniel Donato", "present" };
@@ -85,27 +87,7 @@ namespace Blocks.Gameplay.Core
         /// Input.anyKeyDown, since this project's Active Input Handling is set to the new system only -
         /// the legacy Input class throws if called at all in that mode.
         /// </summary>
-        private static bool AnyInputPressed()
-        {
-            if (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame) return true;
-
-            if (Mouse.current != null &&
-                (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame))
-            {
-                return true;
-            }
-
-            Gamepad pad = Gamepad.current;
-            if (pad != null &&
-                (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame ||
-                 pad.buttonNorth.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame ||
-                 pad.startButton.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame))
-            {
-                return true;
-            }
-
-            return false;
-        }
+        private static bool AnyInputPressed() => StartupInput.AnyPressedThisFrame(); // every pad, not just the last one used (2026-12-07)
 
         private IEnumerator FadeAndLoad()
         {

@@ -29,7 +29,7 @@ namespace Blocks.Gameplay.Core
     /// keyboard the Move Forward / Back keys go up and down, Strafe Right picks, Strafe Left goes back):
     ///   - in a round: a cursor on the scoreboard's player names (Up / Down, A picks, B goes back to the game);
     ///     then, in the middle of the screen, that player's name, Should / Should Not, every action the wagers
-    ///     can be about (map-only ones only on their maps), and "in his current challenge." / "soon." / "by the
+    ///     can be about (map-only ones only on their maps), and "in his next challenge." / "soon." / "by the
     ///     end of the game." - the chosen item of each list stays on one line and the lists move. A picks and
     ///     moves on (the last one sends), B goes back a list, Start closes at any point;
     ///   - in the lobby, between rounds and on the Game Results screen: a short list of set phrases
@@ -86,6 +86,20 @@ namespace Blocks.Gameplay.Core
 
         /// <summary>The chat box is on screen in this scene.</summary>
         public static bool Available => s_Instance != null && s_Instance.m_Root != null;
+
+        /// <summary>
+        /// Open Chat is on this Enter key (<paramref name="numpad"/>: the numpad's) and a press would open the chat now -
+        /// so the menus mustn't also take it as Submit (2026-12-07: Enter pressed a focused button AND opened the chat).
+        /// <see cref="ChatEnterGuard"/> drops that Submit; Space selects instead. False over the Esc menu, a settings
+        /// screen and the practice item list, where the chat doesn't open - Enter selects there as usual.
+        /// </summary>
+        public static bool EnterOpensChat(bool numpad)
+        {
+            if (s_Instance == null || s_Instance.m_Root == null || s_Instance.m_Bindings == null) return false;
+            if (InGameMenu.IsOpen || SettingsOverlay.IsOpen || PracticeItemMenu.IsOpen) return false;
+            string key = s_Instance.m_Bindings.Keyboard.OpenChat;
+            return key == "enter" || (numpad && key == "numpadEnter");
+        }
 
         /// <summary>Whether <paramref name="doc"/> is the chat's own (screens that hide every other UI keep it).</summary>
         public static bool IsChatDocument(UIDocument doc) => doc != null && s_Instance != null && doc == s_Instance.m_Document;
@@ -279,7 +293,7 @@ namespace Blocks.Gameplay.Core
         private bool CanOpen()
         {
             return !IsOpen && m_Root != null && Time.unscaledTime >= s_GuardUntil
-                   && !InGameMenu.IsOpen && !SettingsOverlay.IsOpen;
+                   && !InGameMenu.IsOpen && !SettingsOverlay.IsOpen && !PracticeItemMenu.IsOpen;
         }
 
         /// <summary>Open Menu (Esc / Start - however it's bound), or plain Esc.</summary>
@@ -933,6 +947,20 @@ namespace Blocks.Gameplay.Core
                 input.style.paddingLeft = 6;
             }
             m_InputBox.Add(m_Field);
+
+            // A plain A press once selected the whole message, like Ctrl+A (2026-12-07 playtest, keyboard and mouse).
+            // Nothing here selects text - it's the text box's own Ctrl+A - so Ctrl was reported down when it wasn't
+            // (Windows Sticky Keys latching an earlier Ctrl tap, or a Ctrl release the game never saw). Shortcuts
+            // only count while a Ctrl (or Mac Command) key is physically held; otherwise the key is dropped.
+            m_Field.RegisterCallback<KeyDownEvent>(evt =>
+            {
+                if (!evt.ctrlKey && !evt.commandKey) return;
+                Keyboard keyboard = Keyboard.current;
+                if (keyboard == null) return;
+                if (keyboard.ctrlKey.isPressed || keyboard.leftMetaKey.isPressed || keyboard.rightMetaKey.isPressed) return;
+                evt.StopImmediatePropagation();
+                m_Field.focusController?.IgnoreEvent(evt);
+            }, TrickleDown.TrickleDown);
 
             m_Counter = new Label { pickingMode = PickingMode.Ignore };
             m_Counter.style.position = Position.Absolute;

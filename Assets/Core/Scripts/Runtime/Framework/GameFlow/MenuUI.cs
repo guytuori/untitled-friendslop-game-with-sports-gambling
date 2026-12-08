@@ -6,7 +6,7 @@ namespace Blocks.Gameplay.Core
 {
     /// <summary>
     /// Shared building blocks for the simple GameFlow menu screens added with the Join Game flow
-    /// (JoinGameController, JoinPublicController, JoinPrivateController, GameBrowserController): the
+    /// (JoinGameController, JoinPrivateController, GameBrowserController): the
     /// same black background, full-size logo, bottom-right button column, bright-pill focus styling and
     /// click sounds that MainMenuController/SettingsController each build inline.
     /// </summary>

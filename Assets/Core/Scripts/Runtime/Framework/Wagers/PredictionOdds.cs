@@ -152,6 +152,14 @@ namespace Blocks.Gameplay.Core
         }
 
         /// <summary>How long a "before the end of his current challenge" prediction about this player should last.</summary>
+        /// <summary>How long this player's next challenge is likely to take: their average so far (2026-12-08, "during his next challenge").</summary>
+        public static float ExpectedNextChallengeSeconds(int playerId)
+        {
+            PlayerData data = Of(playerId);
+            float average = data.ChallengesDone > 0 ? data.ChallengeSeconds / data.ChallengesDone : DefaultChallengeSeconds;
+            return Mathf.Max(MinChallengeSeconds, average);
+        }
+
         public static float ExpectedChallengeSeconds(int playerId, float now)
         {
             PlayerData data = Of(playerId);

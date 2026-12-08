@@ -51,8 +51,8 @@ namespace Blocks.Gameplay.Core
 
     /// <summary>
     /// The rules for the match being played: the host's rules (session properties, set on the Host Game
-    /// screen) when in a real game, or - when a gameplay scene is played directly in the editor - Normal
-    /// defaults overridden by a <see cref="GameRulesConfig"/> asset if one is given.
+    /// screen) when in a real game, or - when a gameplay scene is played directly in the editor - the Host Game
+    /// screen's defaults overridden by a <see cref="GameRulesConfig"/> asset if one is given.
     /// </summary>
     public static class MatchRules
     {
@@ -63,7 +63,7 @@ namespace Blocks.Gameplay.Core
                 return FusionSessionService.Instance.SessionRules;
             }
 
-            var rules = HostGamePresets.Normal;
+            var rules = new HostGameRulesData();
             if (fallback != null)
             {
                 rules.StartingPoints = fallback.startingScore;

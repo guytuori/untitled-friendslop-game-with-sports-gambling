@@ -512,8 +512,11 @@ namespace Blocks.Gameplay.Core
         /// </summary>
         private static void AddWallGuard(CoreCameraMode mode)
         {
-            if (mode == null || mode.GetComponent<CinemachineDeoccluder>() == null) return;
+            CinemachineDeoccluder deoccluder = mode != null ? mode.GetComponent<CinemachineDeoccluder>() : null;
+            if (deoccluder == null) return;
             if (mode.GetComponent<CameraWallGuard>() == null) mode.gameObject.AddComponent<CameraWallGuard>();
+            // The camera passes through poles, grind rails and wall-climb walls (2026-12-07 - see CameraWallGuard).
+            if (string.IsNullOrEmpty(deoccluder.IgnoreTag)) deoccluder.IgnoreTag = CameraWallGuard.PassThroughTag;
         }
 
         private void ApplyFieldOfView()

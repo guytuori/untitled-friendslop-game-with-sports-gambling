@@ -63,7 +63,8 @@ namespace Blocks.Gameplay.Core
         };
 
         /// <summary>The time frames, as the builder lists them (LocStrings keys). Index = id.</summary>
-        public static readonly string[] WhenLabels = { "in his current challenge.", "soon.", "by the end of the game." };
+        // "in his next challenge." was "in his current challenge." until 2026-12-08, matching the predictions ("during his next challenge").
+        public static readonly string[] WhenLabels = { "in his next challenge.", "soon.", "by the end of the game." };
 
         /// <summary>The builder's should / should not choices (LocStrings keys). Index 0 = should.</summary>
         public static readonly string[] ShouldLabels = { "Should", "Should Not" };
@@ -71,8 +72,8 @@ namespace Blocks.Gameplay.Core
         // Sentence templates: {0} = the player, {1} = the action phrase. [should not?, when] (LocStrings keys).
         private static readonly string[,] Templates =
         {
-            { "{0} should {1} in his current challenge.", "{0} should {1} soon.", "{0} should {1} by the end of the game." },
-            { "{0} should not {1} in his current challenge.", "{0} should not {1} soon.", "{0} should not {1} by the end of the game." },
+            { "{0} should {1} in his next challenge.", "{0} should {1} soon.", "{0} should {1} by the end of the game." },
+            { "{0} should not {1} in his next challenge.", "{0} should not {1} soon.", "{0} should not {1} by the end of the game." },
         };
 
         // ----- Set phrases -----

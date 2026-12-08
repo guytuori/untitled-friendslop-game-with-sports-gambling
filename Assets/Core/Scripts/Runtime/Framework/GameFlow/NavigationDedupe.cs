@@ -54,6 +54,26 @@ namespace Blocks.Gameplay.Core
                 lastFrame = frame;
                 lastDirection = evt.direction;
             }, TrickleDown.TrickleDown);
+
+            // A doubled Submit (2026-12-07) is worse than a doubled move: the first press opens a list (Change Music,
+            // Change Challenge) and the second picks from it straight away. The real cause is fixed
+            // (UIToolkitEventSystemFix); this is the safety net - nobody presses A twice within a frame.
+            float lastSubmitTime = float.NegativeInfinity;
+            int lastSubmitFrame = -100;
+            root.RegisterCallback<NavigationSubmitEvent>(evt =>
+            {
+                float now = Time.unscaledTime;
+                int frame = Time.frameCount;
+                if (frame - lastSubmitFrame <= 1 || now - lastSubmitTime < Window)
+                {
+                    evt.StopPropagation();
+                    root.focusController?.IgnoreEvent(evt);
+                    LogOnce(label + " (Submit)", frame - lastSubmitFrame, now - lastSubmitTime);
+                    return;
+                }
+                lastSubmitTime = now;
+                lastSubmitFrame = frame;
+            }, TrickleDown.TrickleDown);
         }
 
         private static void LogOnce(string label, int frames, float seconds)

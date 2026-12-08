@@ -45,10 +45,12 @@ namespace Blocks.Gameplay.Core
     ///   - releasing Grab just lets go with the speed you had.
     ///   - Either way the body is first put where the model was, so you leave from where you see yourself.
     ///
-    /// JUMP ARROW (2026-11-08): while you're on a pole, a small red arrow over your head (where the stamina bar
-    /// goes) points the way a jump would send you right now - the first <see cref="ArrowLookAheadSeconds"/> of
-    /// the jump, with the launch settings, Big Arms and gravity all counted - so it's clear when to let go.
-    /// Only you see it (<see cref="PoleJumpArrow"/>); turn it off with <see cref="showJumpArrow"/>.
+    /// JUMP LINE (2026-12-07, replacing the 2026-11-08 red arrow over the head - players found the arrow didn't tell
+    /// them much about where they'd go): while you're on a pole, a dashed line comes out of you along the path a jump
+    /// would take right now - the launch settings, Big Arms, the fading sideways push and gravity all counted - for
+    /// the next <see cref="jumpLineSteps"/> x <see cref="jumpLineStepSeconds"/> seconds (5 points, 3 frames apart at
+    /// 60 fps, by default), stopping where it would hit something. Its dashes flow outwards. Only you see it
+    /// (<see cref="PoleJumpTrajectory"/>); turn it off with <see cref="showJumpLine"/>.
     ///
     /// A plain MonoBehaviour (no networked state of its own), found by CoreMovement (IMovementAbility) and
     /// CorePlayerManager (IPlayerAddon) like the other abilities. It only acts for this machine's own player.
@@ -98,11 +100,13 @@ namespace Blocks.Gameplay.Core
         [Tooltip("Upright (climbing) poles only: the whole jump off (up and sideways) is multiplied by this. 1.1 = 10% further (added 2026-11-08 - the vertical-pole challenges felt a little short).")]
         [SerializeField] private float uprightLaunchMultiplier = 1.1f;
 
-        [Header("Jump Arrow")]
-        [Tooltip("Show a small red arrow over your head while on a pole, pointing the way a jump would send you.")]
-        [SerializeField] private bool showJumpArrow = true;
-        [Tooltip("How far (meters) the arrow's middle sits above the top of your head (the stamina bar is 0.35 m above it).")]
-        [SerializeField] private float jumpArrowHeight = 0.85f;
+        [Header("Jump Line")]
+        [Tooltip("Show a dashed line while on a pole, along the path a jump would take you right now.")]
+        [SerializeField] private bool showJumpLine = true;
+        [Tooltip("Time (seconds) between the points the jump line is worked out at. 0.05 = 3 frames at 60 fps.")]
+        [SerializeField] private float jumpLineStepSeconds = 3f / 60f;
+        [Tooltip("How many points along the jump the line goes through (it's as long as this x the step above). 5 x 0.05 = the next quarter second.")]
+        [SerializeField, Range(1, 40)] private int jumpLineSteps = 5;
 
         [Header("Input Event")]
         [Tooltip("The jump-pressed GameEvent (the same asset CoreInputHandler raises and PoleGrabAbility listens to).")]
@@ -163,10 +167,9 @@ namespace Blocks.Gameplay.Core
         private float m_RegrabTimer;
         private Pole m_LastPole;
 
-        /// <summary>The arrow points along the first this-many seconds of the jump (the sideways push fades fast, so
-        /// this is the direction you actually head off in, rather than the push alone).</summary>
-        private const float ArrowLookAheadSeconds = 0.25f;
-        private PoleJumpArrow m_JumpArrow;
+        private PoleJumpTrajectory m_JumpLine;
+        private readonly System.Collections.Generic.List<Vector3> m_JumpLinePoints = new System.Collections.Generic.List<Vector3>();
+        private static readonly RaycastHit[] s_JumpLineHits = new RaycastHit[16];
 
         private bool IsOwner => m_Player != null && m_Player.IsOwner;
         private float BaseGravity => Mathf.Abs(m_Motor != null ? m_Motor.gravity : -15f) * Mathf.Max(0.05f, swingGravityScale);
@@ -267,12 +270,12 @@ namespace Blocks.Gameplay.Core
         private void OnDisable()
         {
             if (IsSwinging) LetGo(jumped: false, launch: false);
-            if (m_JumpArrow != null) m_JumpArrow.Hide();
+            if (m_JumpLine != null) m_JumpLine.Hide();
         }
 
         private void OnDestroy()
         {
-            if (m_JumpArrow != null) Destroy(m_JumpArrow.gameObject);
+            if (m_JumpLine != null) Destroy(m_JumpLine.gameObject);
         }
 
         #endregion
@@ -500,33 +503,80 @@ namespace Blocks.Gameplay.Core
 
         #endregion
 
-        #region Jump arrow
+        #region Jump line
 
-        /// <summary>Shows the jump arrow over the head while swinging (this machine's player only), hides it otherwise.</summary>
+        /// <summary>Shows the jump line while swinging (this machine's player only), hides it otherwise.</summary>
         private void LateUpdate()
         {
-            bool show = showJumpArrow && IsSwinging && m_IsActive && IsOwner && m_Motor != null;
+            bool show = showJumpLine && IsSwinging && m_IsActive && IsOwner && m_Motor != null;
             if (!show)
             {
-                if (m_JumpArrow != null) m_JumpArrow.Hide();
+                if (m_JumpLine != null) m_JumpLine.Hide();
                 return;
             }
 
-            if (m_JumpArrow == null) m_JumpArrow = PoleJumpArrow.Create();
-            if (m_JumpArrow == null) return;
+            if (m_JumpLine == null) m_JumpLine = PoleJumpTrajectory.Create();
+            if (m_JumpLine == null) return;
 
-            // Over the head, like the stamina bar (CoreHUD), on the body - which stays put while the model spins.
-            float headTop = m_Controller != null ? m_Controller.center.y + m_Controller.height * 0.5f : 2f;
-            Vector3 centre = transform.position + Vector3.up * (headTop + jumpArrowHeight);
+            BuildJumpLine(m_JumpLinePoints);
+            m_JumpLine.Show(m_JumpLinePoints, m_JumpLinePoints.Count);
+        }
 
-            // Where a jump right now would take you over the next moment: the push fades at CoreMovement's
-            // forceDecayRate, and gravity pulls the rise down.
+        /// <summary>
+        /// Where a jump right now would take the middle of the body: from where you'd leave the pole (LetGo puts the body's
+        /// feet where the model's are), every <see cref="jumpLineStepSeconds"/> for <see cref="jumpLineSteps"/> steps. Worked
+        /// out the way CoreMovement moves you: the sideways push fades at its forceDecayRate, and gravity (Gravity Boots
+        /// included) pulls the rise down. Stops at the first thing the path would hit (not this pole, not yourself).
+        /// </summary>
+        private void BuildJumpLine(System.Collections.Generic.List<Vector3> points)
+        {
+            points.Clear();
             JumpLaunch(Tangent(m_Angle) * SpeedAt(m_Angle), out float up, out Vector3 sideways);
-            float t = ArrowLookAheadSeconds;
             float decay = Mathf.Max(0.01f, m_Motor.forceDecayRate);
             float gravity = m_Motor.gravity * m_Motor.GravityMultiplier;
-            Vector3 heading = sideways * ((1f - Mathf.Exp(-decay * t)) / decay) + Vector3.up * (up * t + 0.5f * gravity * t * t);
-            m_JumpArrow.Show(centre, heading);
+            float middle = m_Controller != null ? m_Controller.center.y : 1f;
+            Vector3 start = FeetAt(m_Angle) + Vector3.up * middle;
+            // The line starts at the middle of the model as it goes round (head towards the pole) - out of the player as
+            // you see them - and joins the real path at its next point. (At the bottom of a swing they're the same spot.)
+            Vector3 towardPole = -(Mathf.Cos(m_Angle) * m_Down + Mathf.Sin(m_Angle) * m_Forward);
+            points.Add(m_Model != null ? FeetAt(m_Angle) + towardPole * middle : start);
+
+            float step = Mathf.Max(0.005f, jumpLineStepSeconds);
+            int steps = Mathf.Max(1, jumpLineSteps);
+            for (int i = 1; i <= steps; i++)
+            {
+                float t = i * step;
+                Vector3 next = start
+                    + sideways * ((1f - Mathf.Exp(-decay * t)) / decay)
+                    + Vector3.up * (up * t + 0.5f * gravity * t * t);
+                if (TryHitAlongJumpLine(points[points.Count - 1], next, out Vector3 hit))
+                {
+                    points.Add(hit);
+                    return; // no need to look further
+                }
+                points.Add(next);
+            }
+        }
+
+        /// <summary>The nearest solid thing between two points of the jump line - not this pole, not this player.</summary>
+        private bool TryHitAlongJumpLine(Vector3 from, Vector3 to, out Vector3 point)
+        {
+            point = to;
+            Vector3 delta = to - from;
+            float length = delta.magnitude;
+            if (length < 0.0001f) return false;
+            int count = Physics.RaycastNonAlloc(from, delta / length, s_JumpLineHits, length, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = s_JumpLineHits[i];
+                if (hit.collider == null || hit.distance >= best) continue;
+                if (hit.collider.transform.IsChildOf(m_Motor.transform)) continue; // yourself
+                if (m_Pole != null && hit.collider.GetComponentInParent<Pole>() == m_Pole) continue; // the pole you're on
+                best = hit.distance;
+                point = hit.point;
+            }
+            return best < float.MaxValue;
         }
 
         #endregion
@@ -593,7 +643,7 @@ namespace Blocks.Gameplay.Core
 
         /// <summary>
         /// A jump off the pole moving at <paramref name="velocity"/>: the upward speed and the sideways impulse
-        /// (launch settings, the boost up, the upright-pole buff, Big Arms). Shared by the jump itself and the jump arrow.
+        /// (launch settings, the boost up, the upright-pole buff, Big Arms). Shared by the jump itself and the jump line.
         /// </summary>
         private void JumpLaunch(Vector3 velocity, out float up, out Vector3 sideways)
         {

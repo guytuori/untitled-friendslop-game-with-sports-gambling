@@ -16,6 +16,9 @@ namespace Blocks.Gameplay.Core
     ///   - in it: the end flag (the start flag is gone);
     ///   - done: neither.
     /// Leaving without finishing (out the side, back out the start, or dying) brings the start flag back.
+    /// Since 2026-12-07 the start flags are challenge_16_start_flag / challenge_32_start_flag (a checkered banner on two
+    /// poles), with the reward written large under the banner - "(star) +150" and, until someone on the team has done
+    /// it, "(stopwatch) +10" for the time bonus (see ChallengeRewardLabel.cs and ChallengeManager).
     ///
     /// THE RULES (checked by <see cref="LocalChallengeTracker"/> on each player's own machine):
     ///   - a run only starts by passing through the start flag from outside, so walking in from the side
@@ -25,7 +28,7 @@ namespace Blocks.Gameplay.Core
     /// <see cref="ChallengeManager"/> (master client) awards the points: every player can complete every
     /// challenge once per round, and any number of players can be in the same challenge at once.
     /// </summary>
-    public class ChallengeCourse : MonoBehaviour
+    public partial class ChallengeCourse : MonoBehaviour // the start flag's reward label: ChallengeRewardLabel.cs
     {
         /// <summary>This machine's player's progress on this challenge.</summary>
         public enum LocalState
@@ -65,6 +68,26 @@ namespace Blocks.Gameplay.Core
         /// </summary>
         public int Points => Size >= 32 ? PointsFor32 : PointsFor16;
 
+        /// <summary>Seconds put back on the round clock the first time anyone completes a 16x16 challenge (2026-12-07).</summary>
+        public const int TimeBonusFor16 = 10;
+        /// <summary>The same for a 32x32 challenge.</summary>
+        public const int TimeBonusFor32 = 20;
+
+        /// <summary>
+        /// The time bonus (2026-12-07): the first completion of this challenge by ANY player puts this many seconds back
+        /// on the team's round clock (ChallengeManager decides who was first, when the completions reach it).
+        /// </summary>
+        public int TimeBonusSeconds => Size >= 32 ? TimeBonusFor32 : TimeBonusFor16;
+
+        /// <summary>Someone on the team has already earned this challenge's time bonus this round (every machine is told).</summary>
+        public bool TimeBonusClaimed { get; private set; }
+
+        /// <summary>Time bonuses only exist with a round clock - not in practice, which has no time limit.</summary>
+        public static bool TimeBonusesApply => !PracticeMode.IsActive;
+
+        /// <summary>Completing a challenge scores here (no points in practice, except Practice Map with Populate Challenges).</summary>
+        public static bool PointsApply => !PracticeMode.IsActive || PracticeMode.PopulatedChallenges;
+
         /// <summary>This course's index in ChallengeManager's list (the same on every client), or -1.</summary>
         public int Index { get; internal set; } = -1;
 
@@ -78,6 +101,12 @@ namespace Blocks.Gameplay.Core
         private Vector3 m_EntranceLocal;     // the cell just outside the square, in front of the start row (floor level)
         private Vector3 m_EntranceFacingLocal; // from there into the challenge
         private bool m_HasEntrance;
+
+        // The start flag's box in this object's space and which way it runs - where its reward label goes.
+        private Bounds m_StartFlagBounds;
+        private bool m_StartFlagAlongX;
+        private Vector3 m_StartFlagOutward; // from the challenge's middle out through the start flag (this object's space)
+        private RewardLabel m_RewardLabel;
 
         private static readonly Dictionary<Texture, Material> s_FlagMaterials = new Dictionary<Texture, Material>();
         private static Material s_FlagMaterialSource;
@@ -153,8 +182,9 @@ namespace Blocks.Gameplay.Core
 
             Vector3 centre = new Vector3((course.m_MinX + course.m_MaxX) * 0.5f, 0f, (course.m_MinZ + course.m_MaxZ) * 0.5f);
             course.SetEntrance(starts, centre);
-            course.m_StartGate = course.MakeGate("Start Flag", startPrefab, starts, flagMaterial, centre);
-            course.m_EndGate = course.MakeGate("End Flag", endPrefab, finishes, flagMaterial, centre);
+            course.m_StartGate = course.MakeGate("Start Flag", startPrefab, starts, flagMaterial, centre, remember: true);
+            course.m_EndGate = course.MakeGate("End Flag", endPrefab, finishes, flagMaterial, centre, remember: false);
+            if (startPrefab != null) course.m_RewardLabel = RewardLabel.Build(course);
 
             course.SetLocalState(LocalState.Open);
             return course;
@@ -233,7 +263,7 @@ namespace Blocks.Gameplay.Core
         /// are one cell up, at the cell's centre), turned to run along the row. Without a flag prefab, an
         /// invisible line of the same size is used, so the challenge still works.
         /// </summary>
-        private Gate MakeGate(string objectName, GameObject prefab, List<Vector3> row, Material flagMaterial, Vector3 centre)
+        private Gate MakeGate(string objectName, GameObject prefab, List<Vector3> row, Material flagMaterial, Vector3 centre, bool remember)
         {
             Vector3 rowMin = row[0], rowMax = row[0], rowMean = Vector3.zero;
             foreach (Vector3 p in row)
@@ -283,6 +313,14 @@ namespace Blocks.Gameplay.Core
             Vector3 offset = target - new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
             t.localPosition += offset;
             bounds.center += offset;
+            if (remember)
+            {
+                m_StartFlagBounds = bounds;
+                m_StartFlagAlongX = alongX;
+                m_StartFlagOutward = alongX
+                    ? new Vector3(0f, 0f, rowMean.z >= centre.z ? 1f : -1f)
+                    : new Vector3(rowMean.x >= centre.x ? 1f : -1f, 0f, 0f);
+            }
 
             // The same box in the flag's own space, for the crossing maths.
             Bounds inFlag = default;
@@ -401,6 +439,17 @@ namespace Blocks.Gameplay.Core
             return m_StartGate != null && m_StartGate.InwardDepth(world) < 0f;
         }
 
+        /// <summary>
+        /// Someone on the team earned this challenge's time bonus (ChallengeManager, on every machine): the stopwatch line
+        /// comes off the start flag's label - only the stars are left to earn.
+        /// </summary>
+        public void MarkTimeBonusClaimed()
+        {
+            if (TimeBonusClaimed) return;
+            TimeBonusClaimed = true;
+            if (m_RewardLabel != null) m_RewardLabel.Refresh();
+        }
+
         /// <summary>Sets this machine's player's progress and shows the matching flag.</summary>
         public void SetLocalState(LocalState state)
         {
@@ -457,6 +506,9 @@ namespace Blocks.Gameplay.Core
                 return q[m_Along] >= m_Bounds.min[m_Along] - GateSideMargin && q[m_Along] <= m_Bounds.max[m_Along] + GateSideMargin
                     && q.y >= m_Bounds.min.y - GateBelowMargin && q.y <= m_Bounds.max.y;
             }
+
+            /// <summary>The flag object (shown / hidden with the player's progress).</summary>
+            public Transform Flag => m_Flag;
 
             public void SetVisible(bool visible)
             {

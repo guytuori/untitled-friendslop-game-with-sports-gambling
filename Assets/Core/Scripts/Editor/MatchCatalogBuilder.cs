@@ -65,7 +65,8 @@ namespace Blocks.Gameplay.Core
                 var challenges = AssetDatabase.LoadAssetAtPath<ChallengeCatalog>(ChallengeCatalogPath);
                 if (AssetDatabase.LoadAssetAtPath<MapCatalog>(MapCatalogPath) == null || challenges == null ||
                     challenges.Challenges.Any(c => c != null && c.thumbnail == null) || // e.g. thumbnails are new
-                    challenges.FlagMaterial == null) // the start/end flags are new
+                    challenges.FlagMaterial == null || // the start/end flags are new
+                    StartFlagsOutOfDate(challenges)) // the banner start flags (2026-12-07) are new
                 {
                     Rebuild();
                 }
@@ -233,10 +234,33 @@ namespace Blocks.Gameplay.Core
             return entries;
         }
 
-        /// <summary>The Challenge16StartFlag / Challenge16EndFlag / Challenge32StartFlag / Challenge32EndFlag prefabs (null if missing).</summary>
+        /// <summary>
+        /// The start flags since 2026-12-07: challenge_16_start_flag.glb / challenge_32_start_flag.glb (a checkered banner on
+        /// two poles, with room under it for ChallengeCourse's reward label), used straight from Assets/Maps. Without them,
+        /// the Challenge16StartFlag / Challenge32StartFlag prefabs (the full checkered wall) are used as before.
+        /// </summary>
+        private const string StartFlag16Path = GlbFolder + "/challenge_16_start_flag.glb";
+        private const string StartFlag32Path = GlbFolder + "/challenge_32_start_flag.glb";
+
+        /// <summary>The catalog's start flags aren't the banner glbs although those exist.</summary>
+        private static bool StartFlagsOutOfDate(ChallengeCatalog catalog)
+        {
+            foreach (int size in new[] { 16, 32 })
+            {
+                var banner = AssetDatabase.LoadAssetAtPath<GameObject>(size == 16 ? StartFlag16Path : StartFlag32Path);
+                if (banner == null) continue;
+                catalog.GetFlags(size, out GameObject start, out _);
+                if (start != banner) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The start flags (the banner glbs, else Challenge16StartFlag / Challenge32StartFlag) and the Challenge16EndFlag / Challenge32EndFlag prefabs (null if missing).</summary>
         private static void FindFlags(out GameObject start16, out GameObject end16, out GameObject start32, out GameObject end32)
         {
-            start16 = end16 = start32 = end32 = null;
+            start16 = AssetDatabase.LoadAssetAtPath<GameObject>(StartFlag16Path);
+            start32 = AssetDatabase.LoadAssetAtPath<GameObject>(StartFlag32Path);
+            end16 = end32 = null;
             foreach (string path in FindPrefabs(ChallengesFolder))
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);

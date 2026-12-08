@@ -93,6 +93,8 @@ namespace Blocks.Gameplay.Core
                 foreach (EventSystem eventSystem in root.GetComponentsInChildren<EventSystem>(true)) eventSystem.gameObject.SetActive(false);
                 foreach (AudioListener listener in root.GetComponentsInChildren<AudioListener>(true)) listener.enabled = false;
             }
+            // Switching its EventSystem off can leave UI Toolkit with none at all - every press then arrives twice.
+            UIToolkitEventSystemFix.Reclaim(force: true);
 
             if (document != null)
             {
@@ -140,6 +142,7 @@ namespace Blocks.Gameplay.Core
         private static void Finish()
         {
             Reset();
+            UIToolkitEventSystemFix.Reclaim(force: true); // the gameplay scene's EventSystem gets every press, once
             Closed?.Invoke();
         }
     }

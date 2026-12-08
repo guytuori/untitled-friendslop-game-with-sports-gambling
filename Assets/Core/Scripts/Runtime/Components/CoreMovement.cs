@@ -133,7 +133,11 @@ namespace Blocks.Gameplay.Core
         // 50 -> 55.74 (2026-12-02): Total Editor's corner ramp pieces slope at 54.74 degrees (their face points up the
         // cube's diagonal: arccos(1/sqrt(3))), steeper than the 45-degree straight ramps - the cobblestone ramp in
         // Dinosaur Zoo is made of them and couldn't be walked up. The user: "1 more than whatever this angle is".
-        [SerializeField] private float maxWalkableSlope = 55.74f;
+        // 2026-12-07: renamed from maxWalkableSlope. Neither 55.74 nor a later 60 ever reached the game: CorePlayer.prefab
+        // never saved the field, and the Editor keeps a loaded prefab's values across script reloads, so the player kept
+        // the 50 it had when the field was added (the Inspector showed 50) - and so did builds. A new name starts fresh
+        // from the value here. Back to the user's 55.74 ("1 more than whatever this angle is").
+        [SerializeField] private float walkableSlopeLimit = 55.74f;
         [Tooltip("Extra downward force applied when on slopes to prevent bouncing.")]
         [SerializeField] private float slopeForce = 5f;
         [Tooltip("Multiplier for raycast length when detecting slopes.")]
@@ -337,7 +341,7 @@ namespace Blocks.Gameplay.Core
             m_InitialGravity = gravity;
 
             // The prefab's Slope Limit is 89 (anything short of a sheer wall could be walked up). No steeper than ground is.
-            if (m_CharacterController != null) m_CharacterController.slopeLimit = Mathf.Min(m_CharacterController.slopeLimit, maxWalkableSlope);
+            SyncSlopeLimit();
 
             // Discover and initialize all movement abilities
             m_Abilities = new List<IMovementAbility>(GetComponents<IMovementAbility>());
@@ -351,8 +355,16 @@ namespace Blocks.Gameplay.Core
             m_Abilities.Sort((a, b) => b.Priority.CompareTo(a.Priority));
         }
 
+        /// <summary>The CharacterController's Slope Limit follows <see cref="walkableSlopeLimit"/> (also when it's changed in the Inspector in play mode).</summary>
+        private void SyncSlopeLimit()
+        {
+            if (m_CharacterController != null && !Mathf.Approximately(m_CharacterController.slopeLimit, walkableSlopeLimit))
+                m_CharacterController.slopeLimit = walkableSlopeLimit;
+        }
+
         private void Update()
         {
+            SyncSlopeLimit();
             if (!IsOwner) return;
             // Update landing timer when grounded
             if (IsGrounded)
@@ -797,8 +809,95 @@ namespace Blocks.Gameplay.Core
                 // Prevent NaN values from breaking transform
                 if (!float.IsNaN(finalMovementVector.x) && !float.IsNaN(finalMovementVector.y) && !float.IsNaN(finalMovementVector.z))
                 {
-                    m_CharacterController.Move(finalMovementVector);
+                    CollisionFlags flags = m_CharacterController.Move(finalMovementVector);
+                    if (FinalMoveCalculationOverride == null) StepUpLip(finalMovementVector, flags);
                 }
+            }
+        }
+
+        private float m_LastSlopeLog = -10f;
+
+        /// <summary>
+        /// Diagnostic (2026-12-07): pushing into a slope that should be walkable, but not getting anywhere - logs what the
+        /// CharacterController was set to, at most once a second, so a ramp that still won't climb says why.
+        /// </summary>
+        private void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (MoveInput == Vector2.zero || Time.time - m_LastSlopeLog < 1f || MovementAbilityActive()) return;
+            float angle = Vector3.Angle(hit.normal, Vector3.up);
+            if (angle < 30f || angle > walkableSlopeLimit + 0.5f) return; // flat-ish ground, or a wall
+            Vector3 v = m_CharacterController.velocity;
+            if (new Vector2(v.x, v.z).magnitude > 0.5f || v.y > 0.3f) return; // getting somewhere
+            m_LastSlopeLog = Time.time;
+            Debug.Log($"[Movement] Pushing into a {angle:0.0} degree slope ('{hit.collider.name}') without moving: slope limit {m_CharacterController.slopeLimit:0.##} " +
+                      $"(walkable up to {walkableSlopeLimit:0.##}), step offset {m_CharacterController.stepOffset:0.##}, grounded {IsGrounded}, vertical speed {m_VerticalVelocity:0.0}.");
+        }
+
+        /// <summary>The highest lip <see cref="StepUpLip"/> lifts the player over (about the capsule's radius).</summary>
+        private const float MaxLipStep = 0.3f;
+
+        /// <summary>
+        /// How sloped (degrees) the top of a lip may be for <see cref="StepUpLip"/>: floor, not ramp. 2026-12-07 (same
+        /// day): it first accepted any walkable surface, so at the foot of Dinosaur Zoo's cobblestone ramp (54.74 degrees -
+        /// climbing it, most of each step goes up rather than forward, which looked "blocked") it found the ramp itself and
+        /// kept lifting the player off it and pushing them into it in mid-air - stuck at the bottom, and sliding off it
+        /// after jumping on. A ramp is the CharacterController's job; this only lifts onto a floor.
+        /// </summary>
+        private const float MaxLipTopAngle = 20f;
+        private float m_LastLipLog = -10f;
+
+        /// <summary>
+        /// Ramp tops (2026-12-07, after the demo): players ran up the ramp into the Dinosaur Zoo visitor's center and
+        /// one between floors in Ninja Pirate Tower, and stopped dead at the top. Where a ramp meets the floor there's
+        /// often a small lip (the floor a few centimetres to a few inches higher than the ramp's last piece). Until
+        /// 2026-11-18 the CharacterController's Slope Limit was 89, so it simply slid up over a lip like that - its
+        /// rounded bottom touching the lip's edge reads as a slope. Since Slope Limit follows walkableSlopeLimit (55.74),
+        /// a lip higher than about 0.13 m reads as a wall, and on a slope the controller's own Step Offset (0.25)
+        /// doesn't reliably step it either.
+        ///
+        /// So: on the ground, pushing forward and blocked at the sides (most of this frame's move didn't happen),
+        /// with walkable ground just ahead no more than <see cref="MaxLipStep"/> above the feet and room for the body
+        /// up there - lift the player onto it and carry on. That's no more than the old Slope Limit allowed, and a
+        /// real wall (nothing walkable within reach ahead) still stops you.
+        /// </summary>
+        private void StepUpLip(Vector3 wanted, CollisionFlags flags)
+        {
+            if ((flags & CollisionFlags.Sides) == 0) return;
+            if (MovementAbilityActive() || m_VerticalVelocity > 0.1f) return; // on a rail / wall / pole, or jumping
+            if (!IsGrounded && !InCoyoteTime()) return;
+
+            Vector3 horizontal = new Vector3(wanted.x, 0f, wanted.z);
+            float want = horizontal.magnitude;
+            if (want < 0.0005f) return;
+            Vector3 direction = horizontal / want;
+            Vector3 moved = m_CharacterController.velocity * Time.deltaTime;
+            if (Vector3.Dot(new Vector3(moved.x, 0f, moved.z), direction) > want * 0.5f) return; // not really blocked
+
+            float radius = m_CharacterController.radius;
+            float height = Mathf.Max(m_CharacterController.height, radius * 2f);
+            Vector3 center = transform.TransformPoint(m_CharacterController.center);
+            Vector3 feet = center + Vector3.down * (height * 0.5f);
+
+            // Walkable ground just ahead, a little above the feet?
+            Vector3 probe = feet + direction * (radius + 0.12f) + Vector3.up * (MaxLipStep + 0.05f);
+            if (!Physics.Raycast(probe, Vector3.down, out RaycastHit hit, MaxLipStep + 0.15f, groundLayers, QueryTriggerInteraction.Ignore)) return;
+            float rise = hit.point.y - feet.y;
+            if (rise < 0.02f || rise > MaxLipStep) return;
+            if (Vector3.Angle(hit.normal, Vector3.up) > MaxLipTopAngle) return; // a ramp, not the floor at its top
+
+            // Room for the body up there?
+            Vector3 lift = Vector3.up * (rise + m_CharacterController.skinWidth + 0.01f);
+            Vector3 bottom = center + Vector3.down * (height * 0.5f - radius) + lift + direction * 0.05f;
+            Vector3 top = center + Vector3.up * (height * 0.5f - radius) + lift + direction * 0.05f;
+            if (Physics.CheckCapsule(bottom, top, radius, groundLayers, QueryTriggerInteraction.Ignore)) return;
+
+            m_CharacterController.Move(lift);
+            m_CharacterController.Move(direction * want);
+
+            if (Time.time - m_LastLipLog > 2f)
+            {
+                m_LastLipLog = Time.time;
+                Debug.Log($"[Movement] Stepped up a {rise:0.00} m lip at {hit.point} ('{hit.collider.name}') - the ramp-top fix.");
             }
         }
 
@@ -987,10 +1086,10 @@ namespace Blocks.Gameplay.Core
         }
 
         /// <summary>The steepest surface (degrees) that counts as ground.</summary>
-        public float MaxWalkableSlope => maxWalkableSlope;
+        public float MaxWalkableSlope => walkableSlopeLimit;
 
         /// <summary>A surface with this normal is flat enough to stand on (no steeper than <see cref="MaxWalkableSlope"/>).</summary>
-        public bool IsWalkable(Vector3 normal) => Vector3.Angle(normal, Vector3.up) <= maxWalkableSlope + 0.5f;
+        public bool IsWalkable(Vector3 normal) => Vector3.Angle(normal, Vector3.up) <= walkableSlopeLimit + 0.5f;
 
         /// <summary>
         /// Whether what's under the feet (the ground check sphere at <paramref name="sphere"/>) is standable: a sphere

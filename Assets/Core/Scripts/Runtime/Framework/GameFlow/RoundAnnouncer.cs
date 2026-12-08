@@ -329,6 +329,8 @@ namespace Blocks.Gameplay.Core
         private void HandleTimeChanged(float previous, float current)
         {
             if (m_Round == null || m_Round.Phase != RoundTimer.RoundPhase.Playing) return;
+            // Time put back on the clock (a challenge's time bonus, 2026-12-07): the callouts above the new time can play again.
+            if (current > previous) m_CalloutsDone.RemoveWhere(s => s < current);
             for (int i = 0; i < CalloutSeconds.Length; i++)
             {
                 int seconds = CalloutSeconds[i];

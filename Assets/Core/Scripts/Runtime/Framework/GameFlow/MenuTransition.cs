@@ -46,7 +46,7 @@ namespace Blocks.Gameplay.Core
         private static readonly HashSet<string> MenuScenes = new HashSet<string>
         {
             "MainMenu", "Settings", "GameplaySettings", "GraphicsSettings", "AudioSettings", "ChangeKeybindings",
-            "ChangeProfile", "SinglePlayer", "HostGame", "JoinGame", "JoinPublic", "JoinPrivate", "FindGames",
+            "ChangeProfile", "SinglePlayer", "HostGame", "JoinGame", "JoinPrivate", "FindGames",
             "GameBrowser", "GameLobby", "RoundResults", "FinalScore",
         };
 
@@ -56,8 +56,8 @@ namespace Blocks.Gameplay.Core
             { "MainMenu", 0 },
             { "Settings", 1 }, { "SinglePlayer", 1 }, { "JoinGame", 1 }, { "HostGame", 1 },
             { "GameplaySettings", 2 }, { "GraphicsSettings", 2 }, { "AudioSettings", 2 }, { "ChangeKeybindings", 2 },
-            { "ChangeProfile", 2 }, { "JoinPublic", 2 }, { "JoinPrivate", 2 },
-            { "FindGames", 3 }, { "GameBrowser", 3 },
+            { "ChangeProfile", 2 }, { "JoinPrivate", 2 }, { "GameBrowser", 2 },
+            { "FindGames", 3 },
             { "GameLobby", 4 },
         };
 

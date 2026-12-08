@@ -92,6 +92,13 @@ namespace Blocks.Gameplay.Core
         private int m_Selected;
         private bool m_Starting;
 
+        /// <summary>
+        /// The map under the cursor has been chosen (2026-12-07, like the Find Games filter's map grid): clicked, or A / Enter
+        /// on the grid. Until then every thumbnail is at full brightness and only the border shows the cursor; once chosen
+        /// the others gray out and the announcer says its name. Moving the cursor un-chooses it again.
+        /// </summary>
+        private bool m_Chosen;
+
         private int MapCount => maps != null ? maps.Length : 0;
         private bool PopupOpen => m_Popup != null && m_Popup.style.display == DisplayStyle.Flex;
 
@@ -310,12 +317,12 @@ namespace Blocks.Gameplay.Core
                 cell.RegisterCallback<ClickEvent>(evt =>
                 {
                     if (m_Starting) return;
-                    if (index != m_Selected)
+                    if (index != m_Selected || !m_Chosen)
                     {
                         Select(index);
-                        PlayMapChosenSound(); // clicking a map chooses it: the announcer says its name
+                        Choose(); // clicking a map chooses it: the announcer says its name
                     }
-                    if (evt.clickCount >= 2) StartPractice();
+                    if (evt.clickCount >= 2) StartPractice(); // the second click of a double-click: no second sound
                 });
                 gridRow.Add(cell);
                 m_Cells.Add(cell);
@@ -354,9 +361,11 @@ namespace Blocks.Gameplay.Core
             buttons.style.marginTop = 4;
             panel.Add(buttons);
 
+            // Start plays select.mp3 (2026-12-07): the map's name was already said when it was clicked, and saying it again
+            // on Start doubled it. (A / Enter or a double-click on the grid still says it once, as it starts.)
             m_StartButton = MenuUI.MakeButton("Start", () =>
             {
-                if (!m_Starting) PlayMapChosenSound();
+                if (!m_Starting) MenuUI.PlaySound(selectSound);
                 StartPractice();
             }, null, 180f);
             m_StartButton.style.marginRight = 12;
@@ -364,13 +373,20 @@ namespace Blocks.Gameplay.Core
             m_PopupBackButton = MenuUI.MakeButton("Back", ClosePracticePopup, cancelSound, 180f);
             buttons.Add(m_PopupBackButton);
 
-            // Grid: arrows / stick move the selection; A/Enter starts; down from the bottom row goes to the
+            // Grid: arrows / stick move the selection; A/Enter chooses the map, again starts it; down from the bottom row goes to the
             // Populate Challenges box, and down from that to Start.
             m_Grid.RegisterCallback<NavigationMoveEvent>(OnGridMove, TrickleDown.TrickleDown);
+            // A / Enter on the grid: the first press chooses the map (its name), a second one starts it (select.mp3).
             m_Grid.RegisterCallback<NavigationSubmitEvent>(evt =>
             {
                 evt.StopPropagation();
-                if (!m_Starting) PlayMapChosenSound();
+                if (m_Starting) return;
+                if (!m_Chosen)
+                {
+                    Choose();
+                    return;
+                }
+                MenuUI.PlaySound(selectSound);
                 StartPractice();
             }, TrickleDown.TrickleDown);
             m_Grid.RegisterCallback<FocusInEvent>(_ => RefreshCells());
@@ -474,6 +490,7 @@ namespace Blocks.Gameplay.Core
             SetPopupInteractable(true);
             m_Column.SetEnabled(false); // the menu behind the popup can't be reached
             m_Popup.style.display = DisplayStyle.Flex;
+            m_Chosen = false; // the cursor starts on the last map played, nothing chosen yet
             Select(Mathf.Clamp(s_LastPracticeMap, 0, MapCount - 1));
             m_Grid.Focus();
         }
@@ -515,6 +532,7 @@ namespace Blocks.Gameplay.Core
             int next = Mathf.Min(row * MapColumns + col, MapCount - 1);
             if (next != m_Selected)
             {
+                m_Chosen = false; // moving on un-chooses
                 Select(next);
                 MenuUI.PlaySound(selectSound);
             }
@@ -522,9 +540,17 @@ namespace Blocks.Gameplay.Core
 
         /// <summary>
         /// A map was chosen on Practice Map (2026-12-02, like the Host Game / Find Games map grids): clicking its thumbnail,
-        /// A / Enter on the grid, or Start. The announcer says its name (its &lt;name&gt;_filter.mp3 -
+        /// or A / Enter on the grid. (Not Start any more - 2026-12-07 - that's select.mp3.) The announcer says its name (its &lt;name&gt;_filter.mp3 -
         /// HostGameController.TryPlayMapVoice), or select.mp3 if it has no clip. Moving through the grid stays select.mp3.
+        /// Also grays out the other maps (<see cref="m_Chosen"/>).
         /// </summary>
+        private void Choose()
+        {
+            m_Chosen = true;
+            RefreshCells();
+            PlayMapChosenSound();
+        }
+
         private void PlayMapChosenSound()
         {
             string name = MapCount > 0 && m_Selected >= 0 && m_Selected < MapCount ? maps[m_Selected].displayName : null;
@@ -549,7 +575,7 @@ namespace Blocks.Gameplay.Core
             for (int i = 0; i < m_Cells.Count; i++)
             {
                 bool selected = i == m_Selected;
-                m_Cells[i].style.opacity = selected ? 1f : 0.35f;
+                m_Cells[i].style.opacity = selected || !m_Chosen ? 1f : 0.35f; // grayed only once a map is chosen
                 SetBorderColor(m_Cells[i], selected ? (gridFocused ? SelectedBorder : SelectedBorderUnfocused) : Color.clear);
             }
         }

@@ -6,10 +6,10 @@ using UnityEngine;
 namespace Blocks.Gameplay.Core
 {
     /// <summary>
-    /// What a player searching for a public game wants to see: a set of rule values plus an "All" flag
-    /// per rule. A rule whose All flag is set isn't filtered on at all. Used by the Normal / Hard / Very
-    /// Hard search presets (see <see cref="GameSearchPresets"/>) and by the Custom search screen
-    /// (HostGameController in FindGamesFilter mode).
+    /// What a player browsing public games wants to see: a set of rule values plus an "All" flag per rule. A rule
+    /// whose All flag is set isn't filtered on at all. A new filter has every rule on All (show everything) - what
+    /// Join Game > Browse Games starts with; the Game Browser's Filter Results screen (HostGameController in
+    /// FindGamesFilter mode) edits one. The Normal / Hard / Very Hard search presets were removed 2026-12-08.
     /// </summary>
     [Serializable]
     public class GameSearchFilter
@@ -23,13 +23,6 @@ namespace Blocks.Gameplay.Core
         public bool AllBonusTimes = true;
         public bool AllLives = true;
 
-        /// <summary>
-        /// When set (and AllLives isn't), Values.Lives is an exclusive minimum instead of an exact match -
-        /// only the Hard preset uses this ("more than 5 lives"). Unlimited lives always counts as more.
-        /// Editing the Lives slider on the Custom screen clears it back to an exact match.
-        /// </summary>
-        public bool LivesMoreThan;
-
         public bool AllStartingPoints = true;
         public bool AllDeathPenalties = true;
         public bool AllWagerPayouts = true;
@@ -39,17 +32,10 @@ namespace Blocks.Gameplay.Core
         /// <summary>Max Rounds (2026-11-13) isn't filtered on while this is set.</summary>
         public bool AllMaxRounds = true;
 
-        /// <summary>
-        /// When set (and AllMaxRounds isn't), Values.MaxRounds is an upper limit instead of an exact match: games
-        /// with that many rounds or fewer, never No Limit. Only the Normal search preset uses it ("up to 5"), so a
-        /// quick, casual search never lands in a long game. Editing the slider on the Custom screen clears it.
-        /// </summary>
-        public bool MaxRoundsAtMost;
-
         public bool Matches(HostGameRulesData game)
         {
             // Settings > Gameplay > Message Builder Chat Only (2026-11-10): only games whose host has it on too.
-            // Not on any search screen - it applies to every search, presets and Custom alike.
+            // Not on any search screen - it applies to every search, Quick Join and Browse Games alike.
             if (GameplaySettings.Current.MessageBuilderChatOnly && !game.MessageBuilderOnly) return false;
 
             if (!AllMaps && game.MapName != Values.MapName) return false;
@@ -57,18 +43,7 @@ namespace Blocks.Gameplay.Core
             if (!AllRoundTimes && game.RoundTimeSeconds != Values.RoundTimeSeconds) return false;
             if (!AllBonusTimes && game.BonusTimeSeconds != Values.BonusTimeSeconds) return false;
 
-            if (!AllLives)
-            {
-                if (LivesMoreThan)
-                {
-                    bool unlimited = game.Lives < 0;
-                    if (!unlimited && game.Lives <= Values.Lives) return false;
-                }
-                else if (game.Lives != Values.Lives)
-                {
-                    return false;
-                }
-            }
+            if (!AllLives && game.Lives != Values.Lives) return false;
 
             if (!AllStartingPoints && game.StartingPoints != Values.StartingPoints) return false;
             if (!AllDeathPenalties && game.DeathPenalty != Values.DeathPenalty) return false;
@@ -76,17 +51,7 @@ namespace Blocks.Gameplay.Core
             if (!AllItems && game.ItemsEnabled != Values.ItemsEnabled) return false;
             if (!AllPickups && game.PickupsEnabled != Values.PickupsEnabled) return false;
 
-            if (!AllMaxRounds)
-            {
-                if (MaxRoundsAtMost)
-                {
-                    if (!game.HasRoundLimit || game.MaxRounds > Values.MaxRounds) return false;
-                }
-                else if (game.MaxRounds != Values.MaxRounds)
-                {
-                    return false;
-                }
-            }
+            if (!AllMaxRounds && game.MaxRounds != Values.MaxRounds) return false;
             return true;
         }
 
@@ -105,55 +70,41 @@ namespace Blocks.Gameplay.Core
             AllRoundTimes = other.AllRoundTimes;
             AllBonusTimes = other.AllBonusTimes;
             AllLives = other.AllLives;
-            LivesMoreThan = other.LivesMoreThan;
             AllStartingPoints = other.AllStartingPoints;
             AllDeathPenalties = other.AllDeathPenalties;
             AllWagerPayouts = other.AllWagerPayouts;
             AllItems = other.AllItems;
             AllPickups = other.AllPickups;
             AllMaxRounds = other.AllMaxRounds;
-            MaxRoundsAtMost = other.MaxRoundsAtMost;
         }
-    }
-
-    /// <summary>
-    /// The Join Game > Public search presets. These are deliberately different from the Host Game
-    /// presets (HostGamePresets): they leave map, player count, round/bonus time and payout open. Their Starting Points
-    /// follow the host presets (500 / 400 / 300 since 2026-11-22) so each search finds games hosted on that preset.
-    /// </summary>
-    public static class GameSearchPresets
-    {
-        public static GameSearchFilter Normal => new GameSearchFilter
-        {
-            AllLives = false, AllStartingPoints = false, AllDeathPenalties = false, AllItems = false, AllPickups = false,
-            AllMaxRounds = false, MaxRoundsAtMost = true, // up to 5 rounds (2026-11-13)
-            Values = new HostGameRulesData { Lives = -1, StartingPoints = 500, DeathPenalty = 50, ItemsEnabled = true, PickupsEnabled = true, MaxRounds = 5 }
-        };
-
-        public static GameSearchFilter Hard => new GameSearchFilter
-        {
-            AllLives = false, LivesMoreThan = true, AllStartingPoints = false, AllDeathPenalties = false, AllItems = false, AllPickups = false,
-            Values = new HostGameRulesData { Lives = 5, StartingPoints = 400, DeathPenalty = 100, ItemsEnabled = true, PickupsEnabled = true }
-        };
-
-        public static GameSearchFilter VeryHard => new GameSearchFilter
-        {
-            AllLives = false, AllStartingPoints = false, AllDeathPenalties = false, AllItems = false, AllPickups = false,
-            Values = new HostGameRulesData { Lives = 1, StartingPoints = 300, DeathPenalty = -1, ItemsEnabled = false, PickupsEnabled = false }
-        };
     }
 
     /// <summary>Search state carried between the Join Game screens for as long as the game is running (not saved to disk).</summary>
     public static class GameSearch
     {
-        /// <summary>The filter the Game Browser applies - set right before it's opened.</summary>
+        /// <summary>The most games the Game Browser lists (2026-12-08).</summary>
+        public const int MaxBrowserResults = 30;
+
+        /// <summary>The filter the Game Browser applies. Join Game > Browse Games resets it to show everything; Find Games on the Filter Results screen sets it.</summary>
         public static GameSearchFilter CurrentFilter { get; set; } = new GameSearchFilter();
 
-        /// <summary>What the Custom search screen edits. Starts with every rule on All (show everything) and remembers changes between visits.</summary>
+        /// <summary>What the Filter Results screen edits: a copy of <see cref="CurrentFilter"/>, made when it's opened, so Back there changes nothing.</summary>
         public static GameSearchFilter CustomFilter { get; set; } = new GameSearchFilter();
 
-        /// <summary>Scene the Game Browser's Back returns to (the public presets menu or the Custom screen). Empty = the browser's own default.</summary>
-        public static string BrowserBackScene { get; set; } = "";
+        /// <summary>
+        /// Set by the Filter Results screen's Back: the Game Browser shows <see cref="BrowserResults"/> again exactly as
+        /// they were (same rows, same status line, same row focused) instead of querying for games. Cleared once used.
+        /// </summary>
+        public static bool RestoreBrowserResults { get; set; }
+
+        /// <summary>The rows the Game Browser last showed (see <see cref="RestoreBrowserResults"/>). Null before the first query.</summary>
+        public static List<GameSessionListing> BrowserResults { get; set; }
+
+        /// <summary>The Game Browser's status line for <see cref="BrowserResults"/>.</summary>
+        public static string BrowserStatus { get; set; } = "";
+
+        /// <summary>The Game Browser row that had focus when it was left (-1 = none).</summary>
+        public static int BrowserFocusedRow { get; set; } = -1;
     }
 
     /// <summary>One hosted game as shown in the Game Browser. For real games SessionName is the room code.</summary>
@@ -162,7 +113,7 @@ namespace Blocks.Gameplay.Core
         public string SessionName;
         public int PlayerCount;
 
-        /// <summary>When the host created the game (Unix seconds, UTC) - lists are sorted oldest first. 0 if unknown.</summary>
+        /// <summary>When the host created the game (Unix seconds, UTC) - lists are sorted oldest (open longest) first. 0 if unknown.</summary>
         public int CreatedUnixSeconds;
         public HostGameRulesData Rules;
     }
@@ -231,8 +182,8 @@ namespace Blocks.Gameplay.Core
 
     /// <summary>
     /// Fake hosted games for building and testing the Game Browser before real hosting exists. Always the
-    /// same list (fixed seed). Roughly 70% of the games use one of the Host Game presets' core rules
-    /// unchanged, so the Normal / Hard / Very Hard searches each find some results.
+    /// same list (fixed seed). Roughly 70% of the games keep the Host Game screen's default lives, points and
+    /// items, so filtering on those finds some results.
     /// </summary>
     public class SampleGameSessionSource : IGameSessionSource
     {
@@ -245,11 +196,12 @@ namespace Blocks.Gameplay.Core
         };
 
         private static readonly int[] MaxPlayerChoices = { 4, 6, 8, 10, 12, 16 };
-        private static readonly int[] RoundTimeChoices = { 60, 90, 120, 150, 180, 240, 300, 360, 420, 480 };
-        private static readonly int[] BonusTimeChoices = { 60, 90, 120, 150, 180, 240, 300, 360, 420, 480 }; // same as Round Time (2026-11-15)
+        private static readonly int[] RoundTimeChoices = { 60, 90, 120, 150, 180, 210, 240, 270, 300 };
+        private static readonly int[] BonusTimeChoices = RoundTimeChoices; // same as Round Time (2026-11-15)
+        private static readonly int[] MaxRoundsChoices = { 1, 2, 3, 4, 5, 6, 7, 8, 9, -1 };
         private static readonly int[] LivesChoices = { 1, 3, 5, 10, 20, -1 };
-        private static readonly int[] StartingPointsChoices = { 0, 100, 500, 1000, 1500, 2000 };
-        private static readonly int[] DeathPenaltyChoices = { 0, 25, 50, 100, 200, 500, -1 };
+        private static readonly int[] StartingPointsChoices = { 0, 100, 500, 800, 1000 };
+        private static readonly int[] DeathPenaltyChoices = { 0, 25, 50, 75, 100, -1 };
         private static readonly float[] WagerPayoutChoices = { 2.5f, 3f, 3.5f, 4f, 4.5f, 5f };
 
         private List<GameSessionListing> m_Sessions;
@@ -265,16 +217,16 @@ namespace Blocks.Gameplay.Core
         private static List<GameSessionListing> Generate()
         {
             var random = new System.Random(1234);
-            HostGameRulesData[] presets = { HostGamePresets.Normal, HostGamePresets.Hard, HostGamePresets.VeryHard };
             var sessions = new List<GameSessionListing>(SessionCount);
 
             for (int i = 0; i < SessionCount; i++)
             {
-                HostGameRulesData rules = presets[i % presets.Length].Clone();
+                var rules = new HostGameRulesData();
                 rules.MapName = MapNames[random.Next(MapNames.Length)];
                 rules.MaxPlayers = MaxPlayerChoices[random.Next(MaxPlayerChoices.Length)];
                 rules.RoundTimeSeconds = RoundTimeChoices[random.Next(RoundTimeChoices.Length)];
                 rules.BonusTimeSeconds = BonusTimeChoices[random.Next(BonusTimeChoices.Length)];
+                rules.MaxRounds = MaxRoundsChoices[random.Next(MaxRoundsChoices.Length)];
                 rules.WagerPayout = WagerPayoutChoices[random.Next(WagerPayoutChoices.Length)];
 
                 if (random.NextDouble() > 0.7)
@@ -290,6 +242,7 @@ namespace Blocks.Gameplay.Core
                 {
                     SessionName = $"Sample Game {i + 1}",
                     PlayerCount = 1 + random.Next(rules.MaxPlayers - 1),
+                    CreatedUnixSeconds = 1_800_000_000 + i * 60 + random.Next(60),
                     Rules = rules
                 });
             }
@@ -306,6 +259,6 @@ namespace Blocks.Gameplay.Core
         public static string DeathPenalty(int penalty) => penalty < 0 ? Loc.T("All") : penalty.ToString(CultureInfo.InvariantCulture);
         public static string Payout(float payout) => payout.ToString("0.#", CultureInfo.InvariantCulture);
         public static string OnOff(bool on) => Loc.T(on ? "On" : "Off");
-        public static string MaxRounds(int rounds) => rounds > 0 ? rounds.ToString(CultureInfo.InvariantCulture) : Loc.T("No Limit");
+        public static string MaxRounds(int rounds) => rounds > 0 ? rounds.ToString(CultureInfo.InvariantCulture) : Loc.T("Unlimited");
     }
 }

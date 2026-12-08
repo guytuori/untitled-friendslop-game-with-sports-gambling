@@ -8,11 +8,14 @@ using UnityEngine.UIElements;
 namespace Blocks.Gameplay.Core
 {
     /// <summary>
-    /// The Game Browser: a scrollable table of hosted public games matching
-    /// <see cref="GameSearch.CurrentFilter"/> (set by the Normal / Hard / Very Hard search presets or by
-    /// Find Games on the Custom screen). One row per game - name, map, players, and every rule - with Back
-    /// (bottom-left) and Refresh (bottom-right). Selecting a row joins that game (by its room code) and
-    /// opens the pre-match lobby (GameLobbyController).
+    /// The Game Browser (Join Game > Browse Games): a scrollable table of hosted public games matching
+    /// <see cref="GameSearch.CurrentFilter"/> - every game when opened from Join Game, or what Find Games on the
+    /// Filter Results screen asked for. Games open the longest come first, at most
+    /// <see cref="GameSearch.MaxBrowserResults"/> of them (2026-12-08). One row per game - name, map, players, and
+    /// every rule - with Filter Results (top-right; opens the FindGames filter screen on a copy of this filter),
+    /// Back (bottom-left) and Refresh (bottom-right). Back on the filter screen comes back to this list exactly as it
+    /// was, without searching again (<see cref="GameSearch.RestoreBrowserResults"/>). Selecting a row joins that
+    /// game (by its room code) and opens the pre-match lobby (GameLobbyController).
     ///
     /// Where the games come from is an <see cref="IGameSessionSource"/>: <see cref="FusionGameSessionSource"/>
     /// (real public games through Photon Fusion 2's session lobby, updating live as games open, fill and
@@ -20,15 +23,19 @@ namespace Blocks.Gameplay.Core
     /// is on. The Fusion lobby connection is closed when this screen closes.
     ///
     /// Navigation is explicit, like the other GameFlow screens: Up/Down move through the rows (the table
-    /// scrolls to keep the focused row visible), Down from the last row reaches Refresh, Left/Right move
-    /// between Back and Refresh, and Up from either returns to the last focused row. B/Esc goes back. The
+    /// scrolls to keep the focused row visible), Up from the first row reaches Filter Results (Down from it
+    /// returns), Down from the last row reaches Refresh, Left/Right move between Back and Refresh, and Up from
+    /// either returns to the last focused row (Filter Results when there are none). B/Esc goes back. The
     /// mouse wheel scrolls the table and clicking a row selects it.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public class GameBrowserController : MonoBehaviour
     {
-        [Tooltip("Scene Back returns to if the screen that opened the browser didn't set one (see GameSearch.BrowserBackScene).")]
-        [SerializeField] private string defaultBackSceneName = "JoinPublic";
+        [Tooltip("Scene Back returns to.")]
+        [SerializeField] private string backSceneName = "JoinGame";
+
+        [Tooltip("Scene Filter Results opens (HostGameController in FindGamesFilter mode).")]
+        [SerializeField] private string filterSceneName = "FindGames";
 
         [Tooltip("Show fake games instead of real ones from Fusion - for testing the table layout.")]
         [SerializeField] private bool useSampleSessions = false;
@@ -59,7 +66,7 @@ namespace Blocks.Gameplay.Core
             new Column { Header = "PENALTY", Weight = 0.9f, Value = s => GameRulesFormat.DeathPenalty(s.Rules.DeathPenalty) },
             // PAYOUT removed 2026-11-17: a winning prediction share always pays 100.
             new Column { Header = "ITEMS", Weight = 0.7f, Value = s => GameRulesFormat.OnOff(s.Rules.ItemsEnabled) },
-            new Column { Header = "PICKUPS", Weight = 0.8f, Value = s => GameRulesFormat.OnOff(s.Rules.PickupsEnabled) },
+            new Column { Header = "PICKUP " + StarLabel.Token, Weight = 0.8f, Value = s => GameRulesFormat.OnOff(s.Rules.PickupsEnabled) }, // renamed 2026-12-08
             // Message Builder Chat Only games (2026-11-10): "Builder" - only the message builder; "Typed" - anything goes.
             new Column { Header = "CHAT", Weight = 0.8f, Value = s => Loc.T(s.Rules.MessageBuilderOnly ? "Builder" : "Typed") },
         };
@@ -72,6 +79,7 @@ namespace Blocks.Gameplay.Core
         private Label m_StatusLabel;
         private Button m_BackButton;
         private Button m_RefreshButton;
+        private Button m_FilterButton;
         private readonly List<Button> m_Rows = new List<Button>();
         private int m_LastFocusedRow;
         private bool m_Joining;
@@ -111,7 +119,7 @@ namespace Blocks.Gameplay.Core
             header.style.borderBottomColor = HeaderText;
             foreach (Column column in Columns)
             {
-                Label label = MakeCell(column.Header, column.Weight);
+                VisualElement label = MakeHeaderCell(column.Header, column.Weight);
                 label.style.color = HeaderText;
                 header.Add(label);
             }
@@ -134,12 +142,84 @@ namespace Blocks.Gameplay.Core
             m_RefreshButton.style.bottom = 40;
             root.Add(m_RefreshButton);
 
+            m_FilterButton = MenuUI.MakeButton("Filter Results", OnFilterResults, selectSound);
+            m_FilterButton.style.position = Position.Absolute;
+            m_FilterButton.style.right = 40;
+            m_FilterButton.style.top = 24;
+            root.Add(m_FilterButton);
+
             m_BackButton.RegisterCallback<NavigationMoveEvent>(evt => OnBottomButtonMove(evt, m_BackButton));
             m_RefreshButton.RegisterCallback<NavigationMoveEvent>(evt => OnBottomButtonMove(evt, m_RefreshButton));
+            m_FilterButton.RegisterCallback<NavigationMoveEvent>(OnFilterButtonMove);
 
             MenuUI.RegisterCancelAsBack(root, cancelSound, OnBack);
 
-            Refresh();
+            if (GameSearch.RestoreBrowserResults && GameSearch.BrowserResults != null)
+            {
+                // Back from Filter Results: the list exactly as it was, no new search.
+                GameSearch.RestoreBrowserResults = false;
+                ShowCachedResults();
+            }
+            else
+            {
+                GameSearch.RestoreBrowserResults = false;
+                Refresh();
+            }
+        }
+
+        private void ShowCachedResults()
+        {
+            BuildRows(GameSearch.BrowserResults);
+            m_StatusLabel.text = GameSearch.BrowserStatus;
+            if (m_Rows.Count > 0)
+            {
+                m_LastFocusedRow = Mathf.Clamp(GameSearch.BrowserFocusedRow, 0, m_Rows.Count - 1);
+                MenuUIFocusRow(m_LastFocusedRow);
+                // The row may be below the fold - scroll to it once the table has been laid out.
+                Button row = m_Rows[m_LastFocusedRow];
+                row.RegisterCallback<GeometryChangedEvent>(ScrollToRowOnce);
+            }
+            else
+            {
+                MenuUI.FocusFirst(m_FilterButton);
+            }
+        }
+
+        private void ScrollToRowOnce(GeometryChangedEvent evt)
+        {
+            var row = (Button)evt.target;
+            row.UnregisterCallback<GeometryChangedEvent>(ScrollToRowOnce);
+            m_Scroll.ScrollTo(row);
+        }
+
+        /// <summary>A header cell; "PICKUP ★" gets the star drawn as the icon (the font has no ★).</summary>
+        private static VisualElement MakeHeaderCell(string text, float weight)
+        {
+            if (!text.Contains(StarLabel.Token)) return MakeCell(text, weight);
+
+            var cell = new VisualElement();
+            cell.style.flexDirection = FlexDirection.Row;
+            cell.style.alignItems = Align.Center;
+            cell.style.flexGrow = weight;
+            cell.style.flexShrink = 1;
+            cell.style.flexBasis = 0;
+            cell.style.overflow = Overflow.Hidden;
+            cell.style.marginRight = 4;
+            cell.style.fontSize = 15;
+
+            var words = new Label(text.Substring(0, text.IndexOf(StarLabel.Token, StringComparison.Ordinal)).Trim());
+            words.style.marginLeft = 0;
+            words.style.marginRight = 0;
+            words.style.paddingLeft = 0;
+            words.style.paddingRight = 0;
+            words.style.whiteSpace = WhiteSpace.NoWrap;
+            cell.Add(words);
+
+            var star = new StarLabel(StarLabel.Token);
+            star.style.marginLeft = 3;
+            star.style.flexShrink = 0;
+            cell.Add(star);
+            return cell;
         }
 
         private static VisualElement MakeRowContainer()
@@ -189,6 +269,7 @@ namespace Blocks.Gameplay.Core
             if (m_Joining) return;
 
             int focusedRow = m_Rows.FindIndex(r => r.focusController?.focusedElement == r);
+            bool filterFocused = m_FilterButton.focusController?.focusedElement == m_FilterButton;
 
             GameSearchFilter filter = GameSearch.CurrentFilter ?? new GameSearchFilter();
             var matches = new List<GameSessionListing>();
@@ -196,7 +277,7 @@ namespace Blocks.Gameplay.Core
             {
                 if (session.Rules != null && filter.Matches(session.Rules)) matches.Add(session);
             }
-            // Oldest first (the live Fusion list already is; this keeps any other source consistent).
+            // Open longest first (the live Fusion list already is; this keeps any other source consistent).
             // List.Sort isn't stable, so sort on the original position too.
             var order = new Dictionary<GameSessionListing, int>();
             for (int i = 0; i < matches.Count; i++) order[matches[i]] = i;
@@ -206,13 +287,24 @@ namespace Blocks.Gameplay.Core
                 return byAge != 0 ? byAge : order[a].CompareTo(order[b]);
             });
 
+            int total = matches.Count;
+            if (matches.Count > GameSearch.MaxBrowserResults) matches.RemoveRange(GameSearch.MaxBrowserResults, matches.Count - GameSearch.MaxBrowserResults);
+
             BuildRows(matches);
 
-            m_StatusLabel.text = matches.Count == 0
-                ? "No games match these filters."
-                : matches.Count == 1 ? "1 game found." : Loc.F("{0} games found.", matches.Count);
+            m_StatusLabel.text = total == 0 ? "No games match these filters."
+                : total == 1 ? "1 game found."
+                : total > matches.Count ? Loc.F("{0} games found - showing the {1} open longest.", total, matches.Count)
+                : Loc.F("{0} games found.", total);
 
-            if (m_Rows.Count > 0 && (focusedRow >= 0 || !IsAnythingFocused()))
+            GameSearch.BrowserResults = matches;
+            GameSearch.BrowserStatus = m_StatusLabel.text;
+
+            if (filterFocused)
+            {
+                // leave focus on Filter Results
+            }
+            else if (m_Rows.Count > 0 && (focusedRow >= 0 || !IsAnythingFocused()))
             {
                 m_LastFocusedRow = Mathf.Clamp(focusedRow, 0, m_Rows.Count - 1);
                 MenuUIFocusRow(m_LastFocusedRow);
@@ -298,7 +390,8 @@ namespace Blocks.Gameplay.Core
             switch (evt.direction)
             {
                 case NavigationMoveEvent.Direction.Up:
-                    MenuUIFocusRow(index - 1);
+                    if (index > 0) MenuUIFocusRow(index - 1);
+                    else m_FilterButton.Focus();
                     break;
                 case NavigationMoveEvent.Direction.Down:
                     if (index + 1 < m_Rows.Count) MenuUIFocusRow(index + 1);
@@ -321,9 +414,30 @@ namespace Blocks.Gameplay.Core
                     if (from == m_BackButton) m_RefreshButton.Focus();
                     break;
                 case NavigationMoveEvent.Direction.Up:
-                    MenuUIFocusRow(Mathf.Clamp(m_LastFocusedRow, 0, m_Rows.Count - 1));
+                    if (m_Rows.Count > 0) MenuUIFocusRow(Mathf.Clamp(m_LastFocusedRow, 0, m_Rows.Count - 1));
+                    else m_FilterButton.Focus();
                     break;
             }
+        }
+
+        private void OnFilterButtonMove(NavigationMoveEvent evt)
+        {
+            evt.PreventDefault();
+            evt.StopPropagation();
+
+            if (evt.direction != NavigationMoveEvent.Direction.Down) return;
+            if (m_Rows.Count > 0) MenuUIFocusRow(0);
+            else m_RefreshButton.Focus();
+        }
+
+        /// <summary>Opens the filter screen on a copy of this list's filter; its Back comes back to this list as it is now.</summary>
+        private void OnFilterResults()
+        {
+            if (m_Joining) return;
+            GameSearch.CustomFilter = (GameSearch.CurrentFilter ?? new GameSearchFilter()).Clone();
+            GameSearch.BrowserFocusedRow = m_Rows.FindIndex(r => r.focusController?.focusedElement == r);
+            if (GameSearch.BrowserFocusedRow < 0 && m_Rows.Count > 0) GameSearch.BrowserFocusedRow = m_LastFocusedRow;
+            MenuTransition.LoadScene(filterSceneName);
         }
 
         private async void OnRowSelected(GameSessionListing session)
@@ -356,8 +470,7 @@ namespace Blocks.Gameplay.Core
         private void OnBack()
         {
             if (m_Joining) return;
-            string target = string.IsNullOrEmpty(GameSearch.BrowserBackScene) ? defaultBackSceneName : GameSearch.BrowserBackScene;
-            MenuTransition.LoadScene(target);
+            MenuTransition.LoadScene(backSceneName);
         }
     }
 }

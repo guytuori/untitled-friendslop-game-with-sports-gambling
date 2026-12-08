@@ -15,8 +15,11 @@ namespace Blocks.Gameplay.Core
     /// DISMISS, and the next three waiting below it, dimmer. Answered with the Wager Yes / Wager No / Dismiss
     /// Wager keys from Change Keybindings (1 / 2 / 3, or RB / RT / LT by default), or by clicking while the
     /// cursor is free. Only wagers this player can bet on are listed: still open for betting, not about
-    /// themselves (unless they're alone), not dismissed, and not after they've finished the round. Each row shows
-    /// how long betting stays open.
+    /// themselves (unless they're alone), not dismissed, and not after they've finished the round. Each row has a
+    /// little pie timer for how long betting stays open (2026-12-08, was "10s, 9s..."): green, yellow from 5 s, red from
+    /// 2.5 s and pulsing. Dismissing tells the master (WagerManager.Dismiss), since betting closes - and the wager
+    /// starts - once everyone has answered. The current wager's {key words} are highlighted yellow, and DISMISS is
+    /// yellow so it stands out (2026-12-08: a playtester didn't spot the gray one).
     ///
     /// SHARES (2026-11-17): YES / NO buys shares at the shown price (a winning share pays 100) - as many as the
     /// Purchase Multiplier (3 / A by default; cycles x1 -> x2 -> x3; x5 dropped 2026-11-22). One press per wager: YES, NO or DISMISS,
@@ -50,7 +53,7 @@ namespace Blocks.Gameplay.Core
 
         private static readonly Color YesColor = new Color(0.1f, 0.55f, 0.15f);
         private static readonly Color NoColor = new Color(0.85f, 0.1f, 0.1f);
-        private static readonly Color DismissColor = new Color(0.45f, 0.45f, 0.45f);
+        private static readonly Color DismissColor = new Color(1f, 0.8f, 0.1f); // yellow since 2026-12-08 (was gray)
 
         private class TickerRow
         {
@@ -59,7 +62,10 @@ namespace Blocks.Gameplay.Core
             public Button Yes;
             public Button No;
             public Button Dismiss;
-            public Label Timer;
+            public WagerPieTimer Pie;
+            /// <summary>Time.unscaledTime betting closes, and how long it was open for - the pie runs off these every frame.</summary>
+            public float BettingEnd;
+            public float BettingTotal;
             public Label Multiplier;
             public int WagerId = -1;
         }
@@ -170,6 +176,16 @@ namespace Blocks.Gameplay.Core
                 row.Root.style.borderTopColor = row.Root.style.borderBottomColor = row.Root.style.borderLeftColor = row.Root.style.borderRightColor = border;
                 row.Root.style.opacity = current ? 1f : 0.85f - 0.15f * i;
 
+                // The betting countdown pie (2026-12-08), at the row's left - bottom-left on the current one (the mockup).
+                row.Pie = new WagerPieTimer(current ? 22f : 14f);
+                row.Pie.style.marginRight = 8;
+                if (current)
+                {
+                    row.Pie.style.alignSelf = Align.FlexEnd;
+                    row.Pie.style.marginBottom = 6;
+                }
+                row.Root.Add(row.Pie);
+
                 row.Text = new Label("");
                 row.Text.style.flexGrow = 1;
                 row.Text.style.flexShrink = 1;
@@ -203,15 +219,7 @@ namespace Blocks.Gameplay.Core
                 row.Text.style.textOverflow = current ? TextOverflow.Clip : TextOverflow.Ellipsis;
                 row.Root.Add(row.Text);
 
-                // Seconds left to bet, and (current row) the purchase multiplier.
-                row.Timer = new Label("");
-                row.Timer.style.color = new Color(0.35f, 0.35f, 0.35f);
-                row.Timer.style.fontSize = current ? 14 : 12;
-                row.Timer.style.minWidth = 34;
-                row.Timer.style.unityTextAlign = TextAnchor.MiddleRight;
-                row.Timer.style.marginLeft = 6;
-                row.Root.Add(row.Timer);
-
+                // The purchase multiplier (current row).
 
                 if (current)
                 {
@@ -224,9 +232,9 @@ namespace Blocks.Gameplay.Core
                 }
 
                 int index = i;
-                row.Yes = MakeTickerButton(YesColor, current, () => Answer(index, AnswerKind.Yes));
-                row.No = MakeTickerButton(NoColor, current, () => Answer(index, AnswerKind.No));
-                row.Dismiss = MakeTickerButton(DismissColor, current, () => Answer(index, AnswerKind.Dismiss));
+                row.Yes = MakeTickerButton(YesColor, Color.white, current, () => Answer(index, AnswerKind.Yes));
+                row.No = MakeTickerButton(NoColor, Color.white, current, () => Answer(index, AnswerKind.No));
+                row.Dismiss = MakeTickerButton(DismissColor, Color.black, current, () => Answer(index, AnswerKind.Dismiss));
                 row.Root.Add(row.Yes);
                 row.Root.Add(row.No);
                 row.Root.Add(row.Dismiss);
@@ -237,12 +245,12 @@ namespace Blocks.Gameplay.Core
             }
         }
 
-        private static Button MakeTickerButton(Color color, bool current, Action onClick)
+        private static Button MakeTickerButton(Color color, Color textColor, bool current, Action onClick)
         {
             var button = new Button(onClick) { focusable = false };
             MenuUI.ApplyButtonFont(button);
             button.style.backgroundColor = color;
-            button.style.color = Color.white;
+            button.style.color = textColor;
             button.style.fontSize = current ? 15 : 12;
             button.style.width = current ? 132 : 92;
             button.style.height = current ? 34 : 26;
@@ -407,6 +415,18 @@ namespace Blocks.Gameplay.Core
             }
 
             ScrollPhone(Time.unscaledDeltaTime);
+            UpdatePies();
+        }
+
+        /// <summary>Every frame, so the pies sweep smoothly and the red one pulses (the rows themselves refresh every 0.2 s).</summary>
+        private void UpdatePies()
+        {
+            float now = Time.unscaledTime;
+            foreach (TickerRow row in m_Rows)
+            {
+                if (row.WagerId < 0 || row.Pie == null) continue;
+                row.Pie.Set(Mathf.Max(0f, row.BettingEnd - now), row.BettingTotal, now);
+            }
         }
 
         // =====================================================================================
@@ -444,7 +464,8 @@ namespace Blocks.Gameplay.Core
                 WagerManager.WagerView view = m_Offers[i];
                 row.Root.style.display = DisplayStyle.Flex;
                 row.WagerId = view.Id;
-                row.Text.text = view.Text;
+                // The current wager's key words highlighted (2026-12-08); the queued ones plain.
+                row.Text.text = i == 0 ? view.HighlightedText : view.Text;
                 if (i == 0) FitCurrentText(row.Text);
 
                 string yesKey = i == 0 ? KeyHint(m_Bindings.Keyboard.BetYes, m_Bindings.Gamepad.BetYes, gamepadHints) : "";
@@ -456,7 +477,8 @@ namespace Blocks.Gameplay.Core
                 StarLabel.SetButtonText(row.No, Loc.F("NO {0}", StarLabel.Amount(view.NoCost * shares)) + noKey);
                 row.Dismiss.text = Loc.T("DISMISS") + dismissKey;
 
-                row.Timer.text = Mathf.CeilToInt(view.BettingSecondsLeft) + "s";
+                row.BettingEnd = Time.unscaledTime + view.BettingSecondsLeft;
+                row.BettingTotal = view.BettingSecondsTotal > 0f ? view.BettingSecondsTotal : 10f;
                 if (row.Multiplier != null)
                 {
                     string multKey = KeyHint(m_Bindings.Keyboard.BetMultiplier, m_Bindings.Gamepad.BetMultiplier, gamepadHints);
@@ -507,6 +529,7 @@ namespace Blocks.Gameplay.Core
             if (kind == AnswerKind.Dismiss)
             {
                 m_Dismissed.Add(view.Id);
+                m_Manager.Dismiss(view.Id); // an answer too: betting closes once everyone has answered (2026-12-08)
             }
             else
             {
@@ -1009,6 +1032,91 @@ namespace Blocks.Gameplay.Core
             // Same labels as the Change Keybindings screen (L1/R1/L2/R2, Nintendo-style face buttons).
             string name = gamepad ? ControlNames.Gamepad(gamepadControl) : ControlNames.Keyboard(keyboardControl);
             return string.IsNullOrEmpty(name) ? "" : $"  [{name}]";
+        }
+    }
+
+    /// <summary>
+    /// The ticker's betting countdown (2026-12-08, the user's mockup): a little pie that starts as a full green circle
+    /// and is eaten away clockwise from the top as betting time runs out - yellow from <see cref="YellowSeconds"/> left,
+    /// red from <see cref="RedSeconds"/>, pulsing while red.
+    /// </summary>
+    public class WagerPieTimer : VisualElement
+    {
+        public const float YellowSeconds = 5f;
+        public const float RedSeconds = 2.5f;
+
+        private static readonly Color Green = new Color(0.15f, 0.72f, 0.2f);
+        private static readonly Color Yellow = new Color(1f, 0.8f, 0.1f);
+        private static readonly Color Red = new Color(0.9f, 0.12f, 0.1f);
+
+        private float m_Fraction = 1f;
+        private Color m_Color = Green;
+
+        public WagerPieTimer(float size)
+        {
+            pickingMode = PickingMode.Ignore;
+            style.width = size;
+            style.height = size;
+            style.flexShrink = 0;
+            style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(50));
+            generateVisualContent += Draw;
+        }
+
+        /// <param name="secondsLeft">Betting time left.</param>
+        /// <param name="totalSeconds">How long betting was open for (a full circle).</param>
+        /// <param name="time">The clock the pulse runs on.</param>
+        public void Set(float secondsLeft, float totalSeconds, float time)
+        {
+            float fraction = totalSeconds > 0f ? Mathf.Clamp01(secondsLeft / totalSeconds) : 0f;
+            Color color = secondsLeft <= RedSeconds ? Red : secondsLeft <= YellowSeconds ? Yellow : Green;
+            if (Mathf.Abs(fraction - m_Fraction) > 0.002f || color != m_Color)
+            {
+                m_Fraction = fraction;
+                m_Color = color;
+                MarkDirtyRepaint();
+            }
+
+            float pulse = secondsLeft > 0f && secondsLeft <= RedSeconds ? 1f + 0.2f * Mathf.Abs(Mathf.Sin(time * Mathf.PI * 2.5f)) : 1f;
+            style.scale = new Scale(new Vector2(pulse, pulse));
+        }
+
+        private void Draw(MeshGenerationContext context)
+        {
+            Rect rect = contentRect;
+            float radius = Mathf.Min(rect.width, rect.height) * 0.5f - 1f;
+            if (radius <= 0f) return;
+            Vector2 center = rect.center;
+            Painter2D painter = context.painter2D;
+
+            // A faint disc behind, so the eaten-away part still reads as part of the timer.
+            painter.fillColor = new Color(0f, 0f, 0f, 0.12f);
+            painter.BeginPath();
+            painter.Arc(center, radius, Angle.Degrees(0f), Angle.Degrees(360f));
+            painter.Fill();
+
+            if (m_Fraction > 0.001f)
+            {
+                painter.fillColor = m_Color;
+                painter.BeginPath();
+                if (m_Fraction >= 0.999f)
+                {
+                    painter.Arc(center, radius, Angle.Degrees(0f), Angle.Degrees(360f));
+                }
+                else
+                {
+                    // What's left: from where the used-up part ends (clockwise from 12 o'clock) round to 12 o'clock.
+                    painter.MoveTo(center);
+                    painter.Arc(center, radius, Angle.Degrees(-90f + 360f * (1f - m_Fraction)), Angle.Degrees(270f));
+                    painter.ClosePath();
+                }
+                painter.Fill();
+            }
+
+            painter.strokeColor = new Color(0f, 0f, 0f, 0.55f);
+            painter.lineWidth = 1.2f;
+            painter.BeginPath();
+            painter.Arc(center, radius, Angle.Degrees(0f), Angle.Degrees(360f));
+            painter.Stroke();
         }
     }
 }

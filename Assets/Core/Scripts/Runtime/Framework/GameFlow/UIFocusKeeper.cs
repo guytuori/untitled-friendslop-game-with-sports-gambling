@@ -37,10 +37,14 @@ namespace Blocks.Gameplay.Core
         /// <summary>Seconds between searches for a focused panel the EventSystem isn't pointing at.</summary>
         private const float ScanInterval = 0.1f;
 
+        /// <summary>Seconds between checks that UI Toolkit still has an EventSystem (<see cref="UIToolkitEventSystemFix"/>).</summary>
+        private const float EventSystemCheckInterval = 0.25f;
+
         private static UIFocusKeeper s_Instance;
 
         private EventSystem m_EventSystem;
         private float m_NextScan;
+        private float m_NextEventSystemCheck;
         private VisualElement m_LastFocused;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -58,8 +62,17 @@ namespace Blocks.Gameplay.Core
             // A different style of pad picked up (Switch <-> Xbox): the menus' A / B follow it (GamepadUIBindingFix).
             GamepadUIBindingFix.ReapplyIfPadChanged();
 
+            // UI Toolkit lost track of the EventSystem (one was switched off): put it back, or every press arrives twice.
+            if (Time.unscaledTime >= m_NextEventSystemCheck)
+            {
+                m_NextEventSystemCheck = Time.unscaledTime + EventSystemCheckInterval;
+                UIToolkitEventSystemFix.Reclaim(force: false);
+                ChatEnterGuard.HookPanels(); // Enter opens the chat OR selects, not both
+            }
+
             EventSystem eventSystem = EventSystem.current;
             if (eventSystem == null) return;
+            ChatEnterGuard.Tick(eventSystem); // Space selects where Enter belongs to the chat
 
             if (eventSystem != m_EventSystem)
             {

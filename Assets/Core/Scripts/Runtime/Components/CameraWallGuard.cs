@@ -22,6 +22,13 @@ namespace Blocks.Gameplay.Core
     ///     the current field of view, so a camera pressed up to a wall doesn't show through it.
     ///   - when the camera ends up closer than <see cref="HideCharacterDistance"/> to the look target (inside the
     ///     character), the local player's own model stops drawing (it still casts its shadow) until it moves out.
+    ///
+    /// PASS-THROUGH OBJECTS (2026-12-07): the camera goes straight through poles (bars and upright poles), grind rails
+    /// and wall-climb walls - on a pole the camera could get shoved up against you and the pole, and on a climbing wall
+    /// it was hard to find a good angle. Their colliders get the <see cref="PassThroughTag"/> tag (<see cref="TagPassThroughObjects"/>,
+    /// once a second - challenges are placed after the scene loads), which the Deoccluder is told to ignore
+    /// (CoreCameraController sets its Ignore Tag) and this guard's own cast skips. The player still bumps into, grabs
+    /// and climbs them as before - only the camera ignores them. A real wall nearby still stops the camera.
     /// </summary>
     [AddComponentMenu("")] // added by code
     public class CameraWallGuard : CinemachineExtension
@@ -35,7 +42,15 @@ namespace Blocks.Gameplay.Core
         /// <summary>The largest near clip plane used (the camera's usual one).</summary>
         private const float MaxNearClip = 0.3f;
 
+        /// <summary>
+        /// The tag the camera ignores. Re-uses the project's existing "grind" tag (nothing in the code reads it, and the
+        /// rails it was made for should be passed through too) - a new tag would have to be added in the Tag Manager first.
+        /// </summary>
+        public const string PassThroughTag = "grind";
+
         private static int s_Mask = -1;
+        private static float s_NextTagging;
+        private static readonly RaycastHit[] s_Hits = new RaycastHit[16];
 
         private readonly Dictionary<Renderer, ShadowCastingMode> m_Hidden = new Dictionary<Renderer, ShadowCastingMode>();
         private float m_NextRendererRefresh;
@@ -76,18 +91,71 @@ namespace Blocks.Gameplay.Core
             Vector3 toCamera = camera - origin;
             float distance = toCamera.magnitude;
 
+            TagPassThroughObjects();
+
             if (distance > 0.001f)
             {
                 Vector3 direction = toCamera / distance;
-                if (Physics.SphereCast(origin, Radius, direction, out RaycastHit hit, distance, Mask, QueryTriggerInteraction.Ignore))
+                if (TryNearestBlock(origin, direction, distance, out float blocked))
                 {
-                    Vector3 safe = origin + direction * hit.distance;
+                    Vector3 safe = origin + direction * blocked;
                     state.PositionCorrection += safe - camera;
-                    distance = hit.distance;
+                    distance = blocked;
                 }
             }
 
             HideCharacter(target, distance < HideCharacterDistance);
+        }
+
+        /// <summary>The nearest level geometry the sphere cast meets, skipping pass-through objects (poles, rails, climbing walls).</summary>
+        private static bool TryNearestBlock(Vector3 origin, Vector3 direction, float distance, out float nearest)
+        {
+            nearest = float.MaxValue;
+            int count = Physics.SphereCastNonAlloc(origin, Radius, direction, s_Hits, distance, Mask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = s_Hits[i];
+                if (hit.collider == null || hit.distance >= nearest) continue;
+                if (hit.collider.CompareTag(PassThroughTag)) continue;
+                // Already overlapping at the start (distance 0, no point): the look target is inside it - not a wall behind.
+                if (hit.distance <= 0f && hit.point == Vector3.zero) continue;
+                nearest = hit.distance;
+            }
+            return nearest < float.MaxValue;
+        }
+
+        /// <summary>
+        /// Gives every pole's, grind rail's and wall-climb wall's colliders the <see cref="PassThroughTag"/> (untagged ones
+        /// only), at most once a second.
+        /// </summary>
+        public static void TagPassThroughObjects()
+        {
+            if (Time.unscaledTime < s_NextTagging) return;
+            s_NextTagging = Time.unscaledTime + 1f;
+
+            IReadOnlyList<Pole> poles = Pole.ActivePoles;
+            for (int i = 0; i < poles.Count; i++)
+            {
+                if (poles[i] != null) TagColliders(poles[i].gameObject);
+            }
+            IReadOnlyList<GrindRail> rails = GrindRail.ActiveRails;
+            for (int i = 0; i < rails.Count; i++)
+            {
+                if (rails[i] != null) TagColliders(rails[i].gameObject);
+            }
+            foreach (ClimbableWall wall in Object.FindObjectsByType<ClimbableWall>(FindObjectsSortMode.None))
+            {
+                if (wall != null) TagColliders(wall.gameObject);
+            }
+        }
+
+        private static void TagColliders(GameObject root)
+        {
+            foreach (Collider collider in root.GetComponentsInChildren<Collider>(true))
+            {
+                GameObject go = collider.gameObject;
+                if (go.CompareTag("Untagged")) go.tag = PassThroughTag;
+            }
         }
 
         private static float NearClipFor(float verticalFov, float aspect)

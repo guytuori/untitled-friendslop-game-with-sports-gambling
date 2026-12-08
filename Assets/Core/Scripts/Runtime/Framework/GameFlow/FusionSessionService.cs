@@ -413,13 +413,13 @@ namespace Blocks.Gameplay.Core
         }
 
         /// <summary>
-        /// Quick match for the Join Game > Public Normal / Hard / Very Hard buttons: joins the oldest open
-        /// public game that matches <paramref name="filter"/> and isn't full, or - if there isn't one (or
-        /// every attempt fails, e.g. it filled up or started in the meantime) - hosts a new public game with
-        /// <paramref name="hostRules"/>. Returns null on success (joined or hosting; see <see cref="IsHost"/>),
-        /// or a player-facing error message.
+        /// Quick match: joins the oldest open (open longest) public game that matches <paramref name="filter"/> and
+        /// isn't full, or - if there isn't one (or every attempt fails, e.g. it filled up or started in the meantime) -
+        /// hosts a new public game with <paramref name="hostRules"/>, or, when that's null, returns
+        /// <see cref="NoOpenGamesMessage"/>. Join Game > Quick Join (2026-12-08) passes an all-All filter and no host
+        /// rules. Returns null on success (joined or hosting; see <see cref="IsHost"/>), or a player-facing error message.
         /// </summary>
-        public async Task<string> QuickMatchAsync(GameSearchFilter filter, HostGameRulesData hostRules)
+        public async Task<string> QuickMatchAsync(GameSearchFilter filter, HostGameRulesData hostRules = null)
         {
             if (m_GameRunner != null) return "Already in a game.";
 
@@ -442,10 +442,20 @@ namespace Blocks.Gameplay.Core
                 Debug.Log($"[Fusion] Quick match couldn't join {candidates[i].SessionName} ({error}) - trying the next one.");
             }
 
+            if (hostRules == null)
+            {
+                // Quick Join doesn't host. Don't leave the lobby connection open behind the Join Game menu.
+                LeaveLobby();
+                return NoOpenGamesMessage;
+            }
+
             HostGameRulesData rules = hostRules.Clone();
             rules.IsPublic = true;
             return await HostGameAsync(rules);
         }
+
+        /// <summary>Quick Join found no public game it could join.</summary>
+        public const string NoOpenGamesMessage = "No open games right now. Try again in a moment, or host one.";
 
         /// <summary>
         /// Joins the lobby if needed and waits for the first session list. Returns null if the lobby

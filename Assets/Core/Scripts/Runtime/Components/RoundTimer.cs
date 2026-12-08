@@ -328,6 +328,28 @@ namespace Blocks.Gameplay.Core
             ReportFinishedRpc();
         }
 
+        /// <summary>
+        /// Puts <paramref name="seconds"/> back on the round clock - a challenge's time bonus (ChallengeManager, 2026-12-07:
+        /// the first time anyone completes a challenge, the team gets 10 s for a 16, 20 s for a 32). Only while the
+        /// round is being played; the bonus timer isn't touched. Any machine can call it; the owner applies it.
+        /// </summary>
+        public void AddRoundTime(float seconds)
+        {
+            if (!IsSpawned || seconds <= 0f) return;
+            if (IsOwner) ApplyAddedTime(seconds);
+            else AddRoundTimeRpc(seconds);
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void AddRoundTimeRpc(float seconds) => ApplyAddedTime(seconds);
+
+        private void ApplyAddedTime(float seconds)
+        {
+            if (!NetInitialized || NetPhase != (int)RoundPhase.Playing) return;
+            NetTimeRemaining += seconds;
+            Debug.Log($"[Round] +{seconds:0} s on the clock (challenge time bonus) - {NetTimeRemaining:0} s left.", this);
+        }
+
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void ReportFinishedRpc(RpcInfo info = default)
         {

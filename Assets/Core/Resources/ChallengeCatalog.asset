@@ -223,8 +223,8 @@ MonoBehaviour:
     thumbnail: {fileID: 2800000, guid: 18103bb6995254e44ac88543498ef659, type: 3}
   practice16: {fileID: 7995870167889056463, guid: 69a3b2a870c642f4b8a5a12d17563556, type: 3}
   practice32: {fileID: 915372512405286612, guid: d87f519ff8386404e86f17c21c89662b, type: 3}
-  startFlag16: {fileID: 4288283407821777295, guid: 946ca866a4852be419b54ede9c8ac0de, type: 3}
+  startFlag16: {fileID: 8771091787928289351, guid: deb11ee73035f3444b6a10c93b99a763, type: 3}
   endFlag16: {fileID: 5818154505404431970, guid: 3e5bdc7aa4061ff48ac7d745002d4f3d, type: 3}
-  startFlag32: {fileID: 30257350886727525, guid: eb405e76f2045c0459e513c50d779c5d, type: 3}
+  startFlag32: {fileID: 8771091787928289351, guid: a3a655d2bdeee0c4ead2e2097c30c013, type: 3}
   endFlag32: {fileID: 4702413885726301641, guid: 152d2cb8aee6db744a689abf697a7c06, type: 3}
   flagMaterial: {fileID: 2100000, guid: e44dc0ae06fac0a44ac866b8d47eefc4, type: 2}

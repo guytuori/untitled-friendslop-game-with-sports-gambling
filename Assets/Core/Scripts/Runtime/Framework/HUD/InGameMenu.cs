@@ -24,7 +24,8 @@ namespace Blocks.Gameplay.Core
     /// disabled for <see cref="ConfirmDelaySeconds"/> seconds, so a mashed button can't quit by accident.
     ///
     /// PRACTICE CHALLENGES (<see cref="PracticeMode.IsChallenge"/>) has its own menu: Retry, Change Challenge,
-    /// Change Music (2026-11-25: pick the background song, or No Music - see OpenMusicPicker), Settings and Return to Menu (back to the Single Player menu), none of which ask first. Reaching the
+    /// Change Music (2026-11-25: pick the background song, or No Music - see OpenMusicPicker), Settings, Return to Menu and
+    /// (2026-12-02) Return to Game (back to the Single Player menu), none of which ask first. Reaching the
     /// end point opens the "Retry Challenge?" box (with the run's time): Retry, Return to Menu or Change
     /// Challenge - B / Esc / Start don't close it. Change Challenge shows the <see cref="ChallengePicker"/>
     /// list; B / Esc / Back there returns to whichever box opened it. Retry is instant - the player goes
@@ -171,6 +172,7 @@ namespace Blocks.Gameplay.Core
                 m_MusicMenuButton = AddButton(m_MenuPanel, "Change Music", OpenMusicPicker);
                 AddButton(m_MenuPanel, "Settings", OnSettings);
                 AddButton(m_MenuPanel, "Return to Menu", () => LeaveTo(SinglePlayerSceneName, m_StatusLabel));
+                AddButton(m_MenuPanel, "Return to Game", Close); // 2026-12-02: B / Esc did this, but there was no button for it
             }
             else
             {

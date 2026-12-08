@@ -10,32 +10,30 @@ namespace Blocks.Gameplay.Core
     /// The wager ticker: offers wagers about players while the round plays on (nothing pauses), takes
     /// everyone's YES/NO bets, and pays them out.
     ///
-    /// WHERE WAGERS COME FROM: the master list in WagerCatalog (built from wagers.txt). A wager is offered
-    /// about a player when they do one of its trigger actions (jump, start walking, get on a rail / wall /
-    /// vertical pole / horizontal pole - reported by their LocalActionTracker), or, for the "no particular
-    /// trigger" ones, every so often about a random player. Challenge-only wagers (!CHALLENGE! in the text
-    /// file) are only offered about a player who's in a challenge, and run until that challenge ends. New
-    /// wagers come at most every <see cref="minSpawnInterval"/>-<see cref="maxSpawnInterval"/> seconds,
-    /// whatever happens, so 16 people jumping at once doesn't bury everyone in wagers (2.5 s since 2026-11-17, 3.5 s since 2026-11-22).
-    /// The number is rolled from the wager's own span ([1-100] in the text file), never at or below what the
-    /// player has already done.
+    /// WHERE WAGERS COME FROM (reworked 2026-12-08): straight at random from the master list in WagerCatalog (built from
+    /// wagers.txt), one every <see cref="spawnIntervalSeconds"/> seconds, about a random player still in the round. Two
+    /// rules: at most one wager of a type (its "X Type:" section) every <see cref="typeCooldownSeconds"/> seconds, and
+    /// map-only wagers only on their map. A line that's in the file twice is twice as likely - deliberate, for tuning.
+    /// (Wagers used to follow what players were doing, which in practice meant mostly running, jumping and walking.)
+    /// The number is rolled from the wager's own span ([1-7] in the text file).
     ///
-    /// WINDOW WAGERS ("in the next [40-90] seconds", added 2026-10-30): the window's length is rolled from its
-    /// own span too (never longer than the round has left), progress counts from what the player had done
-    /// when it was offered (except score ones - "achieve a score of N" is the score itself), and it settles
-    /// NO when the window runs out.
+    /// BETTING FIRST, THEN IT RUNS (2026-12-08): a new wager is only offered for <see cref="bettingSeconds"/> seconds, and
+    /// nothing counts yet. Betting closes once every player who can bet on it has answered (YES, NO or DISMISS - the HUD
+    /// tells the master about dismissals) or the time is up; nobody bought -> it just goes away, otherwise it starts then:
+    ///   - "in the next [20-40] seconds" (Window): the window starts, counting from what the player has done by then.
+    ///   - "during his next challenge" (Challenge): waits for the player to start a challenge, counts from that start, and
+    ///     settles when that challenge ends. If they don't start one before the round ends, everyone gets their stars back.
+    ///   - "before the end of the game" (Round): counts the whole round, as before.
+    /// So a wager can no longer come true (or become impossible) before anyone could buy it.
     ///
     /// PRICES (2026-11-17, like a prediction market): a share costs its price and a winning share pays 100. The
     /// YES price is set once, when the wager is offered, from how likely the player is to make it (PredictionOdds:
     /// their rate so far this match against the time the wager runs, kept to 20-80 with a random swing); NO is
-    /// 100 - YES. Prices never change after that, and betting is only open for the first third of the wager's time
-    /// (at most <see cref="maxBettingSeconds"/>), so nobody can buy once the outcome is obvious. One purchase per
-    /// player per wager: YES or NO, as many shares as the HUD's Purchase Multiplier (x1 / x2 / x3; x5 dropped 2026-11-22).
+    /// 100 - YES. One purchase per player per wager: YES or NO, as many shares as the HUD's Purchase Multiplier (x1 / x2 / x3).
     ///
-    /// SETTLING: a wager settles YES the moment the player gets there (except "end with a score", which only
-    /// settles at the end), challenge wagers settle when that challenge ends, and everything left settles
-    /// when the round ends (before RoundTimer adds up the team score). Wagers nobody bet on just disappear
-    /// once betting on them closes.
+    /// SETTLING: a running wager settles YES the moment the player gets there (except "end with a score", which only
+    /// settles at the end), window ones settle NO when the window runs out, challenge ones when that challenge ends, and
+    /// everything left settles when the round ends (before RoundTimer adds up the team score).
     ///
     /// Who can bet: anyone still in the round, except on wagers about themselves - unless they're the only
     /// player in the session (so solo testing works).
@@ -70,6 +68,10 @@ namespace Blocks.Gameplay.Core
             public int NoCost;
             public TickTimer BetWindow;
             public NetworkBool Active;
+            /// <summary>Betting has closed and it's counting (2026-12-08). Before that nothing counts.</summary>
+            public NetworkBool Running;
+            /// <summary>Challenge wagers: the subject has started the challenge it's about (it waits for their next one).</summary>
+            public NetworkBool ChallengeStarted;
         }
 
         /// <summary>What WagerHUD needs to show one wager.</summary>
@@ -83,6 +85,10 @@ namespace Blocks.Gameplay.Core
             public bool BettingOpen;
             /// <summary>Seconds left to bet on it (0 once closed).</summary>
             public float BettingSecondsLeft;
+            /// <summary>How long betting is open for in all (<see cref="BettingSeconds"/>) - for the HUD's pie timer.</summary>
+            public float BettingSecondsTotal;
+            /// <summary>The text with its key words highlighted (WagerCatalog.Format) - the ticker's current wager.</summary>
+            public string HighlightedText;
         }
 
         /// <summary>How an open wager is going, for the phone (every client can work it out).</summary>
@@ -95,6 +101,8 @@ namespace Blocks.Gameplay.Core
             public bool IsSeconds;
             /// <summary>Seconds until it runs out; infinity for challenge ones (they end with the challenge).</summary>
             public float SecondsLeft;
+            /// <summary>Betting has closed and it's counting (a window doesn't count down before then).</summary>
+            public bool Running;
         }
 
         /// <summary>What a winning share pays (and so the most a share can cost).</summary>
@@ -103,26 +111,23 @@ namespace Blocks.Gameplay.Core
         /// <summary>Most shares one purchase can be (the HUD's x3; x5 dropped 2026-11-22 - opening a game on quick x5s farmed too many points).</summary>
         public const int MaxSharesPerPurchase = 3;
 
+        // 2026-12-08: new field names, so the old values saved in Core.unity (3.5 s spawns, betting thirds) don't apply.
         [Header("Pacing")]
-        [Tooltip("Shortest gap between two new wagers (seconds).")]
-        [SerializeField] private float minSpawnInterval = 3.5f;
-        [Tooltip("Longest gap between two new wagers when something is happening (seconds).")]
-        [SerializeField] private float maxSpawnInterval = 3.5f;
+        [Tooltip("A new wager every this many seconds (2026-12-08).")]
+        [SerializeField] private float spawnIntervalSeconds = 5f;
         [Tooltip("Seconds into a round before the first wager.")]
         [SerializeField] private float firstWagerDelay = 5f;
-        [Tooltip("At least this many seconds between 'no particular trigger' wagers.")]
-        [SerializeField] private float idleWagerInterval = 7f;
-        [Tooltip("A trigger action only counts for this many seconds while waiting for the cooldown.")]
-        [SerializeField] private float triggerMemorySeconds = 3f;
+        [Tooltip("At most one wager of a type (its 'X Type:' section in wagers.txt) every this many seconds.")]
+        [SerializeField] private float typeCooldownSeconds = 20f;
 
         [Header("Betting")]
-        [Tooltip("Betting on a wager is open for this share of its time (window / challenge length / 30 s for round ones)...")]
-        [SerializeField] private float bettingFraction = 1f / 3f;
-        [Tooltip("...but never longer than this many seconds, nor shorter than the minimum.")]
-        [SerializeField] private float maxBettingSeconds = 10f;
-        [SerializeField] private float minBettingSeconds = 3f;
+        [Tooltip("How long a new wager can be bet on before it starts (sooner if everyone who can bet has answered).")]
+        [SerializeField] private float bettingSeconds = 10f;
         [Tooltip("Window wagers ('in the next N seconds') must end at least this many seconds before the round does.")]
         [SerializeField] private float windowEndMargin = 5f;
+
+        /// <summary>How long a new wager can be bet on (seconds).</summary>
+        public float BettingSeconds => bettingSeconds;
 
         public static WagerManager Instance { get; private set; }
 
@@ -150,11 +155,13 @@ namespace Blocks.Gameplay.Core
 
         // Master-only bookkeeping.
         private readonly Dictionary<int, Dictionary<ulong, (bool Yes, int Shares, int Cost)>> m_Bets = new Dictionary<int, Dictionary<ulong, (bool, int, int)>>();
-        private readonly List<(ulong Player, WagerTrigger Trigger, float Time)> m_PendingTriggers = new List<(ulong, WagerTrigger, float)>();
+        /// <summary>Who has answered each wager still being offered (bought or dismissed) - betting closes once everyone has.</summary>
+        private readonly Dictionary<int, HashSet<ulong>> m_Answered = new Dictionary<int, HashSet<ulong>>();
+        /// <summary>When a wager of each type was last offered (master).</summary>
+        private readonly Dictionary<string, float> m_TypeLastOffered = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
         private float m_NextSpawnTime;
         private float m_NextUpdateTime;
         private float m_LastUpdateTime;
-        private float m_LastIdleWagerTime = float.NegativeInfinity;
         private bool m_SpawnClockStarted;
 
         private int m_LastChangeKey;
@@ -181,7 +188,6 @@ namespace Blocks.Gameplay.Core
         {
             WagerStats.Clear(); // tallies are per round
             PredictionOdds.BeginRound();
-            WagerStats.TriggersReported += HandleTriggersReported;
             WagerStats.Reported += HandleStatsReported;
 
             if (Catalog == null)
@@ -193,7 +199,6 @@ namespace Blocks.Gameplay.Core
 
         public override void OnNetworkDespawn()
         {
-            WagerStats.TriggersReported -= HandleTriggersReported;
             WagerStats.Reported -= HandleStatsReported;
         }
 
@@ -233,8 +238,7 @@ namespace Blocks.Gameplay.Core
 
             if (now >= m_NextSpawnTime)
             {
-                m_PendingTriggers.RemoveAll(t => now - t.Time > triggerMemorySeconds);
-                m_NextSpawnTime = TrySpawn(now) ? now + Random.Range(minSpawnInterval, maxSpawnInterval) : now + 0.5f;
+                m_NextSpawnTime = TrySpawn(now) ? now + Mathf.Max(0.5f, spawnIntervalSeconds) : now + 0.5f;
             }
         }
 
@@ -260,15 +264,19 @@ namespace Blocks.Gameplay.Core
                 WagerCatalog.Template template = Catalog.Get(s.TemplateIndex);
                 if (template == null) continue;
 
+                string name = NetworkPlayers.GetDisplayName((ulong)s.SubjectId);
+                bool open = IsBettingOpen(s);
                 list.Add(new WagerView
                 {
                     Id = s.Id,
                     SubjectId = (ulong)s.SubjectId,
-                    Text = WagerCatalog.Format(template, NetworkPlayers.GetDisplayName((ulong)s.SubjectId), s.Target, s.WindowSeconds),
+                    Text = WagerCatalog.Format(template, name, s.Target, s.WindowSeconds),
+                    HighlightedText = WagerCatalog.Format(template, name, s.Target, s.WindowSeconds, highlight: true),
                     YesCost = s.YesCost,
                     NoCost = s.NoCost,
-                    BettingOpen = !s.BetWindow.ExpiredOrNotRunning(Runner),
-                    BettingSecondsLeft = s.BetWindow.IsRunning ? (s.BetWindow.RemainingTime(Runner) ?? 0f) : 0f
+                    BettingOpen = open,
+                    BettingSecondsLeft = open ? (s.BetWindow.RemainingTime(Runner) ?? 0f) : 0f,
+                    BettingSecondsTotal = bettingSeconds
                 });
             }
             list.Sort((a, b) => a.Id.CompareTo(b.Id));
@@ -287,10 +295,12 @@ namespace Blocks.Gameplay.Core
             if (template == null) return false;
 
             float scale = template.IsSeconds ? 0.1f : 1f;
-            progress.Done = Mathf.Max(0, Progress(s, template)) * scale;
+            bool counting = IsCounting(s, template);
+            progress.Running = s.Running;
+            progress.Done = counting || template.scope == WagerScope.Round ? Mathf.Max(0, Progress(s, template)) * scale : 0f;
             progress.Target = TargetUnits(s, template) * scale;
             progress.IsSeconds = template.IsSeconds;
-            if (template.scope == WagerScope.Window) progress.SecondsLeft = s.WindowEnd.IsRunning ? (s.WindowEnd.RemainingTime(Runner) ?? 0f) : 0f;
+            if (template.scope == WagerScope.Window) progress.SecondsLeft = !s.Running ? s.WindowSeconds : s.WindowEnd.IsRunning ? (s.WindowEnd.RemainingTime(Runner) ?? 0f) : 0f;
             else if (template.scope == WagerScope.Round) progress.SecondsLeft = RoundTimer.Instance != null ? RoundTimer.Instance.TimeRemaining : float.PositiveInfinity;
             else progress.SecondsLeft = float.PositiveInfinity;
             return true;
@@ -315,7 +325,8 @@ namespace Blocks.Gameplay.Core
                     key = key * 31 + s.Id;
                     key = key * 31 + s.YesCost;
                     key = key * 31 + s.NoCost;
-                    key = key * 31 + (s.BetWindow.ExpiredOrNotRunning(Runner) ? 1 : 0);
+                    key = key * 31 + (IsBettingOpen(s) ? 0 : 1);
+                    key = key * 31 + (s.Running ? 1 : 0);
                     key = key * 31 + (s.BetWindow.IsRunning ? Mathf.CeilToInt(s.BetWindow.RemainingTime(Runner) ?? 0f) : 0);
                 }
             }
@@ -346,7 +357,7 @@ namespace Blocks.Gameplay.Core
             if (slot < 0) { BetRejectedRpc((int)bettor, wagerId, "That prediction has already settled."); return; }
 
             WagerState s = NetWagers[slot];
-            if (s.BetWindow.ExpiredOrNotRunning(Runner)) { BetRejectedRpc((int)bettor, wagerId, "Predictions on that have closed."); return; }
+            if (!IsBettingOpen(s)) { BetRejectedRpc((int)bettor, wagerId, "Predictions on that have closed."); return; }
             if (!ChallengeManager.IsRoundOpenFor(bettor)) { BetRejectedRpc((int)bettor, wagerId, "You've finished this round - no more predictions."); return; }
             if (!CanBetOnSubject(bettor, (ulong)s.SubjectId)) return;
 
@@ -356,6 +367,7 @@ namespace Blocks.Gameplay.Core
                 m_Bets[wagerId] = bets;
             }
             if (bets.ContainsKey(bettor)) return; // one purchase per wager (the HUD takes it off the ticker)
+            MarkAnswered(wagerId, bettor);
 
             int cost = (yes ? s.YesCost : s.NoCost) * shares;
             if (!NetworkPlayers.TryGetComponent(bettor, out PlayerScore score)) return;
@@ -366,6 +378,41 @@ namespace Blocks.Gameplay.Core
             bets[bettor] = (yes, shares, cost);
             BetAcceptedRpc((int)bettor, wagerId, yes, shares, cost);
         }
+
+        /// <summary>
+        /// Called by WagerHUD when this player dismisses a wager (2026-12-08): it's their answer, so the master can close
+        /// betting early once everyone has answered.
+        /// </summary>
+        public void Dismiss(int wagerId)
+        {
+            if (!IsSpawned) return;
+            DismissRpc(wagerId);
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void DismissRpc(int wagerId, RpcInfo info = default)
+        {
+            ulong player = NetworkPlayers.ToClientId(info.Source);
+            if (player == 0) player = NetworkPlayers.ToClientId(Runner.LocalPlayer);
+            if (FindSlot(wagerId) >= 0) MarkAnswered(wagerId, player);
+        }
+
+        private void MarkAnswered(int wagerId, ulong player)
+        {
+            if (!m_Answered.TryGetValue(wagerId, out HashSet<ulong> answered))
+            {
+                answered = new HashSet<ulong>();
+                m_Answered[wagerId] = answered;
+            }
+            answered.Add(player);
+        }
+
+        /// <summary>Still being offered: not started, and its betting time isn't up.</summary>
+        private bool IsBettingOpen(WagerState s) => !s.Running && !s.BetWindow.ExpiredOrNotRunning(Runner);
+
+        /// <summary>Counting towards its target: started, and (challenge ones) its challenge has begun.</summary>
+        private static bool IsCounting(WagerState s, WagerCatalog.Template template) =>
+            s.Running && (template.scope != WagerScope.Challenge || s.ChallengeStarted);
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void BetAcceptedRpc(int playerId, int wagerId, NetworkBool yes, int shares, int cost)
@@ -407,14 +454,29 @@ namespace Blocks.Gameplay.Core
 
         #region Challenges (called by ChallengeManager on the master client)
 
+        /// <summary>
+        /// A player started a challenge: their started "next challenge" wagers that are waiting for it start counting from
+        /// now (2026-12-08). Wagers still being bet on wait for the challenge after this one.
+        /// </summary>
         public void OnChallengeStarted(ulong playerId)
         {
             if (!IsOwner) return;
             PredictionOdds.ChallengeStarted((int)playerId, Runner.SimulationTime);
-            m_PendingTriggers.Add((playerId, WagerTrigger.ChallengeStart, Runner.SimulationTime));
+            if (Catalog == null) return;
+            for (int i = 0; i < MaxWagers; i++)
+            {
+                WagerState s = NetWagers[i];
+                if (!s.Active || !s.Running || s.ChallengeStarted || (ulong)s.SubjectId != playerId) continue;
+                WagerCatalog.Template template = Catalog.Get(s.TemplateIndex);
+                if (template == null || template.scope != WagerScope.Challenge) continue;
+                s.ChallengeStarted = true;
+                s.Baseline = IsFollowedFall(template) ? 0 : WagerStats.Get((int)playerId, template.stat);
+                NetWagers.Set(i, s);
+            }
+            DetectChanges();
         }
 
-        /// <summary>Settles every challenge wager about this player (their challenge just ended).</summary>
+        /// <summary>Settles every challenge wager counting this player's challenge (it just ended - finished, died or backed out).</summary>
         public void OnChallengeEnded(ulong playerId)
         {
             if (!IsOwner) return;
@@ -423,82 +485,61 @@ namespace Blocks.Gameplay.Core
             for (int i = 0; i < MaxWagers; i++)
             {
                 WagerState s = NetWagers[i];
-                if (!s.Active || (ulong)s.SubjectId != playerId) continue;
+                if (!s.Active || !s.ChallengeStarted || (ulong)s.SubjectId != playerId) continue;
                 WagerCatalog.Template template = Catalog.Get(s.TemplateIndex);
                 if (template == null || template.scope != WagerScope.Challenge) continue;
                 Settle(i, Progress(s, template) >= TargetUnits(s, template), refund: false);
             }
         }
 
-        private static bool IsInChallenge(ulong playerId) =>
-            ChallengeManager.Instance != null && ChallengeManager.Instance.IsPlayerInChallenge(playerId);
-
         #endregion
 
         #region Master: triggers, spawning, updating, settling
 
-        private void HandleTriggersReported(int playerId, int mask)
-        {
-            if (!IsSpawned || !IsOwner) return;
-            float now = Runner.SimulationTime;
-            foreach (WagerTrigger trigger in (WagerTrigger[])Enum.GetValues(typeof(WagerTrigger)))
-            {
-                if (trigger == WagerTrigger.None) continue;
-                if ((mask & WagerStats.TriggerBit(trigger)) != 0) m_PendingTriggers.Add(((ulong)playerId, trigger, now));
-            }
-        }
-
+        /// <summary>
+        /// Offers a new wager (2026-12-08): a random line from the master list - duplicates count, so a line in the file
+        /// twice comes up twice as often - that can be offered here (its map, pickups / items / dinosaurs) and whose type
+        /// hasn't had a wager in the last <see cref="typeCooldownSeconds"/> seconds, about a random player still in the round.
+        /// </summary>
         private bool TrySpawn(float now)
         {
             if (Catalog == null || Catalog.Templates.Count == 0) return false;
             if (CountActive() >= MaxWagers - 1) return false;
 
-            // Something just happened? Offer a wager about it (most recent first).
-            for (int t = m_PendingTriggers.Count - 1; t >= 0; t--)
+            var players = new List<ulong>();
+            foreach (PlayerRef p in Runner.ActivePlayers)
             {
-                (ulong player, WagerTrigger trigger, _) = m_PendingTriggers[t];
-                m_PendingTriggers.RemoveAt(t);
-                if (!IsEligibleSubject(player)) continue;
+                ulong id = NetworkPlayers.ToClientId(p);
+                if (IsEligibleSubject(id)) players.Add(id);
+            }
+            if (players.Count == 0) return false;
 
-                bool inChallenge = IsInChallenge(player);
-                var candidates = new List<int>();
-                for (int i = 0; i < Catalog.Templates.Count; i++)
-                {
-                    WagerCatalog.Template template = Catalog.Templates[i];
-                    if (!IsOfferable(template)) continue;
-                    if (template.scope == WagerScope.Challenge && !inChallenge) continue;
-                    bool matches = trigger == WagerTrigger.ChallengeStart
-                        ? template.scope == WagerScope.Challenge
-                        : template.trigger == trigger || template.trigger == WagerTrigger.AnyMovement; // "On all movement": any of them
-                    if (matches) candidates.Add(i);
-                }
-
-                if (TryCreateFromCandidates(candidates, player)) return true;
+            var candidates = new List<int>();
+            for (int i = 0; i < Catalog.Templates.Count; i++)
+            {
+                WagerCatalog.Template template = Catalog.Templates[i];
+                if (!IsOfferable(template)) continue;
+                if (m_TypeLastOffered.TryGetValue(template.category ?? "", out float last) && now - last < typeCooldownSeconds) continue;
+                candidates.Add(i);
             }
 
-            // Nothing happening: now and then, a "no particular trigger" wager about someone.
-            if (now - m_LastIdleWagerTime >= idleWagerInterval)
+            // A random line; if it can't be made about anyone (its number can't be rolled, a window won't fit before the
+            // end of the round...), another one.
+            while (candidates.Count > 0)
             {
-                var players = new List<ulong>();
-                foreach (PlayerRef p in Runner.ActivePlayers)
+                int pick = Random.Range(0, candidates.Count);
+                int templateIndex = candidates[pick];
+                candidates.RemoveAt(pick);
+
+                var subjects = new List<ulong>(players);
+                while (subjects.Count > 0)
                 {
-                    ulong id = NetworkPlayers.ToClientId(p);
-                    if (IsEligibleSubject(id)) players.Add(id);
-                }
-                if (players.Count > 0)
-                {
-                    ulong subject = players[Random.Range(0, players.Count)];
-                    var candidates = new List<int>();
-                    for (int i = 0; i < Catalog.Templates.Count; i++)
-                    {
-                        WagerCatalog.Template template = Catalog.Templates[i];
-                        if (IsOfferable(template) && template.trigger == WagerTrigger.None && template.scope != WagerScope.Challenge) candidates.Add(i);
-                    }
-                    if (TryCreateFromCandidates(candidates, subject))
-                    {
-                        m_LastIdleWagerTime = now;
-                        return true;
-                    }
+                    int who = Random.Range(0, subjects.Count);
+                    ulong subject = subjects[who];
+                    subjects.RemoveAt(who);
+                    if (!TryCreate(templateIndex, subject)) continue;
+                    m_TypeLastOffered[Catalog.Get(templateIndex).category ?? ""] = now;
+                    return true;
                 }
             }
             return false;
@@ -536,29 +577,18 @@ namespace Blocks.Gameplay.Core
             return ChallengeManager.IsRoundOpenFor(playerId);
         }
 
-        private bool TryCreateFromCandidates(List<int> candidates, ulong subject)
-        {
-            // Random order, first one that works.
-            for (int n = candidates.Count; n > 0; n--)
-            {
-                int pick = Random.Range(0, n);
-                int templateIndex = candidates[pick];
-                candidates[pick] = candidates[n - 1];
-                if (TryCreate(templateIndex, subject)) return true;
-            }
-            return false;
-        }
-
         private bool TryCreate(int templateIndex, ulong subject)
         {
             WagerCatalog.Template template = Catalog.Get(templateIndex);
             if (template == null) return false;
 
-            // Not the same wager about the same player twice at once.
+            // Not the same wager about the same player twice at once (a line in the file twice counts as the same wager).
             for (int i = 0; i < MaxWagers; i++)
             {
                 WagerState s = NetWagers[i];
-                if (s.Active && s.TemplateIndex == templateIndex && (ulong)s.SubjectId == subject) return false;
+                if (!s.Active || (ulong)s.SubjectId != subject) continue;
+                WagerCatalog.Template other = Catalog.Get(s.TemplateIndex);
+                if (s.TemplateIndex == templateIndex || (other != null && other.text == template.text)) return false;
             }
 
             int slot = -1;
@@ -568,7 +598,7 @@ namespace Blocks.Gameplay.Core
             }
             if (slot < 0) return false;
 
-            // Window wagers: roll the window, never running past the end of the round.
+            // Window wagers: roll the window, never running past the end of the round (it starts once betting closes).
             int windowSeconds = 0;
             if (template.scope == WagerScope.Window)
             {
@@ -577,14 +607,14 @@ namespace Blocks.Gameplay.Core
                 RoundTimer round = RoundTimer.Instance;
                 if (round != null && round.IsPlaying && round.TimeRemaining > 0f)
                 {
-                    windowHigh = Mathf.Min(windowHigh, Mathf.FloorToInt(round.TimeRemaining - windowEndMargin));
+                    windowHigh = Mathf.Min(windowHigh, Mathf.FloorToInt(round.TimeRemaining - windowEndMargin - bettingSeconds));
                 }
                 if (windowLow > windowHigh) return false;
                 windowSeconds = Random.Range(windowLow, windowHigh + 1);
             }
 
-            // Challenge and window wagers count from now; round ones (and "achieve a score of", always the score
-            // itself) from the start of the round.
+            // Challenge and window wagers count from when they start (Baseline is set again then - see Activate); round
+            // ones (and "achieve a score of", always the score itself) from the start of the round.
             int raw = WagerStats.Get((int)subject, template.stat);
             bool fromNow = template.scope == WagerScope.Challenge || template.scoreGained ||
                            (template.scope == WagerScope.Window && !WagerCatalog.IsScoreStat(template.stat));
@@ -618,17 +648,18 @@ namespace Blocks.Gameplay.Core
                 WindowEnd = windowSeconds > 0 ? TickTimer.CreateFromSeconds(Runner, windowSeconds) : TickTimer.None,
                 Active = true
             };
-            float runsFor = Price(ref state, template, (int)subject);
-            float betting = Mathf.Clamp(runsFor * bettingFraction, minBettingSeconds, maxBettingSeconds);
-            state.BetWindow = TickTimer.CreateFromSeconds(Runner, betting);
+            Price(ref state, template, (int)subject);
+            state.WindowEnd = TickTimer.None; // started when betting closes (Activate)
+            state.BetWindow = TickTimer.CreateFromSeconds(Runner, Mathf.Max(1f, bettingSeconds));
             NetWagers.Set(slot, state);
             DetectChanges();
             return true;
         }
 
         /// <summary>
-        /// Re-prices open wagers, settles any that came true (and window wagers whose window ran out), and drops
-        /// ones nobody bet on once betting closes.
+        /// Closes betting on wagers once everyone who can bet has answered or the time's up (starting them, or dropping
+        /// ones nobody bought), settles running ones that came true (and window wagers whose window ran out), and refunds
+        /// wagers about players who left.
         /// </summary>
         private void UpdateOpenWagers()
         {
@@ -647,6 +678,19 @@ namespace Blocks.Gameplay.Core
                 }
 
                 bool hasBets = m_Bets.TryGetValue(s.Id, out var bets) && bets.Count > 0;
+                if (!s.Running)
+                {
+                    if (!s.BetWindow.ExpiredOrNotRunning(Runner) && !EveryoneAnswered(s)) continue; // still being offered
+                    if (!hasBets)
+                    {
+                        Settle(i, false, refund: false); // nobody bought - just goes away
+                        continue;
+                    }
+                    Activate(i, template);
+                    s = NetWagers[i];
+                }
+
+                if (!IsCounting(s, template)) continue; // a challenge wager waiting for the challenge
                 if (template.stat != WagerStat.FinalScore && Progress(s, template) >= TargetUnits(s, template))
                 {
                     Settle(i, true, refund: false);
@@ -657,12 +701,43 @@ namespace Blocks.Gameplay.Core
                     Settle(i, false, refund: false); // the window ran out first
                     continue;
                 }
-                if (!hasBets && s.BetWindow.ExpiredOrNotRunning(Runner))
-                {
-                    Settle(i, false, refund: false); // nobody bet - just goes away
-                    continue;
-                }
             }
+        }
+
+        /// <summary>Betting has closed on a wager someone bought: it starts counting (2026-12-08).</summary>
+        private void Activate(int slot, WagerCatalog.Template template)
+        {
+            WagerState s = NetWagers[slot];
+            s.Running = true;
+            s.BetWindow = TickTimer.None;
+            m_Answered.Remove(s.Id);
+
+            bool fromNow = template.scope == WagerScope.Window && (template.scoreGained || !WagerCatalog.IsScoreStat(template.stat));
+            if (template.scope == WagerScope.Window)
+            {
+                if (IsFollowedFall(template)) s.Baseline = 0;
+                else if (fromNow) s.Baseline = WagerStats.Get(s.SubjectId, template.stat);
+                s.WindowEnd = TickTimer.CreateFromSeconds(Runner, Mathf.Max(1, s.WindowSeconds));
+            }
+            else if (template.scope == WagerScope.Challenge)
+            {
+                s.ChallengeStarted = false; // counts from the start of their next challenge (OnChallengeStarted)
+            }
+            NetWagers.Set(slot, s);
+            DetectChanges();
+        }
+
+        /// <summary>Every player who could bet on this wager has bought or dismissed it.</summary>
+        private bool EveryoneAnswered(WagerState s)
+        {
+            m_Answered.TryGetValue(s.Id, out HashSet<ulong> answered);
+            foreach (PlayerRef p in Runner.ActivePlayers)
+            {
+                ulong id = NetworkPlayers.ToClientId(p);
+                if (id == 0 || !ChallengeManager.IsRoundOpenFor(id) || !CanBetOnSubject(id, (ulong)s.SubjectId)) continue;
+                if (answered == null || !answered.Contains(id)) return false;
+            }
+            return true;
         }
 
         private void SettleAll()
@@ -674,6 +749,8 @@ namespace Blocks.Gameplay.Core
                 if (!s.Active) continue;
                 WagerCatalog.Template template = Catalog.Get(s.TemplateIndex);
                 if (template == null) { Settle(i, false, refund: true); continue; }
+                // Still being bet on, or a "next challenge" one whose challenge never started: stars back (2026-12-08).
+                if (!IsCounting(s, template)) { Settle(i, false, refund: true); continue; }
                 Settle(i, Progress(s, template) >= TargetUnits(s, template), refund: false);
             }
         }
@@ -695,6 +772,7 @@ namespace Blocks.Gameplay.Core
                 }
                 m_Bets.Remove(s.Id);
             }
+            m_Answered.Remove(s.Id);
 
             s.Active = false;
             NetWagers.Set(slot, s);
@@ -727,7 +805,8 @@ namespace Blocks.Gameplay.Core
             {
                 WagerState s = NetWagers[i];
                 if (!s.Active || s.SubjectId != playerId || recent <= s.Baseline) continue;
-                if (!IsFollowedFall(Catalog.Get(s.TemplateIndex))) continue;
+                WagerCatalog.Template template = Catalog.Get(s.TemplateIndex);
+                if (!IsFollowedFall(template) || !IsCounting(s, template)) continue;
                 s.Baseline = recent;
                 NetWagers.Set(i, s);
             }
@@ -738,8 +817,7 @@ namespace Blocks.Gameplay.Core
 
         /// <summary>
         /// Sets the wager's fixed prices from the odds of the subject making it (PredictionOdds): YES = that chance
-        /// (20-80, with the random swing), NO = 100 - YES. Returns how long the wager is expected to run (seconds),
-        /// which sets how long betting stays open.
+        /// (20-80, with the random swing), NO = 100 - YES. Returns how long the wager is expected to run (seconds).
         /// </summary>
         private float Price(ref WagerState s, WagerCatalog.Template template, int subject)
         {
@@ -747,7 +825,7 @@ namespace Blocks.Gameplay.Core
             bool challenge = template.scope == WagerScope.Challenge;
             float runsFor;
             if (template.scope == WagerScope.Window) runsFor = s.WindowSeconds;
-            else if (challenge) runsFor = PredictionOdds.ExpectedChallengeSeconds(subject, now);
+            else if (challenge) runsFor = PredictionOdds.ExpectedNextChallengeSeconds(subject);
             else runsFor = RoundTimer.Instance != null && RoundTimer.Instance.TimeRemaining > 0f ? RoundTimer.Instance.TimeRemaining : 60f;
 
             float rate = PredictionOdds.Rate(subject, template.stat, challenge, now, out float dataSeconds);
@@ -764,7 +842,7 @@ namespace Blocks.Gameplay.Core
             int yes = PredictionOdds.YesPercent(expected, needed, dataSeconds);
             s.YesCost = yes;
             s.NoCost = SharePayout - yes;
-            return template.scope == WagerScope.Round ? 30f : runsFor;
+            return runsFor;
         }
 
         private int FindSlot(int wagerId)

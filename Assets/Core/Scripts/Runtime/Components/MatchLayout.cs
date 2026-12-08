@@ -18,10 +18,10 @@ namespace Blocks.Gameplay.Core
     /// with deterministic names, so ChallengeManager's hierarchy-based zone indices match on every client.
     ///
     /// Which map: the session's <see cref="HostGameRulesData.MapPrefab"/> (set from the Host Game screen),
-    /// or <see cref="devMapPrefab"/> when the scene is played directly. RANDOM (2026-11-22): when the host picked the
-    /// Random map, round 1 plays the map the Host Game screen rolled, and every later round the master rolls a new
-    /// one (<see cref="PickRandomMap"/>) - any map in the MapCatalog except the Practice ones, never the same as the
-    /// round before when there's a choice. Map ids are the prefab file names in
+    /// or <see cref="devMapPrefab"/> when the scene is played directly. RANDOM (2026-11-22, shuffle bag 2026-12-08): when the
+    /// host picked the Random map, round 1 plays the map the Host Game screen rolled, and the master plays through
+    /// the rest of a shuffle of every map (MapCatalog, minus the Practice ones) before reshuffling - see
+    /// <see cref="PickRandomMap"/>. Map ids are the prefab file names in
     /// Assets/Core/Prefabs/Maps (see <see cref="MapCatalog"/>); challenges come from
     /// Assets/Core/Prefabs/Challenges (see <see cref="ChallengeCatalog"/>).
     ///
@@ -229,52 +229,95 @@ namespace Blocks.Gameplay.Core
             return devMapPrefab;
         }
 
-        /// <summary>The Host Game screen's name for the Random map (HostGamePresets).</summary>
+        /// <summary>The Host Game screen's name for the Random map.</summary>
         private const string RandomMapName = "Random";
 
-        // The Random map's pick for a round, kept across the round's scene loads (master client).
+        // The Random map's order for this game (master client): s_RandomHistory[i] is round i + 1's map, and
+        // s_RandomBag holds the rest of the current shuffle, next map last. Kept across the rounds' scene loads.
         private static NetworkRunner s_RandomRunner;
-        private static int s_RandomRound;
-        private static string s_RandomMap;
+        private static readonly List<string> s_RandomHistory = new List<string>();
+        private static readonly List<string> s_RandomBag = new List<string>();
 
         /// <summary>
-        /// Random map: the map for this round. Round 1 keeps the Host Game screen's roll (<paramref name="firstRoundMap"/>);
-        /// each later round gets a new one, different from the round before if there's more than one map. The same
-        /// round asked twice gets the same answer.
+        /// Random map (shuffle bag since 2026-12-08): every map (MapCatalog, minus the Practice ones) is shuffled into
+        /// an order that the game plays through, and only once every map has been played is the whole set shuffled
+        /// again - so no map repeats while Max Rounds is no more than the number of maps, and none comes round a
+        /// second time before all of them have had a turn. Round 1 is the map the Host Game screen rolled
+        /// (<paramref name="firstRoundMap"/>), with the others shuffled after it. A reshuffle never starts with the
+        /// map that just ended the last pass (when there's a choice). The same round asked twice gets the same answer.
         /// </summary>
         private string PickRandomMap(string firstRoundMap)
         {
             int round = Mathf.Max(1, MatchProgress.RoundNumber);
-            if (s_RandomRunner == Runner && s_RandomRound == round && !string.IsNullOrEmpty(s_RandomMap)) return s_RandomMap;
+            string first = string.IsNullOrWhiteSpace(firstRoundMap) ? null : firstRoundMap.Trim();
 
-            string previous = s_RandomRunner == Runner ? s_RandomMap : null;
-            string pick;
-            if (round <= 1 && !string.IsNullOrWhiteSpace(firstRoundMap))
+            bool newGame = s_RandomRunner != Runner || s_RandomHistory.Count == 0
+                || (round == 1 && first != null && !string.Equals(s_RandomHistory[0], first, StringComparison.OrdinalIgnoreCase));
+            if (newGame)
             {
-                pick = firstRoundMap.Trim();
+                s_RandomRunner = Runner;
+                s_RandomHistory.Clear();
+                s_RandomBag.Clear();
+
+                List<string> maps = RandomMapChoices();
+                if (maps.Count == 0) return first;
+                string opening = first ?? maps[UnityEngine.Random.Range(0, maps.Count)];
+                maps.RemoveAll(id => string.Equals(id, opening, StringComparison.OrdinalIgnoreCase));
+                Shuffle(maps);
+                s_RandomHistory.Add(opening);
+                s_RandomBag.AddRange(maps);
             }
-            else
+
+            while (s_RandomHistory.Count < round)
             {
-                var choices = new List<string>();
-                MapCatalog catalog = MapCatalog.Load();
-                if (catalog != null)
+                if (s_RandomBag.Count == 0)
                 {
-                    foreach (MapCatalog.Entry entry in catalog.Maps)
+                    List<string> maps = RandomMapChoices();
+                    if (maps.Count == 0) return first;
+                    Shuffle(maps);
+                    // The next map is the bag's last entry - don't let it be the one just played.
+                    string last = s_RandomHistory[s_RandomHistory.Count - 1];
+                    if (maps.Count > 1 && string.Equals(maps[maps.Count - 1], last, StringComparison.OrdinalIgnoreCase))
                     {
-                        if (entry == null || entry.prefab == null || string.IsNullOrWhiteSpace(entry.id)) continue;
-                        if (entry.id.StartsWith("Practice", StringComparison.OrdinalIgnoreCase)) continue;
-                        choices.Add(entry.id);
+                        (maps[0], maps[maps.Count - 1]) = (maps[maps.Count - 1], maps[0]);
                     }
+                    s_RandomBag.AddRange(maps);
                 }
-                if (choices.Count > 1 && previous != null) choices.RemoveAll(id => string.Equals(id, previous, StringComparison.OrdinalIgnoreCase));
-                pick = choices.Count > 0 ? choices[UnityEngine.Random.Range(0, choices.Count)] : firstRoundMap;
+
+                int next = s_RandomBag.Count - 1;
+                s_RandomHistory.Add(s_RandomBag[next]);
+                s_RandomBag.RemoveAt(next);
             }
 
-            s_RandomRunner = Runner;
-            s_RandomRound = round;
-            s_RandomMap = pick;
-            Debug.Log($"[MatchLayout] Random map, round {round}: '{pick}'.", this);
+            string pick = s_RandomHistory[round - 1];
+            Debug.Log($"[MatchLayout] Random map, round {round}: '{pick}' (still to come this pass: {s_RandomBag.Count}).", this);
             return pick;
+        }
+
+        /// <summary>Every map the Random map can play: the MapCatalog's maps except the Practice ones.</summary>
+        private static List<string> RandomMapChoices()
+        {
+            var choices = new List<string>();
+            MapCatalog catalog = MapCatalog.Load();
+            if (catalog == null) return choices;
+            foreach (MapCatalog.Entry entry in catalog.Maps)
+            {
+                if (entry == null || entry.prefab == null || string.IsNullOrWhiteSpace(entry.id)) continue;
+                if (entry.id.StartsWith("Practice", StringComparison.OrdinalIgnoreCase)) continue;
+                if (choices.Exists(id => string.Equals(id, entry.id, StringComparison.OrdinalIgnoreCase))) continue;
+                choices.Add(entry.id);
+            }
+            return choices;
+        }
+
+        /// <summary>Fisher-Yates.</summary>
+        private static void Shuffle(List<string> list)
+        {
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1);
+                (list[i], list[j]) = (list[j], list[i]);
+            }
         }
 
         /// <summary>

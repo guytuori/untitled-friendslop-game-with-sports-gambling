@@ -1,10 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 namespace Blocks.Gameplay.Core
 {
-    /// <summary>What makes a wager eligible to pop up about a player (the section headers in wagers.txt).</summary>
+    /// <summary>
+    /// What used to make a wager pop up about a player (the old section headers in wagers.txt). Since 2026-12-08 wagers
+    /// are served at random instead (WagerManager), so templates are all None; LocalActionTracker still reports these.
+    /// </summary>
     public enum WagerTrigger
     {
         /// <summary>"No particular trigger" - offered every so often about a random player.</summary>
@@ -97,11 +101,16 @@ namespace Blocks.Gameplay.Core
     {
         /// <summary>To the end of the round ("before the end of the game").</summary>
         Round = 0,
-        /// <summary>To the end of the subject's current challenge (!CHALLENGE! in the text file).</summary>
+        /// <summary>
+        /// The subject's NEXT challenge ("during his next challenge", 2026-12-08; it was their current one, !CHALLENGE!): once
+        /// betting closes it waits for them to start a challenge, counts from that start and settles when that challenge
+        /// ends. Refunded if they don't start one before the round ends.
+        /// </summary>
         Challenge = 1,
         /// <summary>
-        /// For a rolled number of seconds from when it's offered ("in the next [40-90] seconds"). Counts from
-        /// what the player had done when it was offered (score ones are the score itself, not points gained).
+        /// For a rolled number of seconds ("in the next [20-40] seconds"), starting when betting on it closes (2026-12-08 -
+        /// it used to start when offered). Counts from what the player had done then (score ones are the score itself,
+        /// not points gained).
         /// </summary>
         Window = 2
     }
@@ -123,8 +132,10 @@ namespace Blocks.Gameplay.Core
         /// 3 (2026-11-08): map-only wagers (!DINOSAUR ZOO!) and the dinosaur-riding stats.
         /// 4 (2026-11-17): "score [N] points" (points gained, <see cref="Template.scoreGained"/>) and "jump from walls".
         /// 5 (2026-11-22): distance, fall and Ninja Pirate Tower stats, and the "On all movement" section.
+        /// 6 (2026-12-08): "X Type:" sections (<see cref="Template.category"/>), {highlighted words}, "during his next
+        /// challenge", and "(s)" plurals.
         /// </summary>
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 6;
 
         [SerializeField] private int version;
 
@@ -151,6 +162,10 @@ namespace Blocks.Gameplay.Core
             public int maxWindowSeconds;
 
             public WagerTrigger trigger;
+
+            [Tooltip("The wager's type - its section in the text file without 'Type' (\"Jump Type:\" -> Jump). WagerManager offers at most one wager of a type every 20 s.")]
+            public string category;
+
             public WagerScope scope;
             public WagerStat stat;
 
@@ -197,23 +212,44 @@ namespace Blocks.Gameplay.Core
         /// <summary>Stats that are a best-so-far rather than a running total (they don't add up across rounds or challenges).</summary>
         public static bool IsMaxStat(WagerStat stat) => stat == WagerStat.LongestFall || stat == WagerStat.RecentFall;
 
+        /// <summary>How {highlighted} words look on the ticker's current wager: a yellow highlighter mark over them.</summary>
+        public const string HighlightOpen = "<mark=#FFD400A6>";
+        public const string HighlightClose = "</mark>";
+
+        // [PLACEHOLDER], "(s)", "(one|many)", and the highlight braces - read left to right in one pass.
+        private static readonly Regex FormatToken = new Regex(@"\[([A-Z_]+)\]|\((s)\)|\(([^()|]*)\|([^()|]*)\)|[{}]");
+
         /// <summary>
         /// The wager's text with the player's name, the rolled number and (window wagers) the rolled window filled in, and
         /// any "unit" / "units" shown as yards in English or meters in the other languages (see Loc.Units).
+        ///
+        /// 2026-12-08: words in {braces} are the wager's key words - shown with a yellow highlighter when
+        /// <paramref name="highlight"/> (the ticker's current wager), and the braces are never shown. "(s)" after a number
+        /// is "s" unless that number is 1 ("1 time", "3 times"); "(one|many)" picks a word the same way (for translations,
+        /// e.g. "(vez|veces)"). The number is the nearest number before it in the text.
         /// </summary>
-        public static string Format(Template template, string playerName, int number, int windowSeconds = 0)
+        public static string Format(Template template, string playerName, int number, int windowSeconds = 0, bool highlight = false)
         {
             if (template == null) return "";
-            string text = Loc.T(template.text).Replace("[PLAYER]", playerName ?? Loc.T("Someone"));
-            if (!string.IsNullOrEmpty(template.numberPlaceholder))
+            string text = Loc.Units(Loc.T(template.text)); // "units" -> yards (English) / meters (the rest), 2026-11-22
+            string name = playerName ?? Loc.T("Someone");
+            int last = number;
+            return FormatToken.Replace(text, m =>
             {
-                text = text.Replace("[" + template.numberPlaceholder + "]", number.ToString());
-            }
-            if (!string.IsNullOrEmpty(template.windowPlaceholder))
-            {
-                text = text.Replace("[" + template.windowPlaceholder + "]", windowSeconds.ToString());
-            }
-            return Loc.Units(text); // "units" -> yards (English) / meters (the rest), 2026-11-22
+                string value = m.Value;
+                if (value == "{") return highlight ? HighlightOpen : "";
+                if (value == "}") return highlight ? HighlightClose : "";
+                if (m.Groups[1].Success)
+                {
+                    string placeholder = m.Groups[1].Value;
+                    if (placeholder == "PLAYER") return highlight ? "<noparse>" + name + "</noparse>" : name;
+                    if (placeholder == template.numberPlaceholder) { last = number; return number.ToString(); }
+                    if (placeholder == template.windowPlaceholder) { last = windowSeconds; return windowSeconds.ToString(); }
+                    return value;
+                }
+                if (m.Groups[2].Success) return last == 1 ? "" : "s";
+                return last == 1 ? m.Groups[3].Value : m.Groups[4].Value;
+            });
         }
 
 #if UNITY_EDITOR

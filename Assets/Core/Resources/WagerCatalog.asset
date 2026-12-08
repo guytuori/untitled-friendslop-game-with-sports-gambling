@@ -12,437 +12,98 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31229a700ee04ccab8cedbca1ed8cf33, type: 3}
   m_Name: WagerCatalog
   m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.WagerCatalog
-  version: 5
+  version: 6
   templates:
-  - text: Will [PLAYER] travel [NUMBER] total units before the end of the game?
+  - text: Will {[PLAYER]} travel [NUMBER] total units before the end of the game?
     numberPlaceholder: NUMBER
     minNumber: 1200
     maxNumber: 1500
     windowPlaceholder: 
     minWindowSeconds: 0
     maxWindowSeconds: 0
-    trigger: 9
+    trigger: 0
+    category: Moving
     scope: 0
     stat: 24
     scoreGained: 0
     mapId: 
     supported: 1
-  - text: Will [PLAYER] run [NUMBER] units in the next [WINDOW_SECONDS] seconds?
+  - text: Will {[PLAYER]} run [NUMBER] units in the next [WINDOW_SECONDS] seconds?
     numberPlaceholder: NUMBER
-    minNumber: 100
-    maxNumber: 250
+    minNumber: 50
+    maxNumber: 150
     windowPlaceholder: WINDOW_SECONDS
     minWindowSeconds: 20
     maxWindowSeconds: 40
-    trigger: 2
+    trigger: 0
+    category: Moving
     scope: 2
     stat: 25
     scoreGained: 0
     mapId: 
     supported: 1
-  - text: Will [PLAYER] jump [NUMBER] times in the next [WINDOW_SECONDS] seconds?
-    numberPlaceholder: NUMBER
-    minNumber: 1
-    maxNumber: 8
-    windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
-    trigger: 1
-    scope: 2
-    stat: 0
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] jump [NUMBER] times before the end of his current challenge?
-    numberPlaceholder: NUMBER
-    minNumber: 1
-    maxNumber: 4
-    windowPlaceholder: 
-    minWindowSeconds: 0
-    maxWindowSeconds: 0
-    trigger: 1
-    scope: 1
-    stat: 0
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] fall [NUMBER] units total in the next [WINDOW_SECONDS] seconds?
-    numberPlaceholder: NUMBER
-    minNumber: 10
-    maxNumber: 50
-    windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
-    trigger: 1
-    scope: 2
-    stat: 27
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] fall [NUMBER] units in a single fall in the next [WINDOW_SECONDS]
-      seconds?
-    numberPlaceholder: NUMBER
-    minNumber: 10
-    maxNumber: 30
-    windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
-    trigger: 1
-    scope: 2
-    stat: 28
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] walk for [SECONDS_NUMBER] seconds in the next [WINDOW_SECONDS]
+  - text: Will {[PLAYER]} walk for [SECONDS_NUMBER] seconds in the next [WINDOW_SECONDS]
       seconds?
     numberPlaceholder: SECONDS_NUMBER
-    minNumber: 5
-    maxNumber: 10
+    minNumber: 3
+    maxNumber: 7
     windowPlaceholder: WINDOW_SECONDS
     minWindowSeconds: 20
     maxWindowSeconds: 40
-    trigger: 9
+    trigger: 0
+    category: Moving
     scope: 2
     stat: 14
     scoreGained: 0
     mapId: 
     supported: 1
-  - text: Will [PLAYER] walk [NUMBER] units in the next [WINDOW_SECONDS] seconds?
-    numberPlaceholder: NUMBER
-    minNumber: 15
-    maxNumber: 30
-    windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
-    trigger: 9
-    scope: 2
-    stat: 26
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] walk for [SECONDS_NUMBER] seconds before the end of his current
-      challenge?
-    numberPlaceholder: SECONDS_NUMBER
-    minNumber: 1
-    maxNumber: 5
-    windowPlaceholder: 
-    minWindowSeconds: 0
-    maxWindowSeconds: 0
-    trigger: 9
-    scope: 1
-    stat: 14
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] walk for [SECONDS_NUMBER] seconds before the end of his current
-      challenge?
-    numberPlaceholder: SECONDS_NUMBER
-    minNumber: 1
-    maxNumber: 5
-    windowPlaceholder: 
-    minWindowSeconds: 0
-    maxWindowSeconds: 0
-    trigger: 9
-    scope: 1
-    stat: 14
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] spend [SECONDS_NUMBER] seconds on grind rails in the next
-      [WINDOW_SECONDS] seconds?
-    numberPlaceholder: SECONDS_NUMBER
-    minNumber: 1
-    maxNumber: 5
-    windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
-    trigger: 3
-    scope: 2
-    stat: 2
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] jump [NUMBER] times from a grind rail in the next [WINDOW_SECONDS]
-      seconds?
-    numberPlaceholder: NUMBER
-    minNumber: 1
-    maxNumber: 5
-    windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
-    trigger: 3
-    scope: 2
-    stat: 3
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] jump [NUMBER] times from a grind rail before the end of his
-      current challenge?
-    numberPlaceholder: NUMBER
-    minNumber: 1
-    maxNumber: 3
-    windowPlaceholder: 
-    minWindowSeconds: 0
-    maxWindowSeconds: 0
-    trigger: 3
-    scope: 1
-    stat: 3
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] jump from walls [NUMBER] times in the next [WINDOW_SECONDS]
-      seconds?
-    numberPlaceholder: NUMBER
-    minNumber: 1
-    maxNumber: 5
-    windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
-    trigger: 4
-    scope: 2
-    stat: 4
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] spend [SECONDS_NUMBER] seconds on a wall in the next [WINDOW_SECONDS]
-      seconds?
-    numberPlaceholder: SECONDS_NUMBER
-    minNumber: 1
-    maxNumber: 10
-    windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
-    trigger: 4
-    scope: 2
-    stat: 5
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] spend [SECONDS_NUMBER] seconds on a wall before the end of
-      his current challenge?
-    numberPlaceholder: SECONDS_NUMBER
-    minNumber: 1
-    maxNumber: 10
-    windowPlaceholder: 
-    minWindowSeconds: 0
-    maxWindowSeconds: 0
-    trigger: 4
-    scope: 1
-    stat: 5
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] spend [SECONDS_NUMBER] seconds on a vertical pole in the
+  - text: Will {[PLAYER]} spend [SECONDS_NUMBER] seconds on slippery floors in the
       next [WINDOW_SECONDS] seconds?
     numberPlaceholder: SECONDS_NUMBER
-    minNumber: 1
+    minNumber: 4
     maxNumber: 8
-    windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
-    trigger: 7
-    scope: 2
-    stat: 15
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] jump [NUMBER] times from a vertical pole in the next [WINDOW_SECONDS]
-      seconds?
-    numberPlaceholder: NUMBER
-    minNumber: 1
-    maxNumber: 3
-    windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
-    trigger: 7
-    scope: 2
-    stat: 16
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] swing [NUMBER] complete rotations on a vertical pole in the
-      next [WINDOW_SECONDS] seconds?
-    numberPlaceholder: NUMBER
-    minNumber: 1
-    maxNumber: 4
-    windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
-    trigger: 7
-    scope: 2
-    stat: 17
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] spend [SECONDS_NUMBER] seconds on a vertical pole before
-      the end of his current challenge?
-    numberPlaceholder: SECONDS_NUMBER
-    minNumber: 1
-    maxNumber: 8
-    windowPlaceholder: 
-    minWindowSeconds: 0
-    maxWindowSeconds: 0
-    trigger: 7
-    scope: 1
-    stat: 15
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] jump [NUMBER] times from a vertical pole before the end of
-      his current challenge?
-    numberPlaceholder: NUMBER
-    minNumber: 1
-    maxNumber: 3
-    windowPlaceholder: 
-    minWindowSeconds: 0
-    maxWindowSeconds: 0
-    trigger: 7
-    scope: 1
-    stat: 16
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] swing [NUMBER] complete rotations on a vertical pole before
-      the end of his current challenge?
-    numberPlaceholder: NUMBER
-    minNumber: 1
-    maxNumber: 4
-    windowPlaceholder: 
-    minWindowSeconds: 0
-    maxWindowSeconds: 0
-    trigger: 7
-    scope: 1
-    stat: 17
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] spend [SECONDS_NUMBER] seconds on a horizontal pole in the
-      next [WINDOW_SECONDS] seconds?
-    numberPlaceholder: SECONDS_NUMBER
-    minNumber: 1
-    maxNumber: 8
-    windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
-    trigger: 8
-    scope: 2
-    stat: 18
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] jump [NUMBER] times from a horizontal pole in the next [WINDOW_SECONDS]
-      seconds?
-    numberPlaceholder: NUMBER
-    minNumber: 1
-    maxNumber: 3
-    windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
-    trigger: 8
-    scope: 2
-    stat: 19
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] swing [NUMBER] complete rotations on a horizontal pole in
-      the next [WINDOW_SECONDS] seconds?
-    numberPlaceholder: NUMBER
-    minNumber: 1
-    maxNumber: 4
-    windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
-    trigger: 8
-    scope: 2
-    stat: 20
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] spend [SECONDS_NUMBER] seconds on a horizontal pole before
-      the end of his current challenge?
-    numberPlaceholder: SECONDS_NUMBER
-    minNumber: 1
-    maxNumber: 8
-    windowPlaceholder: 
-    minWindowSeconds: 0
-    maxWindowSeconds: 0
-    trigger: 8
-    scope: 1
-    stat: 18
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] jump [NUMBER] times from a horizontal pole before the end
-      of his current challenge?
-    numberPlaceholder: NUMBER
-    minNumber: 1
-    maxNumber: 3
-    windowPlaceholder: 
-    minWindowSeconds: 0
-    maxWindowSeconds: 0
-    trigger: 8
-    scope: 1
-    stat: 19
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] swing [NUMBER] complete rotations on a horizontal pole before
-      the end of his current challenge?
-    numberPlaceholder: NUMBER
-    minNumber: 1
-    maxNumber: 4
-    windowPlaceholder: 
-    minWindowSeconds: 0
-    maxWindowSeconds: 0
-    trigger: 8
-    scope: 1
-    stat: 20
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] achieve a score of [SCORE_NUMBER] in the next [WINDOW_SECONDS]
-      seconds?
-    numberPlaceholder: SCORE_NUMBER
-    minNumber: 1500
-    maxNumber: 5000
     windowPlaceholder: WINDOW_SECONDS
     minWindowSeconds: 20
     maxWindowSeconds: 40
     trigger: 0
-    scope: 2
-    stat: 10
-    scoreGained: 0
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] score [SCORE_NUMBER] points in the next [WINDOW_SECONDS]
-      seconds?
-    numberPlaceholder: SCORE_NUMBER
-    minNumber: 100
-    maxNumber: 1000
-    windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
-    trigger: 0
-    scope: 2
-    stat: 10
-    scoreGained: 1
-    mapId: 
-    supported: 1
-  - text: Will [PLAYER] spend [SECONDS_NUMBER] seconds on slippery floors in the
-      next [WINDOW_SECONDS] seconds?
-    numberPlaceholder: SECONDS_NUMBER
-    minNumber: 5
-    maxNumber: 10
-    windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
-    trigger: 0
+    category: Moving
     scope: 2
     stat: 9
     scoreGained: 0
     mapId: 
     supported: 1
-  - text: Will [PLAYER] collect [NUMBER] pickups in the next [WINDOW_SECONDS] seconds?
+  - text: Will {[PLAYER]} achieve a score of [SCORE_NUMBER] in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: SCORE_NUMBER
+    minNumber: 1000
+    maxNumber: 2000
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Moving
+    scope: 2
+    stat: 10
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} score [SCORE_NUMBER] points in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: SCORE_NUMBER
+    minNumber: 100
+    maxNumber: 600
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Moving
+    scope: 2
+    stat: 10
+    scoreGained: 1
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} collect [NUMBER] pickup(s) in the next [WINDOW_SECONDS]
+      seconds?
     numberPlaceholder: NUMBER
     minNumber: 1
     maxNumber: 5
@@ -450,12 +111,13 @@ MonoBehaviour:
     minWindowSeconds: 20
     maxWindowSeconds: 40
     trigger: 0
+    category: Moving
     scope: 2
     stat: 12
     scoreGained: 0
     mapId: 
     supported: 1
-  - text: Will [PLAYER] collect [NUMBER] items in the next [WINDOW_SECONDS] seconds?
+  - text: Will {[PLAYER]} collect [NUMBER] item(s) in the next [WINDOW_SECONDS] seconds?
     numberPlaceholder: NUMBER
     minNumber: 1
     maxNumber: 2
@@ -463,12 +125,190 @@ MonoBehaviour:
     minWindowSeconds: 20
     maxWindowSeconds: 40
     trigger: 0
+    category: Moving
     scope: 2
     stat: 13
     scoreGained: 0
     mapId: 
     supported: 1
-  - text: Will [PLAYER] ride on a dinosaur [NUMBER] times before the end of the game?
+  - text: Will {[PLAYER]} {jump} [NUMBER] time(s) in the next [WINDOW_SECONDS] seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 7
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Jump
+    scope: 2
+    stat: 0
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} {jump} [NUMBER] time(s) in the next [WINDOW_SECONDS] seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 7
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Jump
+    scope: 2
+    stat: 0
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} {jump} [NUMBER] times during his next challenge?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 4
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: Jump
+    scope: 1
+    stat: 0
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} {jump} [NUMBER] times during his next challenge?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 4
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: Jump
+    scope: 1
+    stat: 0
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} {fall} [NUMBER] units total in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 8
+    maxNumber: 40
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Jump
+    scope: 2
+    stat: 27
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} {fall} [NUMBER] units total in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 8
+    maxNumber: 40
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Jump
+    scope: 2
+    stat: 27
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} {fall} [NUMBER] units in a single fall in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 8
+    maxNumber: 20
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Jump
+    scope: 2
+    stat: 28
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} {fall} [NUMBER] units in a single fall in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 8
+    maxNumber: 20
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Jump
+    scope: 2
+    stat: 28
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} spend [SECONDS_NUMBER] second(s) on {grind rails} in the
+      next [WINDOW_SECONDS] seconds?
+    numberPlaceholder: SECONDS_NUMBER
+    minNumber: 1
+    maxNumber: 5
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Grind Rail
+    scope: 2
+    stat: 2
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} spend [SECONDS_NUMBER] second(s) on {grind rails} in the
+      next [WINDOW_SECONDS] seconds?
+    numberPlaceholder: SECONDS_NUMBER
+    minNumber: 1
+    maxNumber: 5
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Grind Rail
+    scope: 2
+    stat: 2
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} jump [NUMBER] time(s) from a {grind rail} in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 5
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Grind Rail
+    scope: 2
+    stat: 3
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} jump [NUMBER] time(s) from a {grind rail} in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 5
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Grind Rail
+    scope: 2
+    stat: 3
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} jump [NUMBER] time(s) from a {grind rail} during his next
+      challenge?
     numberPlaceholder: NUMBER
     minNumber: 1
     maxNumber: 3
@@ -476,26 +316,328 @@ MonoBehaviour:
     minWindowSeconds: 0
     maxWindowSeconds: 0
     trigger: 0
+    category: Grind Rail
+    scope: 1
+    stat: 3
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} jump [NUMBER] time(s) from a {grind rail} during his next
+      challenge?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 3
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: Grind Rail
+    scope: 1
+    stat: 3
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} jump from {walls} [NUMBER] time(s) in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 5
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Wall Climb
+    scope: 2
+    stat: 4
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} jump from {walls} [NUMBER] time(s) in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 5
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Wall Climb
+    scope: 2
+    stat: 4
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} spend [SECONDS_NUMBER] second(s) on a {wall} in the next
+      [WINDOW_SECONDS] seconds?
+    numberPlaceholder: SECONDS_NUMBER
+    minNumber: 1
+    maxNumber: 8
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Wall Climb
+    scope: 2
+    stat: 5
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} spend [SECONDS_NUMBER] second(s) on a {wall} in the next
+      [WINDOW_SECONDS] seconds?
+    numberPlaceholder: SECONDS_NUMBER
+    minNumber: 1
+    maxNumber: 8
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Wall Climb
+    scope: 2
+    stat: 5
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} spend [SECONDS_NUMBER] second(s) on a {wall} during his
+      next challenge?
+    numberPlaceholder: SECONDS_NUMBER
+    minNumber: 1
+    maxNumber: 8
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: Wall Climb
+    scope: 1
+    stat: 5
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} spend [SECONDS_NUMBER] second(s) on a {wall} during his
+      next challenge?
+    numberPlaceholder: SECONDS_NUMBER
+    minNumber: 1
+    maxNumber: 8
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: Wall Climb
+    scope: 1
+    stat: 5
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} spend [SECONDS_NUMBER] second(s) on a {vertical pole} in
+      the next [WINDOW_SECONDS] seconds?
+    numberPlaceholder: SECONDS_NUMBER
+    minNumber: 1
+    maxNumber: 6
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Vertical Pole
+    scope: 2
+    stat: 15
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} jump [NUMBER] time(s) from a {vertical pole} in the next
+      [WINDOW_SECONDS] seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 3
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Vertical Pole
+    scope: 2
+    stat: 16
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} swing [NUMBER] complete rotation(s) on a {vertical pole}
+      in the next [WINDOW_SECONDS] seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 4
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Vertical Pole
+    scope: 2
+    stat: 17
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} spend [SECONDS_NUMBER] second(s) on a {vertical pole} during
+      his next challenge?
+    numberPlaceholder: SECONDS_NUMBER
+    minNumber: 1
+    maxNumber: 6
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: Vertical Pole
+    scope: 1
+    stat: 15
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} jump [NUMBER] time(s) from a {vertical pole} during his
+      next challenge?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 3
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: Vertical Pole
+    scope: 1
+    stat: 16
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} swing [NUMBER] complete rotation(s) on a {vertical pole}
+      during his next challenge?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 3
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: Vertical Pole
+    scope: 1
+    stat: 17
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} spend [SECONDS_NUMBER] second(s) on a {horizontal pole}
+      in the next [WINDOW_SECONDS] seconds?
+    numberPlaceholder: SECONDS_NUMBER
+    minNumber: 1
+    maxNumber: 6
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Horizontal Pole
+    scope: 2
+    stat: 18
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} jump [NUMBER] time(s) from a {horizontal pole} in the next
+      [WINDOW_SECONDS] seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 3
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Horizontal Pole
+    scope: 2
+    stat: 19
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} swing [NUMBER] complete rotation(s) on a {horizontal pole}
+      in the next [WINDOW_SECONDS] seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 4
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Horizontal Pole
+    scope: 2
+    stat: 20
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} spend [SECONDS_NUMBER] second(s) on a {horizontal pole}
+      during his next challenge?
+    numberPlaceholder: SECONDS_NUMBER
+    minNumber: 1
+    maxNumber: 6
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: Horizontal Pole
+    scope: 1
+    stat: 18
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} jump [NUMBER] time(s) from a {horizontal pole} during his
+      next challenge?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 3
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: Horizontal Pole
+    scope: 1
+    stat: 19
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} swing [NUMBER] complete rotation(s) on a {horizontal pole}
+      during his next challenge?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 3
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: Horizontal Pole
+    scope: 1
+    stat: 20
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will {[PLAYER]} {ride on a dinosaur} [NUMBER] time(s) before the end of
+      the game?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 3
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: Map Specific
     scope: 0
     stat: 22
     scoreGained: 0
     mapId: DinosaurZoo
     supported: 1
-  - text: Will [PLAYER] ride on a dinosaur for [SECONDS_NUMBER] seconds before the
-      end of the game?
+  - text: Will {[PLAYER]} {ride on a dinosaur} for [SECONDS_NUMBER] second(s) before
+      the end of the game?
     numberPlaceholder: SECONDS_NUMBER
     minNumber: 1
-    maxNumber: 10
+    maxNumber: 8
     windowPlaceholder: 
     minWindowSeconds: 0
     maxWindowSeconds: 0
     trigger: 0
+    category: Map Specific
     scope: 0
     stat: 23
     scoreGained: 0
     mapId: DinosaurZoo
     supported: 1
-  - text: Will [PLAYER] ride on a dinosaur [NUMBER] times in the next [WINDOW_SECONDS]
+  - text: Will {[PLAYER]} {ride on a dinosaur} [NUMBER] time(s) in the next [WINDOW_SECONDS]
       seconds?
     numberPlaceholder: NUMBER
     minNumber: 1
@@ -504,13 +646,14 @@ MonoBehaviour:
     minWindowSeconds: 20
     maxWindowSeconds: 40
     trigger: 0
+    category: Map Specific
     scope: 2
     stat: 22
     scoreGained: 0
     mapId: DinosaurZoo
     supported: 1
-  - text: Will [PLAYER] ride on a dinosaur for [SECONDS_NUMBER] seconds in the next
-      [WINDOW_SECONDS] seconds?
+  - text: Will {[PLAYER]} {ride on a dinosaur} for [SECONDS_NUMBER] second(s) in
+      the next [WINDOW_SECONDS] seconds?
     numberPlaceholder: SECONDS_NUMBER
     minNumber: 1
     maxNumber: 5
@@ -518,12 +661,13 @@ MonoBehaviour:
     minWindowSeconds: 20
     maxWindowSeconds: 40
     trigger: 0
+    category: Map Specific
     scope: 2
     stat: 23
     scoreGained: 0
     mapId: DinosaurZoo
     supported: 1
-  - text: Will [PLAYER] touch water [NUMBER] time before the end of the game?
+  - text: Will {[PLAYER]} {touch water} [NUMBER] time before the end of the game?
     numberPlaceholder: NUMBER
     minNumber: 1
     maxNumber: 1
@@ -531,12 +675,14 @@ MonoBehaviour:
     minWindowSeconds: 0
     maxWindowSeconds: 0
     trigger: 0
+    category: Map Specific
     scope: 0
     stat: 30
     scoreGained: 0
     mapId: NinjaPirateTower
     supported: 1
-  - text: Will [PLAYER] touch water [NUMBER] time in the next [WINDOW_SECONDS] seconds?
+  - text: Will {[PLAYER]} {touch water} [NUMBER] time in the next [WINDOW_SECONDS]
+      seconds?
     numberPlaceholder: NUMBER
     minNumber: 1
     maxNumber: 1
@@ -544,12 +690,13 @@ MonoBehaviour:
     minWindowSeconds: 20
     maxWindowSeconds: 40
     trigger: 0
+    category: Map Specific
     scope: 2
     stat: 30
     scoreGained: 0
     mapId: NinjaPirateTower
     supported: 1
-  - text: Will [PLAYER] activate a pump [NUMBER] time before the end of the game?
+  - text: Will {[PLAYER]} {activate a pump} [NUMBER] time before the end of the game?
     numberPlaceholder: NUMBER
     minNumber: 1
     maxNumber: 1
@@ -557,12 +704,13 @@ MonoBehaviour:
     minWindowSeconds: 0
     maxWindowSeconds: 0
     trigger: 0
+    category: Map Specific
     scope: 0
     stat: 31
     scoreGained: 0
     mapId: NinjaPirateTower
     supported: 1
-  - text: Will [PLAYER] activate a pump [NUMBER] time in the next [WINDOW_SECONDS]
+  - text: Will {[PLAYER]} {activate a pump} [NUMBER] time in the next [WINDOW_SECONDS]
       seconds?
     numberPlaceholder: NUMBER
     minNumber: 1
@@ -571,13 +719,14 @@ MonoBehaviour:
     minWindowSeconds: 20
     maxWindowSeconds: 40
     trigger: 0
+    category: Map Specific
     scope: 2
     stat: 31
     scoreGained: 0
     mapId: NinjaPirateTower
     supported: 1
-  - text: Will [PLAYER] get shot by a cannon [NUMBER] time before the end of the
-      game?
+  - text: Will {[PLAYER]} {get shot by a cannon} [NUMBER] time before the end of
+      the game?
     numberPlaceholder: NUMBER
     minNumber: 1
     maxNumber: 1
@@ -585,12 +734,13 @@ MonoBehaviour:
     minWindowSeconds: 0
     maxWindowSeconds: 0
     trigger: 0
+    category: Map Specific
     scope: 0
     stat: 32
     scoreGained: 0
     mapId: NinjaPirateTower
     supported: 1
-  - text: Will [PLAYER] get shot by a cannon [NUMBER] time in the next [WINDOW_SECONDS]
+  - text: Will {[PLAYER]} {get shot by a cannon} [NUMBER] time in the next [WINDOW_SECONDS]
       seconds?
     numberPlaceholder: NUMBER
     minNumber: 1
@@ -599,12 +749,13 @@ MonoBehaviour:
     minWindowSeconds: 20
     maxWindowSeconds: 40
     trigger: 0
+    category: Map Specific
     scope: 2
     stat: 32
     scoreGained: 0
     mapId: NinjaPirateTower
     supported: 1
-  - text: Will [PLAYER] shoot a cannon [NUMBER] time before the end of the game?
+  - text: Will {[PLAYER]} {shoot a cannon} [NUMBER] time before the end of the game?
     numberPlaceholder: NUMBER
     minNumber: 1
     maxNumber: 1
@@ -612,12 +763,13 @@ MonoBehaviour:
     minWindowSeconds: 0
     maxWindowSeconds: 0
     trigger: 0
+    category: Map Specific
     scope: 0
     stat: 33
     scoreGained: 0
     mapId: NinjaPirateTower
     supported: 1
-  - text: Will [PLAYER] shoot a cannon [NUMBER] time in the next [WINDOW_SECONDS]
+  - text: Will {[PLAYER]} {shoot a cannon} [NUMBER] time in the next [WINDOW_SECONDS]
       seconds?
     numberPlaceholder: NUMBER
     minNumber: 1
@@ -626,13 +778,14 @@ MonoBehaviour:
     minWindowSeconds: 20
     maxWindowSeconds: 40
     trigger: 0
+    category: Map Specific
     scope: 2
     stat: 33
     scoreGained: 0
     mapId: NinjaPirateTower
     supported: 1
-  - text: Will [PLAYER] open or close a door [NUMBER] times before the end of the
-      game?
+  - text: Will {[PLAYER]} {open or close a door} [NUMBER] time(s) before the end
+      of the game?
     numberPlaceholder: NUMBER
     minNumber: 1
     maxNumber: 5
@@ -640,12 +793,13 @@ MonoBehaviour:
     minWindowSeconds: 0
     maxWindowSeconds: 0
     trigger: 0
+    category: Map Specific
     scope: 0
     stat: 34
     scoreGained: 0
     mapId: NinjaPirateTower
     supported: 1
-  - text: Will [PLAYER] open or close a door [NUMBER] times in the next [WINDOW_SECONDS]
+  - text: Will {[PLAYER]} {open or close a door} [NUMBER] time(s) in the next [WINDOW_SECONDS]
       seconds?
     numberPlaceholder: NUMBER
     minNumber: 1
@@ -654,6 +808,7 @@ MonoBehaviour:
     minWindowSeconds: 20
     maxWindowSeconds: 40
     trigger: 0
+    category: Map Specific
     scope: 2
     stat: 34
     scoreGained: 0
