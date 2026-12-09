@@ -461,7 +461,7 @@ namespace Blocks.Gameplay.Core
                 {
                     ""name"": """",
                     ""id"": ""f2e9ba44-c423-42a7-ad56-f20975884794"",
-                    ""path"": ""<Keyboard>/g"",
+                    ""path"": ""<Keyboard>/leftShift"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse;Keyboard_P2"",
@@ -571,7 +571,7 @@ namespace Blocks.Gameplay.Core
                 {
                     ""name"": """",
                     ""id"": ""36f58319-7eb7-425c-8d0c-4443e5a57143"",
-                    ""path"": ""<Gamepad>/rightShoulder"",
+                    ""path"": ""<Gamepad>/buttonWest"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Gamepad"",

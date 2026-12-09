@@ -27,6 +27,9 @@ namespace Blocks.Gameplay.Core
     /// INPUT: Open Menu (the Menu action - Esc / START by default, rebindable) brings up "Return to Menu?" Yes / No;
     /// pressing it again (or B / Esc) answers No. Any other button - keyboard, mouse or gamepad, not stick movement -
     /// goes to the next slide, and on the last one back to the Single Player menu (which then focuses How To Play).
+    /// PREVIOUS SLIDE (2026-12-09): the pad's back button (B on a Switch-style pad, its east button on others - the
+    /// same one that cancels in menus) or d-pad left; on keyboard and mouse the player's Move Left / Move Back keys
+    /// (A / S and the left / down arrows by default), Backspace, or the right mouse button. Nothing on the first slide.
     ///
     /// LOOK: the picture fills the screen (kept in proportion, black around it); the text box uses the wager
     /// ticker's look (white, gold border, black text) - wider, and growing to fit the lines. The scene: a UIDocument
@@ -461,7 +464,49 @@ namespace Blocks.Gameplay.Core
                 OpenPopup();
                 return;
             }
+            if (BackPressed()) { Previous(); return; }
             if (AnyButtonPressed()) Next();
+        }
+
+        private void Previous()
+        {
+            if (m_Index <= 0) return; // already on the first slide
+            MenuUI.PlaySound(selectSound);
+            ShowSlide(m_Index - 1);
+            m_InputBlockedUntil = Time.unscaledTime + SlideInputDelaySeconds;
+        }
+
+        /// <summary>
+        /// A "previous slide" press this frame: the gamepad's back button or d-pad left; Move Left / Move Back on the
+        /// keyboard (as the player has them bound), Backspace, or the right mouse button.
+        /// </summary>
+        private bool BackPressed()
+        {
+            foreach (Gamepad pad in Gamepad.all)
+            {
+                if (pad == null || !pad.enabled) continue;
+                ButtonControl back = GamepadUIBindingFix.BackButton(pad);
+                if ((back != null && back.wasPressedThisFrame) || pad.dpad.left.wasPressedThisFrame) return true;
+            }
+
+            Mouse mouse = Mouse.current;
+            if (mouse != null && mouse.rightButton.wasPressedThisFrame) return true;
+
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null) return false;
+            if (keyboard.backspaceKey.wasPressedThisFrame) return true;
+
+            InputAction move = m_Actions?.Player.Move;
+            if (move == null) return false;
+            foreach (InputBinding binding in move.bindings)
+            {
+                if (!binding.isPartOfComposite || (binding.name != "left" && binding.name != "down")) continue;
+                if (string.IsNullOrEmpty(binding.groups) || !binding.groups.Contains("Keyboard&Mouse")) continue; // not the 2nd-keyboard-player TFGH set
+                string path = binding.effectivePath;
+                if (string.IsNullOrEmpty(path)) continue;
+                if (InputControlPath.TryFindControl(keyboard, path) is ButtonControl key && key.wasPressedThisFrame) return true;
+            }
+            return false;
         }
 
         private void Next()

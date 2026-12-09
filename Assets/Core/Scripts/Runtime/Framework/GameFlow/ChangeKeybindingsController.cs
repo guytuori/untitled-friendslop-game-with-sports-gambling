@@ -138,6 +138,9 @@ namespace Blocks.Gameplay.Core
         private int m_RebindCompletedFrame = -100;
         private readonly Dictionary<string, Button> m_RowButtons = new Dictionary<string, Button>();
         private Button m_FirstFocusable;
+
+        /// <summary>Every focusable row (binding buttons, then the rumble checkbox), top to bottom - for Up/Down wrapping.</summary>
+        private readonly List<VisualElement> m_RowsInOrder = new List<VisualElement>();
         private Button m_RestoreDefaultsButton;
         private Button m_SaveButton;
         private Button m_BackButton;
@@ -225,6 +228,7 @@ namespace Blocks.Gameplay.Core
             VisualElement list = m_ListScroll;
 
             m_RowButtons.Clear();
+            m_RowsInOrder.Clear();
             m_FirstFocusable = null;
 
             if (m_UseGamepad)
@@ -342,6 +346,7 @@ namespace Blocks.Gameplay.Core
             parent.Add(row);
 
             m_RowButtons[commandKey] = bindingButton;
+            m_RowsInOrder.Add(bindingButton);
             if (m_FirstFocusable == null)
             {
                 m_FirstFocusable = bindingButton;
@@ -394,6 +399,7 @@ namespace Blocks.Gameplay.Core
 
             row.Add(m_RumbleToggle);
             parent.Add(row);
+            m_RowsInOrder.Add(m_RumbleToggle);
         }
 
         private static void SetToggleFocusedVisual(Toggle toggle, bool focused)
@@ -407,8 +413,9 @@ namespace Blocks.Gameplay.Core
         /// between elements that roughly line up. Pressing right from ANY row always lands on Save
         /// Changes (the middle, most central action button); pressing left from ANY of Restore Defaults/
         /// Save Changes/Back always lands on the first row (whichever command that is for the active
-        /// scheme - Move for gamepad, Move Forward for keyboard+mouse). Every other direction (up/down within
-        /// either column) is left untouched, so normal automatic navigation still handles those. Must run
+        /// scheme - Move for gamepad, Move Forward for keyboard+mouse). Up/down in the row list goes through
+        /// <see cref="MenuUI.WireVerticalWrap"/> (in order, wrapping); up/down in the action column is left to
+        /// normal automatic navigation (all three buttons are always on screen). Must run
         /// after both the rows and the action buttons exist, since it references m_SaveButton/
         /// m_FirstFocusable - called once at the end of BuildUI.
         /// </summary>
@@ -422,6 +429,10 @@ namespace Blocks.Gameplay.Core
             }
             m_RumbleToggle?.RegisterCallback<NavigationMoveEvent>(OnRowNavigationMove);
             m_RumbleToggle?.RegisterCallback<FocusInEvent>(_ => ScrollRowIntoView(m_RumbleToggle));
+
+            // Up/Down through the rows in order, wrapping top <-> bottom. Left to UI Toolkit, Up from the top row went
+            // to the lowest row on screen (Open Menu) instead of the last one, since the list scrolls (2026-12-09).
+            MenuUI.WireVerticalWrap(m_RowsInOrder);
 
             m_RestoreDefaultsButton.RegisterCallback<NavigationMoveEvent>(OnActionNavigationMove);
             m_SaveButton.RegisterCallback<NavigationMoveEvent>(OnActionNavigationMove);

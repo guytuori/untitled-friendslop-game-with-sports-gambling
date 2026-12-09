@@ -26,10 +26,13 @@ namespace Blocks.Gameplay.Core
     /// component is on the player and enabled, PoleGrabAbility leaves every pole to it; disable or remove it
     /// to get Dan's climbing and swinging back. Horizontal = <see cref="Pole.IsHorizontal"/>.
     ///
-    /// GRABBING: hold Grab while your hands (<see cref="hangDistance"/> above your feet) come within
-    /// <see cref="grabRange"/> of the pole, moving (or facing, if you're standing still) at least
-    /// <see cref="minApproachAngle"/> degrees across it - so running along a bar doesn't catch it. (Any
-    /// level approach is "across" an upright pole.)
+    /// GRABBING: hold Grab while you come within <see cref="grabRange"/> of the pole, moving (or facing, if you're
+    /// standing still) at least <see cref="minApproachAngle"/> degrees across it - so running along a bar doesn't
+    /// catch it. (Any level approach is "across" an upright pole.) For a horizontal bar, "you" is the whole stretch
+    /// from your knees (<see cref="grabLowHeight"/>) to just over your raised hands (<see cref="grabHighHeight"/>)
+    /// - 2026-12-09, after playtesters found bars at chest height and below slipping past (it used to be one point,
+    /// <see cref="hangDistance"/> above your feet, so a bar below mid-chest was never caught). For an upright pole
+    /// it's still your hands.
     ///
     /// WHILE SWINGING:
     ///   - the body (CharacterController) waits under the bar (or beside an upright pole), so the camera stays
@@ -63,6 +66,10 @@ namespace Blocks.Gameplay.Core
         [Header("Grabbing")]
         [Tooltip("How close (meters, from the bar's surface) your hands need to get to the bar while holding Grab.")]
         [SerializeField] private float grabRange = 1.0f;
+        [Tooltip("Horizontal bars: the lowest part of you that catches a bar, above your feet (about the knees).")]
+        [SerializeField] private float grabLowHeight = 0.5f;
+        [Tooltip("Horizontal bars: the highest part of you that catches a bar, above your feet (a little over your hands, arms up).")]
+        [SerializeField] private float grabHighHeight = 2.4f;
         [Tooltip("Your hands are this far above your feet while hanging - also the radius your feet swing round the bar at.")]
         [SerializeField] private float hangDistance = 2.0f;
         [Tooltip("How square-on (degrees between your direction and the bar) you have to come at the bar to catch it. 90 = straight across.")]
@@ -314,7 +321,28 @@ namespace Blocks.Gameplay.Core
                 if (pole == null) continue;
                 if (pole == m_LastPole && m_RegrabTimer > 0f) continue;
 
-                Vector3 onAxis = pole.ClosestAxisPoint(hands, out float fromAxis, out bool withinLength);
+                Vector3 onAxis;
+                float fromAxis;
+                bool withinLength;
+                if (pole.IsHorizontal)
+                {
+                    // The bar against the whole of you from knees to over your hands: the nearest points between
+                    // that upright stretch and the bar's centre line (the bar's ends checked with its usual grace).
+                    // Only bars at those heights (give or take the bar's thickness) count - the reach is forwards and
+                    // back, not above your hands or below your knees.
+                    Vector3 feet = transform.position;
+                    Vector3 barAxis = pole.Axis.normalized;
+                    Vector3 barEnd = barAxis * pole.WorldHalfHeight;
+                    ClosestPointsOnSegments(feet + Vector3.up * grabLowHeight, feet + Vector3.up * Mathf.Max(grabLowHeight, grabHighHeight),
+                        pole.Center - barEnd, pole.Center + barEnd, out Vector3 onBody, out onAxis);
+                    pole.ClosestAxisPoint(onBody, out _, out withinLength);
+                    if (Mathf.Abs(onBody.y - onAxis.y) > pole.WorldRadius + 0.05f) continue;
+                    fromAxis = Vector3.Distance(onBody, onAxis);
+                }
+                else
+                {
+                    onAxis = pole.ClosestAxisPoint(hands, out fromAxis, out withinLength);
+                }
                 if (!withinLength) continue;
                 float fromSurface = fromAxis - pole.WorldRadius;
                 if (fromSurface > Mathf.Min(grabRange, pole.GrabRange) || fromSurface >= best) continue;
@@ -333,6 +361,33 @@ namespace Blocks.Gameplay.Core
                 pivot = onAxis;
             }
             return found != null;
+        }
+
+        /// <summary>The nearest points between segments p1-q1 and p2-q2 (Ericson, Real-Time Collision Detection 5.1.9).</summary>
+        private static void ClosestPointsOnSegments(Vector3 p1, Vector3 q1, Vector3 p2, Vector3 q2, out Vector3 c1, out Vector3 c2)
+        {
+            const float Epsilon = 1e-6f;
+            Vector3 d1 = q1 - p1, d2 = q2 - p2, r = p1 - p2;
+            float a = Vector3.Dot(d1, d1), e = Vector3.Dot(d2, d2), f = Vector3.Dot(d2, r);
+            float s, t;
+            if (a <= Epsilon && e <= Epsilon) { s = 0f; t = 0f; }
+            else if (a <= Epsilon) { s = 0f; t = Mathf.Clamp01(f / e); }
+            else
+            {
+                float c = Vector3.Dot(d1, r);
+                if (e <= Epsilon) { t = 0f; s = Mathf.Clamp01(-c / a); }
+                else
+                {
+                    float b = Vector3.Dot(d1, d2);
+                    float denom = a * e - b * b;
+                    s = denom > Epsilon ? Mathf.Clamp01((b * f - c * e) / denom) : 0f;
+                    t = (b * s + f) / e;
+                    if (t < 0f) { t = 0f; s = Mathf.Clamp01(-c / a); }
+                    else if (t > 1f) { t = 1f; s = Mathf.Clamp01((b - c) / a); }
+                }
+            }
+            c1 = p1 + d1 * s;
+            c2 = p2 + d2 * t;
         }
 
         private void Grab(Pole pole, Vector3 pivot)

@@ -190,7 +190,7 @@ namespace Blocks.Gameplay.Core
             m_KeyBadge.style.alignItems = Align.Center;
             m_KeyBadge.style.justifyContent = Justify.Center;
             m_KeyBadge.style.backgroundColor = Color.white;
-            ItemTile.SetRadius(m_KeyBadge, 18);
+            KeyBadge.SetShape(m_KeyBadge, 36, UsingGamepad(), force: true);
             ItemTile.SetBorder(m_KeyBadge, 2.5f, Color.black);
             m_KeyLabel = new Label { pickingMode = PickingMode.Ignore };
             m_KeyLabel.style.color = Color.black;
@@ -464,9 +464,11 @@ namespace Blocks.Gameplay.Core
 
             m_KeyBadge.style.opacity = state == LocalItemSlot.SlotState.Holding ? 1f : 0.45f;
             string key = "";
+            bool gamepad = UsingGamepad();
+            KeyBadge.SetShape(m_KeyBadge, 36, gamepad); // circle on a gamepad, a key's rounded square on keyboard
             if (m_Bindings != null)
             {
-                key = UsingGamepad() ? ControlNames.Gamepad(m_Bindings.Gamepad.UseItem) : ControlNames.Keyboard(m_Bindings.Keyboard.UseItem);
+                key = gamepad ? ControlNames.Gamepad(m_Bindings.Gamepad.UseItem) : ControlNames.Keyboard(m_Bindings.Keyboard.UseItem);
             }
             if (m_KeyLabel.text != key) m_KeyLabel.text = key;
             m_KeyLabel.style.fontSize = key != null && key.Length <= 2 ? 18 : 12;

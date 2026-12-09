@@ -97,6 +97,9 @@ namespace Blocks.Gameplay.Core
         private ScrollView m_MusicScroll;
         private Button m_MusicMenuButton;
         private Button m_MusicBackButton;
+
+        /// <summary>The song buttons then Back, top to bottom: Up/Down go through them in order and wrap (MenuUI.WireVerticalWrap).</summary>
+        private readonly System.Collections.Generic.List<VisualElement> m_MusicOrder = new System.Collections.Generic.List<VisualElement>();
         private const float MusicButtonWidth = 460f;
         private bool m_PickerFromFinish;
         private bool m_Finished;
@@ -275,6 +278,8 @@ namespace Blocks.Gameplay.Core
             m_MusicBackButton = AddButton(m_MusicPanel, "Back", CloseMusicPicker);
             m_MusicBackButton.style.width = MusicButtonWidth;
             m_MusicBackButton.style.marginTop = 10;
+            // The songs scroll, so UI Toolkit's own Up from the first song would only find the songs on screen.
+            MenuUI.WireVerticalWrap(m_MusicBackButton, m_MusicOrder);
             m_MusicPanel.style.maxHeight = Length.Percent(90);
             m_MusicPanel.style.display = DisplayStyle.None;
             m_Overlay.Add(m_MusicPanel);
@@ -567,6 +572,7 @@ namespace Blocks.Gameplay.Core
             if (m_Leaving || m_MusicPanel == null) return;
 
             m_MusicScroll.Clear();
+            m_MusicOrder.Clear();
             string current = MusicPlayer.PracticeChallengeTrack;
             Button focus = null;
 
@@ -585,6 +591,7 @@ namespace Blocks.Gameplay.Core
             }
             Button none = AddMusicButton(Loc.T("No Music"), null, current);
             if (current == null) focus = none;
+            m_MusicOrder.Add(m_MusicBackButton);
 
             m_MenuPanel.style.display = DisplayStyle.None;
             m_MusicPanel.style.display = DisplayStyle.Flex;
@@ -601,6 +608,8 @@ namespace Blocks.Gameplay.Core
             button.style.width = MusicButtonWidth; // room for "Twenty Thousand Inches Over the Sea (playing)"
             // Keep the focused song in view while moving through the list with a pad or the arrow keys.
             button.RegisterCallback<FocusInEvent>(_ => m_MusicScroll.ScrollTo(button));
+            m_MusicOrder.Add(button);
+            MenuUI.WireVerticalWrap(button, m_MusicOrder);
             return button;
         }
 

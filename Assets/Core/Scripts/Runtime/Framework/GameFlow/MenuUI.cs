@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -145,6 +146,50 @@ namespace Blocks.Gameplay.Core
         {
             button.Focus();
             SetButtonFocusedVisual(button, true);
+        }
+
+        /// <summary>
+        /// Explicit Up/Down navigation through a vertical list, in order, wrapping from the top to the bottom and back
+        /// (2026-12-09). Use it for any list inside a ScrollView: UI Toolkit's own navigation only looks at the rows
+        /// that are on screen, so pressing Up on the top row wrapped to the lowest VISIBLE row rather than the last
+        /// one (Change Keybindings went from Move to Open Menu). Items that can't take focus right now (hidden,
+        /// disabled) are skipped. Left/Right are left alone for the screen's own handling.
+        /// </summary>
+        public static void WireVerticalWrap(IReadOnlyList<VisualElement> items)
+        {
+            if (items == null) return;
+            for (int i = 0; i < items.Count; i++) WireVerticalWrap(items[i], items);
+        }
+
+        /// <summary>
+        /// <see cref="WireVerticalWrap(IReadOnlyList{VisualElement})"/> for one item. The item's place is looked up in
+        /// <paramref name="items"/> on each press, so the list can be refilled later (e.g. a Back button wired once under
+        /// a list of songs that's rebuilt every time it opens).
+        /// </summary>
+        public static void WireVerticalWrap(VisualElement item, IReadOnlyList<VisualElement> items)
+        {
+            if (item == null || items == null) return;
+            item.RegisterCallback<NavigationMoveEvent>(evt =>
+            {
+                int step = evt.direction == NavigationMoveEvent.Direction.Up ? -1
+                         : evt.direction == NavigationMoveEvent.Direction.Down ? 1 : 0;
+                if (step == 0) return;
+
+                int count = items.Count;
+                int index = -1;
+                for (int i = 0; i < count; i++) if (items[i] == item) { index = i; break; }
+                if (index < 0) return;
+
+                for (int k = 1; k < count; k++)
+                {
+                    VisualElement target = items[((index + step * k) % count + count) % count];
+                    if (target == null || !target.canGrabFocus) continue;
+                    target.Focus();
+                    evt.PreventDefault();   // stops UI Toolkit's own nearest-element jump running afterwards
+                    evt.StopPropagation();
+                    return;
+                }
+            });
         }
     }
 }

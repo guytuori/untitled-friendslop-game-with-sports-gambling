@@ -631,6 +631,7 @@ namespace Blocks.Gameplay.Core
 
         private static void SetBadgeKey(Label label, string control, bool gamepad)
         {
+            KeyBadge.SetShape(label.parent, 34, gamepad); // circle on a gamepad, a key's rounded square on keyboard
             // The arrow beside the badge gives the direction, so a d-pad button just says D-Pad.
             string text = gamepad
                 ? (control != null && control.StartsWith("dpad/") ? Loc.T("D-Pad") : ControlNames.Gamepad(control))
@@ -742,7 +743,7 @@ namespace Blocks.Gameplay.Core
             badge.style.alignItems = Align.Center;
             badge.style.justifyContent = Justify.Center;
             badge.style.backgroundColor = Color.white;
-            ItemTile.SetRadius(badge, 17);
+            KeyBadge.SetShape(badge, 34, UsingGamepad(), force: true);
             ItemTile.SetBorder(badge, 2.5f, Color.black);
             key = new Label { pickingMode = PickingMode.Ignore };
             key.style.color = Color.black;

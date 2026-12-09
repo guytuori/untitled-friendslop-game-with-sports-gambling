@@ -10,6 +10,9 @@ namespace Blocks.Gameplay.Core
     /// phone's badges are drawn the same way in ItemHUD / WagerHUD). The text is the bound control as the Change
     /// Keybindings screen names it (<see cref="ControlNames"/>), for the gamepad when it was used more recently than
     /// the keyboard.
+    ///
+    /// Shape (2026-12-09): a circle while the gamepad is in use (like a face button) and a rounded square on keyboard
+    /// and mouse (like a key) - <see cref="SetShape"/>, which <see cref="SetKey"/> calls every update.
     /// </summary>
     public static class KeyBadge
     {
@@ -24,7 +27,7 @@ namespace Blocks.Gameplay.Core
             badge.style.alignItems = Align.Center;
             badge.style.justifyContent = Justify.Center;
             badge.style.backgroundColor = Color.white;
-            ItemTile.SetRadius(badge, size * 0.5f);
+            SetShape(badge, size, UsingGamepad(), force: true);
             ItemTile.SetBorder(badge, 2.5f, Color.black);
 
             key = new Label { pickingMode = PickingMode.Ignore };
@@ -41,10 +44,30 @@ namespace Blocks.Gameplay.Core
         public static void SetKey(Label key, float size, string keyboardControl, string gamepadControl)
         {
             if (key == null) return;
-            string text = UsingGamepad() ? ControlNames.Gamepad(gamepadControl) : ControlNames.Keyboard(keyboardControl);
+            bool gamepad = UsingGamepad();
+            SetShape(key.parent, size, gamepad);
+            string text = gamepad ? ControlNames.Gamepad(gamepadControl) : ControlNames.Keyboard(keyboardControl);
             text ??= "";
             if (key.text != text) key.text = text;
             key.style.fontSize = text.Length <= 2 ? size * 0.5f : text.Length <= 5 ? size * 0.33f : size * 0.27f;
+        }
+
+        private const string SquareClass = "key-badge--square";
+
+        /// <summary>Corner radius of the keyboard badge as a fraction of its height - a key's rounded corners.</summary>
+        public const float SquareRadius = 0.2f;
+
+        /// <summary>
+        /// Rounds a badge <paramref name="size"/> pixels tall into a circle (gamepad) or a rounded square (keyboard and
+        /// mouse). Only touches the style when the shape changes (a class on the badge remembers which it is).
+        /// </summary>
+        public static void SetShape(VisualElement badge, float size, bool gamepad, bool force = false)
+        {
+            if (badge == null) return;
+            bool square = !gamepad;
+            if (!force && badge.ClassListContains(SquareClass) == square) return;
+            badge.EnableInClassList(SquareClass, square);
+            ItemTile.SetRadius(badge, square ? size * SquareRadius : size * 0.5f);
         }
 
         /// <summary>True when a gamepad was used more recently than the keyboard.</summary>

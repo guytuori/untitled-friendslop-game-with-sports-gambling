@@ -30,10 +30,11 @@ namespace Blocks.Gameplay.Core
 
         // Bets are a pop-up ticker answered without pausing: yes, no, or dismiss it. Bet Multiplier (Purchase
         // Multiplier) cycles the shares bought per press x1 -> x2 -> x3 -> x1 (it doesn't reset after a bet).
+        // 2026-12-09: Dismiss moved to 3 and Purchase Multiplier to 4 (see InputBindingsData.MigrateControls).
         public string BetYes = "1";
         public string BetNo = "2";
-        public string BetMultiplier = "3";
-        public string DismissBet = "4";
+        public string DismissBet = "3";
+        public string BetMultiplier = "4";
 
         // Practice modes only: the list of every item, to put one straight into the item slot (PracticeItemMenu).
         // Was Open Wagers Menu until 2026-10-25 (renamed, so an old save of that key falls back to this default).
@@ -63,13 +64,15 @@ namespace Blocks.Gameplay.Core
     [Serializable]
     public class GamepadBindings
     {
-        public string Interact = "rightShoulder";   // R1
-        public string UseItem = "leftTrigger";      // L2
+        // Default controls of 2026-12-09 (Switch names; see InputBindingsData.MigrateControls for the old ones).
+        // B jump and L1 parkour are the real Jump / Grab actions in GameplayInputSystem_Actions.
+        public string Interact = "buttonWest";      // left face button (Y on a Switch)
+        public string UseItem = "buttonNorth";      // top face button (X)
 
-        public string BetYes = "buttonWest";        // left face button (Y on a Switch)
-        public string BetNo = "buttonNorth";        // top face button (X)
+        public string BetYes = "leftTrigger";       // L2
+        public string BetNo = "rightTrigger";       // R2
         public string BetMultiplier = "buttonEast"; // right face button (A)
-        public string DismissBet = "rightTrigger";  // R2
+        public string DismissBet = "rightShoulder"; // R1
 
         public string OpenItemMenu = "select";      // Select (- on a Switch) - practice item menu
 
@@ -243,6 +246,44 @@ namespace Blocks.Gameplay.Core
         public AudioSettingsData Audio = new AudioSettingsData();
         public GraphicsSettingsData Graphics = new GraphicsSettingsData();
         public GameplaySettingsData Gameplay = new GameplaySettingsData();
+
+        /// <summary>
+        /// Which set of default controls this save was made with. 0 = before 2026-12-09 (a save without the field
+        /// reads as 0); <see cref="CurrentControlsVersion"/> after <see cref="MigrateControls"/> has run.
+        /// </summary>
+        public int ControlsVersion = 0;
+
+        public const int CurrentControlsVersion = 1;
+
+        /// <summary>
+        /// New default controls (2026-12-09). A binding still on the OLD default moves to the new default; one the
+        /// player changed themselves is kept. Old -> new:
+        ///   keyboard: Purchase Multiplier 3 -> 4, Dismiss 4 -> 3 (Toggle Walk G -> Left Shift is the real
+        ///             Sprint action, so it follows the input asset unless the player rebound it);
+        ///   gamepad:  Interact R1 -> Y, Use Item L2 -> X, Buy Yes Y -> L2, Buy No X -> R2, Dismiss R2 -> R1
+        ///             (B jump, A multiplier and L1 parkour were already right).
+        /// </summary>
+        public void MigrateControls()
+        {
+            if (ControlsVersion >= CurrentControlsVersion) return;
+
+            if (Keyboard != null)
+            {
+                if (Keyboard.BetMultiplier == "3") Keyboard.BetMultiplier = "4";
+                if (Keyboard.DismissBet == "4") Keyboard.DismissBet = "3";
+            }
+
+            if (Gamepad != null)
+            {
+                if (Gamepad.Interact == "rightShoulder") Gamepad.Interact = "buttonWest";
+                if (Gamepad.UseItem == "leftTrigger") Gamepad.UseItem = "buttonNorth";
+                if (Gamepad.BetYes == "buttonWest") Gamepad.BetYes = "leftTrigger";
+                if (Gamepad.BetNo == "buttonNorth") Gamepad.BetNo = "rightTrigger";
+                if (Gamepad.DismissBet == "rightTrigger") Gamepad.DismissBet = "rightShoulder";
+            }
+
+            ControlsVersion = CurrentControlsVersion;
+        }
     }
 
     /// <summary>
@@ -293,6 +334,9 @@ namespace Blocks.Gameplay.Core
                     InputBindingsData data = JsonUtility.FromJson<InputBindingsData>(json);
                     if (data != null)
                     {
+                        // Saved with the old default controls: move the untouched ones to the new defaults. Not
+                        // written back here - the next Save (any settings screen) stores the migrated copy.
+                        data.MigrateControls();
                         return data;
                     }
                 }
@@ -302,7 +346,9 @@ namespace Blocks.Gameplay.Core
                 Debug.LogWarning($"[InputBindingsStore] Couldn't read {FilePath}, falling back to defaults: {e.Message}");
             }
 
-            return new InputBindingsData();
+            var fresh = new InputBindingsData();
+            fresh.ControlsVersion = InputBindingsData.CurrentControlsVersion;
+            return fresh;
         }
 
         public static void Save(InputBindingsData data)
