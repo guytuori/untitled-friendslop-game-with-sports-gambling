@@ -44,6 +44,9 @@ namespace Blocks.Gameplay.Core
     ///   - Grabbing a wall clears WalkAbility's old air velocity (from before the grab); it used to come back after a
     ///     jump or a let-go and carry the player back into the wall.
     ///
+    /// 2026-12-09 (Claude, for the user): left/right on the wall follow the CAMERA, like in the air (see
+    /// <see cref="cameraRelativeShimmy"/>). With the camera round the far side of a see-through wall, left/right used
+    /// to be the character's own and so came out reversed on screen - then flipped back the moment you jumped off.
     /// 2026-12-01: ledge climb (see TryMantle) - climbing up past the top of a wall pops the player up onto it again;
     /// and the prefab's climb / shimmy speed multipliers went from 1 to 0.67 (Big Arms still doubles them).
     ///
@@ -88,6 +91,8 @@ namespace Blocks.Gameplay.Core
         [SerializeField] private float climbSpeedMultiplier = 0.5f;
         [Tooltip("Sideways shimmy speed along the wall's surface, as a fraction of CoreMovement.moveSpeed.")]
         [SerializeField] private float shimmySpeedMultiplier = 0.5f;
+        [Tooltip("On: left/right on the wall are the camera's left/right (screen left moves you screen left, even with the camera on the far side of a see-through wall), like in the air. Off: the character's own left/right (the old behaviour).")]
+        [SerializeField] private bool cameraRelativeShimmy = true;
         [SerializeField] private float slideSpeedMultiplier = 1f;
         [Tooltip("Stamina drained per second while stuck to a wall.")]
         [SerializeField] private float staminaCostPerSecond = 10f;
@@ -346,11 +351,42 @@ namespace Blocks.Gameplay.Core
             return true;
         }
 
+        /// <summary>+1 or -1: what the stick's left/right is multiplied by on the wall (see ShimmySign).</summary>
+        private float m_ShimmySign;
+
+        /// <summary>
+        /// How far round the camera has to swing past side-on to the wall before left/right swap (as the dot of the
+        /// camera's right with the wall's right). In between, the last direction is kept, so a camera looking along
+        /// the wall doesn't flip the controls back and forth.
+        /// </summary>
+        private const float ShimmyFlipDeadZone = 0.25f;
+
+        /// <summary>
+        /// Camera-relative shimmy (2026-12-09): +1 when the camera's right points the same way along the wall as the
+        /// character's right (the usual camera behind the player), -1 when it's on the far side of the wall looking
+        /// back at the player's front. Always +1 with <see cref="cameraRelativeShimmy"/> off.
+        /// </summary>
+        private float ShimmySign()
+        {
+            if (!cameraRelativeShimmy || m_Motor == null) return 1f;
+
+            Vector3 cameraRight = Quaternion.Euler(0f, m_Motor.TargetRotationY, 0f) * Vector3.right; // same yaw WalkAbility steers by
+            Vector3 wallRight = transform.right;
+            wallRight.y = 0f;
+            float dot = wallRight.sqrMagnitude > 0.0001f ? Vector3.Dot(cameraRight, wallRight.normalized) : 1f;
+
+            if (m_ShimmySign == 0f) m_ShimmySign = dot < 0f ? -1f : 1f; // just grabbed: no dead zone
+            else if (dot > ShimmyFlipDeadZone) m_ShimmySign = 1f;
+            else if (dot < -ShimmyFlipDeadZone) m_ShimmySign = -1f;
+            return m_ShimmySign;
+        }
+
         private static readonly Collider[] s_Overlaps = new Collider[16];
 
         private void ProcessClimbMovement(ref MovementModifier modifier)
         {
             Vector2 rawInput = m_Motor.MoveInput;
+            rawInput.x *= ShimmySign(); // camera-relative left/right (2026-12-09)
             // From here on this ability owns the horizontal movement while attached - zero out
             // WalkAbility's contribution before it runs (see the Priority discussion above).
             //m_Motor.SetMoveInput(Vector2.zero);
@@ -401,6 +437,7 @@ namespace Blocks.Gameplay.Core
 
             WallNormal = wallNormal;
             IsClimbing = true;
+            m_ShimmySign = 0f; // worked out fresh from the camera on the first climbing frame
 
             // Forget the air velocity from before the grab: WalkAbility keeps it while it's switched off for the
             // climb, and it used to come back after a jump or a let-go and carry the player back into the wall.

@@ -112,7 +112,7 @@ namespace Blocks.Gameplay.Core
             return null;
         }
 
-        private static void MakeTransparent(Material m)
+        internal static void MakeTransparent(Material m) // internal: the replay ghost uses it too (2026-12-10)
         {
             // URP Lit / Simple Lit
             if (m.HasProperty("_Surface"))

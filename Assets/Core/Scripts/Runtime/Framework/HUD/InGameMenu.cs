@@ -32,6 +32,11 @@ namespace Blocks.Gameplay.Core
     /// back to the spawn point and the course resets in place (<see cref="PracticeRetry"/>). Picking a
     /// challenge swaps it in place too (and the practice map, for the other size) - only if that can't be
     /// done does it start a fresh run through the Single Player menu (see <see cref="Restart"/>).
+    ///
+    /// REPLAY GHOSTS (2026-12-10): finishing a run with a new record asks "New Record! Save Replay Ghost?" - Yes (focused)
+    /// saves it (<see cref="ReplayGhosts.SavePending"/>); No asks "Are you sure?" - Do Not Save / Save the Replay Ghost
+    /// (focused), both off for <see cref="ConfirmDelaySeconds"/> so mashing can't throw a record away. B / Esc on the first
+    /// box means No; the second waits for an answer. If the end point is reached meanwhile, "Retry Challenge?" follows.
     /// </summary>
     public class InGameMenu : MonoBehaviour
     {
@@ -58,7 +63,7 @@ namespace Blocks.Gameplay.Core
         {
             Suppressed = suppressed;
             if (!suppressed || s_Instance == null || !IsOpen) return;
-            if (SettingsOverlay.IsOpen || s_Instance.m_Finished || s_Instance.m_Leaving) return;
+            if (SettingsOverlay.IsOpen || s_Instance.m_Finished || s_Instance.m_Leaving || s_Instance.m_GhostAsking) return;
             if (s_Instance.m_Picker != null && s_Instance.m_Picker.IsOpen) s_Instance.ClosePicker();
             s_Instance.Close();
         }
@@ -104,6 +109,17 @@ namespace Blocks.Gameplay.Core
         private bool m_PickerFromFinish;
         private bool m_Finished;
 
+        // Practice Challenges: "New Record! Save Replay Ghost?" and its "Are you sure?" (ReplayGhosts, 2026-12-10).
+        private VisualElement m_GhostPanel;
+        private VisualElement m_GhostSurePanel;
+        private Button m_GhostYesButton;
+        private Button m_GhostDiscardButton;
+        private Button m_GhostSaveButton;
+        private Coroutine m_GhostDelayCoroutine;
+        private bool m_GhostAsking;
+        private bool m_GhostQuestionPending; // a record came in while a settings screen was up
+        private bool m_FinishAfterGhost;      // the end point was reached (or "Retry Challenge?" was up) during the question
+
         /// <summary>Ignore back presses this soon after opening (the press that opened the menu).</summary>
         private const float OpenGraceSeconds = 0.2f;
 
@@ -119,13 +135,19 @@ namespace Blocks.Gameplay.Core
             BuildUI(root);
             CoreInputHandler.MenuPressed += HandleMenuPressed;
             SettingsOverlay.Closed += HandleSettingsClosed;
-            if (m_ChallengeMode) PracticeMode.ChallengeFinished += ShowFinished;
+            if (m_ChallengeMode)
+            {
+                PracticeMode.ChallengeFinished += ShowFinished;
+                ReplayGhosts.RecordReady += AskSaveGhost;
+            }
         }
 
         private void OnDestroy()
         {
             CoreInputHandler.MenuPressed -= HandleMenuPressed;
             PracticeMode.ChallengeFinished -= ShowFinished;
+            ReplayGhosts.RecordReady -= AskSaveGhost;
+            if (m_GhostAsking) ReplayGhosts.DiscardPending();
             if (s_Instance == this) s_Instance = null;
             SettingsOverlay.Closed -= HandleSettingsClosed;
             if (IsOpen)
@@ -258,6 +280,7 @@ namespace Blocks.Gameplay.Core
             m_FinishStatusLabel.style.marginTop = 8;
             m_FinishStatusLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
             MenuUI.FixTextBox(m_FinishStatusLabel, 0f, 1);
+            BuildGhostUI();
             m_FinishPanel.Add(m_FinishStatusLabel);
             m_FinishPanel.style.display = DisplayStyle.None;
             m_Overlay.Add(m_FinishPanel);
@@ -323,7 +346,7 @@ namespace Blocks.Gameplay.Core
             if (m_Leaving) return;
             if (ChatOverlay.SwallowsMenu) return; // the chat is open, or that Esc / Start just closed it
             if (Suppressed && !IsOpen) return; // the round's countdown
-            if (m_Finished || (m_Picker != null && m_Picker.IsOpen)) return; // pick something (or B / Esc out of the list)
+            if (m_Finished || m_GhostAsking || (m_Picker != null && m_Picker.IsOpen)) return; // pick something (or B / Esc out of the list)
             if (SettingsOverlay.IsOpen) return; // a settings screen is up - its own Back closes it
 
             if (!IsOpen)
@@ -429,6 +452,12 @@ namespace Blocks.Gameplay.Core
         private void Back()
         {
             if (m_Leaving) return;
+            if (m_GhostAsking)
+            {
+                // "Save Replay Ghost?": B / Esc is No (which asks again, with its delay). "Are you sure?" needs an answer.
+                if (m_GhostPanel.style.display == DisplayStyle.Flex) OnGhostNo();
+                return;
+            }
             if (m_Picker != null && m_Picker.IsOpen) ClosePicker();
             else if (m_Finished) return; // the "Retry Challenge?" box stays until something's picked
             else if (m_MusicPanel != null && m_MusicPanel.style.display == DisplayStyle.Flex) CloseMusicPicker();
@@ -480,6 +509,15 @@ namespace Blocks.Gameplay.Core
             m_Overlay.style.display = DisplayStyle.Flex;
             MenuUI.FocusFirst(m_LastSettingsButton != null ? m_LastSettingsButton : m_SettingsFirstButton);
 
+            if (m_GhostQuestionPending)
+            {
+                m_GhostQuestionPending = false;
+                m_SettingsPanel.style.display = DisplayStyle.None;
+                if (m_FinishPending) { m_FinishPending = false; m_FinishAfterGhost = true; }
+                AskSaveGhost();
+                return;
+            }
+
             if (m_FinishPending)
             {
                 m_FinishPending = false;
@@ -512,6 +550,7 @@ namespace Blocks.Gameplay.Core
         {
             if (m_Leaving || m_FinishPanel == null) return;
             if (SettingsOverlay.IsOpen) { m_FinishPending = true; return; } // shown once the settings screen closes
+            if (m_GhostAsking) { m_FinishAfterGhost = true; return; }      // after "Save Replay Ghost?" is answered
             m_Finished = true;
 
             IsOpen = true;
@@ -534,6 +573,158 @@ namespace Blocks.Gameplay.Core
             m_FinishPanel.style.display = DisplayStyle.Flex;
             m_Overlay.style.display = DisplayStyle.Flex;
             MenuUI.FocusFirst(m_FinishFirstButton);
+        }
+
+        // =====================================================================================
+        // Replay ghost: "New Record! Save Replay Ghost?"
+        // =====================================================================================
+
+        private void BuildGhostUI()
+        {
+            m_GhostPanel = MakePanel("New Record!");
+            var question = new Label("Save Replay Ghost?");
+            question.style.color = Color.white;
+            question.style.fontSize = 20;
+            question.style.marginBottom = 12;
+            question.style.unityTextAlign = TextAnchor.MiddleCenter;
+            m_GhostPanel.Add(question);
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.justifyContent = Justify.Center;
+            m_GhostYesButton = MenuUI.MakeButton("Yes", OnGhostSave, null, 160f);
+            Button no = MenuUI.MakeButton("No", OnGhostNo, null, 160f);
+            m_GhostYesButton.style.marginRight = 10;
+            no.style.marginLeft = 10;
+            row.Add(m_GhostYesButton);
+            row.Add(no);
+            m_GhostPanel.Add(row);
+            m_GhostPanel.style.display = DisplayStyle.None;
+            m_Overlay.Add(m_GhostPanel);
+
+            m_GhostSurePanel = MakePanel("Are you sure?");
+            var sureRow = new VisualElement();
+            sureRow.style.flexDirection = FlexDirection.Row;
+            sureRow.style.justifyContent = Justify.Center;
+            m_GhostDiscardButton = MenuUI.MakeButton("Do Not Save", OnGhostDiscard, null, 240f);
+            m_GhostSaveButton = MenuUI.MakeButton("Save the Replay Ghost", OnGhostSave, null, 300f);
+            m_GhostDiscardButton.style.marginRight = 10;
+            m_GhostSaveButton.style.marginLeft = 10;
+            sureRow.Add(m_GhostDiscardButton);
+            sureRow.Add(m_GhostSaveButton);
+            m_GhostSurePanel.Add(sureRow);
+            m_GhostSurePanel.style.display = DisplayStyle.None;
+            m_Overlay.Add(m_GhostSurePanel);
+        }
+
+        /// <summary>A run just set a new record: ask whether to keep its ghost (the game keeps running, input blocked).</summary>
+        private void AskSaveGhost()
+        {
+            if (!ReplayGhosts.HasPending || m_GhostPanel == null) return;
+            if (m_Leaving)
+            {
+                ReplayGhosts.DiscardPending();
+                return;
+            }
+            if (SettingsOverlay.IsOpen) { m_GhostQuestionPending = true; return; } // asked once the settings screen closes
+
+            // "Retry Challenge?" already up (or its list): it comes back after the answer.
+            if (m_Finished) m_FinishAfterGhost = true;
+            m_GhostAsking = true;
+
+            IsOpen = true;
+            m_OpenedTime = Time.unscaledTime;
+            CoreInputHandler.SetGameplayInputBlocked(true);
+            UnityEngine.Cursor.lockState = CursorLockMode.None;
+            UnityEngine.Cursor.visible = true;
+
+            StopYesDelay();
+            m_ConfirmAction = null;
+            m_Picker.Close();
+            m_MenuPanel.style.display = DisplayStyle.None;
+            m_ConfirmPanel.style.display = DisplayStyle.None;
+            m_SettingsPanel.style.display = DisplayStyle.None;
+            m_FinishPanel.style.display = DisplayStyle.None;
+            if (m_MusicPanel != null) m_MusicPanel.style.display = DisplayStyle.None;
+            m_GhostSurePanel.style.display = DisplayStyle.None;
+            m_GhostPanel.style.display = DisplayStyle.Flex;
+            m_Overlay.style.display = DisplayStyle.Flex;
+            MenuUI.FocusFirst(m_GhostYesButton); // Yes is the default
+        }
+
+        private void OnGhostNo()
+        {
+            if (!m_GhostAsking || m_GhostSurePanel.style.display == DisplayStyle.Flex) return;
+            m_GhostPanel.style.display = DisplayStyle.None;
+            m_GhostSurePanel.style.display = DisplayStyle.Flex;
+            m_Overlay.panel?.focusController?.focusedElement?.Blur();
+            StopGhostDelay();
+            m_GhostDelayCoroutine = StartCoroutine(EnableGhostButtonsAfterDelay());
+        }
+
+        /// <summary>Both answers are off for the first <see cref="ConfirmDelaySeconds"/> (a mashed button does nothing); then Save has the focus.</summary>
+        private IEnumerator EnableGhostButtonsAfterDelay()
+        {
+            Button[] buttons = { m_GhostDiscardButton, m_GhostSaveButton };
+            string[] names = { "Do Not Save", "Save the Replay Ghost" };
+            foreach (Button b in buttons)
+            {
+                b.SetEnabled(false);
+                b.focusable = false;
+            }
+            float end = Time.unscaledTime + ConfirmDelaySeconds;
+            while (Time.unscaledTime < end)
+            {
+                int left = Mathf.CeilToInt(end - Time.unscaledTime);
+                for (int i = 0; i < buttons.Length; i++) buttons[i].text = Loc.T(names[i]) + $" ({left})";
+                yield return null;
+            }
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                buttons[i].text = names[i];
+                buttons[i].focusable = true;
+                buttons[i].SetEnabled(true);
+            }
+            m_GhostDelayCoroutine = null;
+            MenuUI.FocusFirst(m_GhostSaveButton); // saving is the default
+        }
+
+        private void StopGhostDelay()
+        {
+            if (m_GhostDelayCoroutine == null) return;
+            StopCoroutine(m_GhostDelayCoroutine);
+            m_GhostDelayCoroutine = null;
+        }
+
+        private void OnGhostSave()
+        {
+            if (!m_GhostAsking) return;
+            ReplayGhosts.SavePending();
+            EndGhostQuestion();
+        }
+
+        private void OnGhostDiscard()
+        {
+            if (!m_GhostAsking) return;
+            ReplayGhosts.DiscardPending();
+            EndGhostQuestion();
+        }
+
+        /// <summary>Answered: on to "Retry Challenge?" if the end point was reached, otherwise back to the game.</summary>
+        private void EndGhostQuestion()
+        {
+            m_GhostAsking = false;
+            StopGhostDelay();
+            m_GhostPanel.style.display = DisplayStyle.None;
+            m_GhostSurePanel.style.display = DisplayStyle.None;
+            if (m_Leaving) return;
+
+            if (m_FinishAfterGhost)
+            {
+                m_FinishAfterGhost = false;
+                ShowFinished();
+                return;
+            }
+            Close();
         }
 
         private void OpenPicker(bool fromFinish)

@@ -221,6 +221,10 @@ MonoBehaviour:
     size: 32
     prefab: {fileID: 6102131021854045364, guid: 1c85eebd5dab46245a749df6c0259267, type: 3}
     thumbnail: {fileID: 2800000, guid: 18103bb6995254e44ac88543498ef659, type: 3}
+  - id: Challenge_32_21
+    size: 32
+    prefab: {fileID: 6102131021854045364, guid: f83afd58f40931a4e9286e28efb769f6, type: 3}
+    thumbnail: {fileID: 2800000, guid: 0c5d0cf47430eeb4ca63752551965192, type: 3}
   practice16: {fileID: 7995870167889056463, guid: 69a3b2a870c642f4b8a5a12d17563556, type: 3}
   practice32: {fileID: 915372512405286612, guid: d87f519ff8386404e86f17c21c89662b, type: 3}
   startFlag16: {fileID: 8771091787928289351, guid: deb11ee73035f3444b6a10c93b99a763, type: 3}

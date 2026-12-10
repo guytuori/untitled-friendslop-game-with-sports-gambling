@@ -19,6 +19,10 @@ namespace Blocks.Gameplay.Core
     /// the last row goes to Start, up from the buttons back to the list; A / Enter or a double-click starts;
     /// a click selects. The mouse wheel or the scroll bar scrolls, and the list follows the selection.
     /// The last challenge picked is remembered for next time.
+    ///
+    /// SHOW REPLAY GHOST (2026-12-10): a box under the list, ticked by default (remembered - ReplayGhosts.ShowGhost):
+    /// the saved ghost of the player's record run plays alongside them (ReplayGhosts). Down from the list's last row
+    /// goes to it, down again to Start; up from the buttons comes back to it.
     /// </summary>
     public class ChallengePicker
     {
@@ -56,6 +60,7 @@ namespace Blocks.Gameplay.Core
         private Label m_StatusLabel;
         private Button m_StartButton;
         private Button m_BackButton;
+        private Toggle m_GhostToggle;
         private int m_Selected;
         private bool m_Busy;
 
@@ -232,6 +237,8 @@ namespace Blocks.Gameplay.Core
             MenuUI.FixTextBox(m_StatusLabel, Columns * CellSlot + ScrollBarWidth + 8f, 1);
             panel.Add(m_StatusLabel);
 
+            BuildGhostRow(panel);
+
             var buttons = new VisualElement();
             buttons.style.flexDirection = FlexDirection.Row;
             buttons.style.marginTop = 4;
@@ -254,16 +261,86 @@ namespace Blocks.Gameplay.Core
             m_Grid.RegisterCallback<FocusInEvent>(_ => RefreshCells());
             m_Grid.RegisterCallback<FocusOutEvent>(_ => RefreshCells());
 
-            // Up from either button goes back to the list.
+            // Up from either button goes back to the Show Replay Ghost box.
             foreach (Button b in new[] { m_StartButton, m_BackButton })
             {
                 b.RegisterCallback<NavigationMoveEvent>(evt =>
                 {
                     if (evt.direction != NavigationMoveEvent.Direction.Up) return;
                     evt.StopPropagation();
-                    m_Grid.Focus();
+                    evt.PreventDefault();
+                    m_GhostToggle.Focus();
                 }, TrickleDown.TrickleDown);
             }
+        }
+
+        /// <summary>"Show Replay Ghost" (2026-12-10), like Practice Map's "Populate Challenges" box.</summary>
+        private void BuildGhostRow(VisualElement panel)
+        {
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            row.style.justifyContent = Justify.Center;
+            row.style.marginTop = 2;
+            panel.Add(row);
+
+            var label = new Label("Show Replay Ghost");
+            label.style.fontSize = 17;
+            label.style.color = Color.white;
+            label.style.marginRight = 10;
+            label.RegisterCallback<ClickEvent>(_ =>
+            {
+                if (m_Busy) return;
+                m_GhostToggle.value = !m_GhostToggle.value;
+                MenuUI.PlaySound(m_SelectSound);
+            });
+            row.Add(label);
+
+            m_GhostToggle = new Toggle();
+            m_GhostToggle.SetValueWithoutNotify(ReplayGhosts.ShowGhost);
+            m_GhostToggle.style.marginTop = 4;
+            m_GhostToggle.style.marginBottom = 4;
+            m_GhostToggle.style.paddingLeft = 6;
+            m_GhostToggle.style.paddingRight = 6;
+            m_GhostToggle.RegisterValueChangedCallback(evt => ReplayGhosts.ShowGhost = evt.newValue);
+
+            SetGhostToggleFocused(false);
+            m_GhostToggle.RegisterCallback<FocusInEvent>(_ => SetGhostToggleFocused(true));
+            m_GhostToggle.RegisterCallback<FocusOutEvent>(_ => SetGhostToggleFocused(false));
+
+            // A / Enter toggles it (the Toggle's own Submit action prevented, so it can't double-toggle).
+            m_GhostToggle.RegisterCallback<NavigationSubmitEvent>(evt =>
+            {
+                evt.PreventDefault();
+                evt.StopPropagation();
+                if (m_Busy) return;
+                m_GhostToggle.value = !m_GhostToggle.value;
+                MenuUI.PlaySound(m_SelectSound);
+            }, TrickleDown.TrickleDown);
+
+            // Up goes back to the list, down to Start.
+            m_GhostToggle.RegisterCallback<NavigationMoveEvent>(evt =>
+            {
+                if (evt.direction == NavigationMoveEvent.Direction.Up)
+                {
+                    evt.StopPropagation();
+                    evt.PreventDefault();
+                    if (m_Entries.Count > 0) m_Grid.Focus();
+                }
+                else if (evt.direction == NavigationMoveEvent.Direction.Down)
+                {
+                    evt.StopPropagation();
+                    evt.PreventDefault();
+                    MenuUI.FocusFirst(m_StartButton.enabledInHierarchy ? m_StartButton : m_BackButton);
+                }
+            }, TrickleDown.TrickleDown);
+
+            row.Add(m_GhostToggle);
+        }
+
+        private void SetGhostToggleFocused(bool focused)
+        {
+            m_GhostToggle.style.backgroundColor = focused ? new Color(0.92f, 0.92f, 0.92f) : new Color(0.12f, 0.12f, 0.12f);
         }
 
         private VisualElement MakeCell(int index, ChallengeCatalog.Entry entry)
@@ -321,6 +398,7 @@ namespace Blocks.Gameplay.Core
             if (index < 0) index = IndexOfId(s_LastId);
             Select(Mathf.Max(0, index));
 
+            m_GhostToggle.SetValueWithoutNotify(ReplayGhosts.ShowGhost);
             if (m_Entries.Count > 0) m_Grid.Focus();
             else MenuUI.FocusFirst(m_BackButton);
         }
@@ -336,6 +414,7 @@ namespace Blocks.Gameplay.Core
         {
             m_Busy = busy;
             m_Grid.SetEnabled(!busy);
+            m_GhostToggle.SetEnabled(!busy);
             m_StartButton.SetEnabled(!busy && m_Entries.Count > 0);
             m_BackButton.SetEnabled(!busy);
             m_StatusLabel.style.color = StatusColor;
@@ -387,7 +466,7 @@ namespace Blocks.Gameplay.Core
                 case NavigationMoveEvent.Direction.Down:
                     if (row >= m_Rows.Count - 1)
                     {
-                        MenuUI.FocusFirst(m_StartButton);
+                        m_GhostToggle.Focus(); // then Start
                         return;
                     }
                     row++;

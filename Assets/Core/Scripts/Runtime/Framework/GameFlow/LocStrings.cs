@@ -467,6 +467,13 @@ namespace Blocks.Gameplay.Core
             ["Where the camera zoom starts"] = new[] { "Donde empieza el zoom de la cámara", "Dove parte lo zoom della telecamera", "Zoom de la caméra au départ", "Wo der Kamera-Zoom beginnt", "Onde o zoom da câmera começa" },
             ["Mouse and right stick"] = new[] { "Ratón y stick derecho", "Mouse e levetta destra", "Souris et stick droit", "Maus und rechter Stick", "Mouse e analógico direito" },
             ["Next round is the final round!"] = new[] { "¡La siguiente ronda es la última!", "Il prossimo round è l'ultimo!", "La prochaine manche est la dernière !", "Die nächste Runde ist die letzte!", "A próxima rodada é a última!" },
+            // Replay ghosts (2026-12-10)
+            ["New Record!"] = new[] { "¡Nuevo récord!", "Nuovo record!", "Nouveau record !", "Neuer Rekord!", "Novo recorde!" },
+            ["Save Replay Ghost?"] = new[] { "¿Guardar el fantasma de la repetición?", "Salvare il fantasma del replay?", "Enregistrer le fantôme du replay ?", "Replay-Geist speichern?", "Salvar o fantasma do replay?" },
+            ["Are you sure?"] = new[] { "¿Seguro?", "Sei sicuro?", "Êtes-vous sûr ?", "Bist du sicher?", "Tem certeza?" },
+            ["Do Not Save"] = new[] { "No guardar", "Non salvare", "Ne pas enregistrer", "Nicht speichern", "Não salvar" },
+            ["Save the Replay Ghost"] = new[] { "Guardar el fantasma", "Salva il fantasma", "Enregistrer le fantôme", "Replay-Geist speichern", "Salvar o fantasma" },
+            ["Show Replay Ghost"] = new[] { "Mostrar fantasma de repetición", "Mostra fantasma del replay", "Afficher le fantôme du replay", "Replay-Geist anzeigen", "Mostrar fantasma do replay" },
         };
     }
 }
