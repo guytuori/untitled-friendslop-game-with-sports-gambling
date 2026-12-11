@@ -103,6 +103,31 @@ namespace Blocks.Gameplay.Core
         /// </summary>
         public float GravityMultiplier { get; set; } = 1f;
 
+        [Header("Variable Jump Height")]
+        [Tooltip("Jumps go higher the longer Jump is held (like Sonic): the ground, double, rail and wall jumps. Pole jumps are fixed.")]
+        public bool variableJumpHeight = true;
+
+        [Tooltip("How high a quick tap goes, as a fraction of the full (held) jump.")]
+        [Range(0.05f, 1f)]
+        public float tapJumpHeightFraction = 0.3f;
+
+        [Tooltip("How long holding Jump keeps lifting, as a fraction of the old fixed jump's rise time. Holding for all of it gives the full height.")]
+        [Range(0.1f, 1f)]
+        public float jumpHoldWindowFraction = 0.5f;
+
+        [Header("Jump Timing")]
+        [Tooltip("Landing jump buffer (seconds): Jump pressed in the air is saved and done on landing if the player will touch walkable ground within this long (worked out from fall speed and gravity).")]
+        [Range(0f, 0.5f)]
+        [SerializeField] private float landingJumpWindow = 0.12f;
+
+        [Tooltip("Extra seconds a saved landing jump waits for the landing, in case the prediction was a little off (slopes, moving platforms).")]
+        [Range(0f, 0.5f)]
+        [SerializeField] private float bufferedJumpGrace = 0.08f;
+
+        [Tooltip("Coyote time (seconds): Jump pressed this soon after walking off an edge still counts as a jump off the ground.")]
+        [Range(0f, 0.5f)]
+        [SerializeField] private float coyoteTime = 0.05f;
+
         /// <summary>
         /// Item limits on <see cref="GroundGrip"/>: it's the surface's own grip (<see cref="SurfaceGrip"/>)
         /// clamped between these. Slippery Boots lower the ceiling to ice's grip (every floor is ice); Magnet
@@ -690,6 +715,7 @@ namespace Blocks.Gameplay.Core
             if (m_Walk != null) m_Walk.ResetMomentum();
 
             m_BufferedJumpUntil = -1f;
+            m_JumpLifting = false;
 
             // A glide stops dead too, and a dinosaur ride ends (2026-11-08).
             if (TryGetComponent(out GlideAbility glide)) glide.Cancel();
@@ -774,10 +800,11 @@ namespace Blocks.Gameplay.Core
 
             if (!finalModifier.OverrideGravity)
             {
-                // Accelerate due to gravity, respecting terminal velocity
+                // Accelerate due to gravity, respecting terminal velocity. Holding Jump after a jump takes some of it
+                // away for a moment (variable jump height - BeginVariableJump).
                 if (m_VerticalVelocity < m_TerminalVelocity)
                 {
-                    m_VerticalVelocity += gravity * GravityMultiplier * Time.deltaTime;
+                    m_VerticalVelocity += (gravity * GravityMultiplier + JumpLift()) * Time.deltaTime;
                 }
             }
 
@@ -1011,12 +1038,93 @@ namespace Blocks.Gameplay.Core
         /// version jumped straight away from the air: free height that grew with fall speed, and a window too
         /// tight for real timing.) The press isn't an air jump, glide or jetpack burn either.
         /// </summary>
-        public const float LandingJumpWindow = 0.12f;
+        public float LandingJumpWindow => landingJumpWindow; // Inspector: Jump Timing (2026-12-11; was a constant 0.12)
 
         /// <summary>How much longer than predicted a buffered jump waits for the landing (the prediction ignores slopes, platforms...).</summary>
-        private const float BufferedJumpGrace = 0.08f;
+        private float BufferedJumpGrace => bufferedJumpGrace; // Inspector: Jump Timing (was a constant 0.08)
 
         private float m_BufferedJumpUntil = -1f;
+
+        // =====================================================================================
+        // Variable jump height (2026-12-11, like Sonic Generations)
+        // =====================================================================================
+
+        private bool m_JumpLifting;
+        private float m_JumpLiftUntil;
+        private float m_JumpLiftStarted;
+        private float m_JumpLiftAccel;     // upward, m/s^2, taken off gravity while it lasts
+        private float m_JumpLiftLastSpeed;
+        private CoreInputHandler m_JumpInput;
+
+        /// <summary>
+        /// Variable jump height: call with a jump's full take-off speed (the speed that reaches its full height with
+        /// plain gravity) and set the vertical velocity to what this returns. The jump leaves the ground slower - fast
+        /// enough for <see cref="tapJumpHeightFraction"/> of the height - and while Jump stays held, for up to
+        /// <see cref="jumpHoldWindowFraction"/> of the old rise time, some of gravity is taken away (an upward lift).
+        /// Held for the whole window, it reaches exactly the full height; let go sooner and the lift stops, so every
+        /// height in between is possible. Off (or no gravity) = the full speed, unchanged.
+        /// </summary>
+        public float BeginVariableJump(float fullSpeed)
+        {
+            m_JumpLifting = false;
+            float g = -gravity;
+            if (!variableJumpHeight || fullSpeed <= 0.01f || g <= 0.01f) return fullSpeed;
+
+            float height = fullSpeed * fullSpeed / (2f * g);
+            float v0 = fullSpeed * Mathf.Sqrt(Mathf.Clamp(tapJumpHeightFraction, 0.05f, 1f));
+            float window = Mathf.Clamp(jumpHoldWindowFraction, 0.1f, 1f) * fullSpeed / g;
+
+            // Held for the whole window with gravity g' = g - lift, then plain gravity to the top:
+            //   height = v0 T - x T / 2 + (v0 - x)^2 / (2 g),  where x = g' T is the speed lost during the window.
+            // A quadratic in x; the smaller root is the one where the player is still going up at the end.
+            float a = 1f / (2f * g);
+            float b = -(v0 / g + window * 0.5f);
+            float c = v0 * v0 / (2f * g) + v0 * window - height;
+            float disc = b * b - 4f * a * c;
+            if (disc < 0f) return fullSpeed;
+            float x = (-b - Mathf.Sqrt(disc)) / (2f * a);
+            if (x >= v0) return fullSpeed;
+
+            float heldGravity = x / window;                 // the gravity while held (may be negative = rising faster)
+            m_JumpLiftAccel = g - heldGravity;              // what's taken off plain gravity
+            m_JumpLiftStarted = Time.time;
+            m_JumpLiftUntil = Time.time + window;
+            m_JumpLiftLastSpeed = v0;
+            m_JumpLifting = true;
+            return v0;
+        }
+
+        /// <summary>
+        /// The upward lift this frame (m/s^2, added to gravity), or 0. Ends for good when Jump is let go, the window is
+        /// over, the player stops rising or lands, a rail / wall / pole / glide takes over, or something else pushes them
+        /// up (a launcher - another jump starts its own lift).
+        /// </summary>
+        private float JumpLift()
+        {
+            if (!m_JumpLifting) return 0f;
+            bool boosted = m_VerticalVelocity > m_JumpLiftLastSpeed + 0.5f;
+            bool landed = IsGrounded && Time.time - m_JumpLiftStarted > 0.1f;
+            if (Time.time > m_JumpLiftUntil || m_VerticalVelocity <= 0f || boosted || landed || MovementAbilityActive() || !JumpHeldForLift())
+            {
+                m_JumpLifting = false;
+                return 0f;
+            }
+            float lift = m_JumpLiftAccel;
+            m_JumpLiftLastSpeed = m_VerticalVelocity + (gravity * GravityMultiplier + lift) * Time.deltaTime;
+            return lift;
+        }
+
+        private bool JumpHeldForLift()
+        {
+            if (m_JumpInput == null)
+            {
+                var player = GetComponent<CorePlayerManager>();
+                m_JumpInput = player != null ? player.CoreInput : null;
+                if (m_JumpInput == null) m_JumpInput = GetComponentInChildren<CoreInputHandler>();
+                if (m_JumpInput == null) return false;
+            }
+            return m_JumpInput.JumpHeld;
+        }
 
         /// <summary>A Jump press is waiting for the landing (<see cref="BufferJump"/>).</summary>
         public bool HasBufferedJump => m_BufferedJumpUntil >= 0f && Time.time <= m_BufferedJumpUntil;
@@ -1045,7 +1153,7 @@ namespace Blocks.Gameplay.Core
         /// Coyote time (2026-11-08): a Jump pressed this soon (seconds) after running off an edge still counts as a
         /// jump off the ground. The mirror of <see cref="LandingJumpWindow"/>; same length (about 3 frames at 60 fps).
         /// </summary>
-        public const float CoyoteTime = 0.05f;
+        public float CoyoteTime => coyoteTime; // Inspector: Jump Timing (2026-12-11; was a constant 0.05)
 
         /// <summary>
         /// Jump presses count as a jump off the ground: on it, coming down onto it within

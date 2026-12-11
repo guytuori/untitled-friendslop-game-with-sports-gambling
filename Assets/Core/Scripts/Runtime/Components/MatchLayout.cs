@@ -268,12 +268,23 @@ namespace Blocks.Gameplay.Core
                 s_RandomBag.AddRange(maps);
             }
 
+            if (!ExtendRandomHistory(round)) return first;
+
+            string pick = s_RandomHistory[round - 1];
+            Debug.Log($"[MatchLayout] Random map, round {round}: '{pick}' (still to come this pass: {s_RandomBag.Count}).", this);
+            return pick;
+        }
+
+        /// <summary>Plays the shuffle bag on until the Random map's order covers <paramref name="round"/> rounds. False if there are no maps.</summary>
+        private static bool ExtendRandomHistory(int round)
+        {
+            if (s_RandomHistory.Count == 0) return false;
             while (s_RandomHistory.Count < round)
             {
                 if (s_RandomBag.Count == 0)
                 {
                     List<string> maps = RandomMapChoices();
-                    if (maps.Count == 0) return first;
+                    if (maps.Count == 0) return false;
                     Shuffle(maps);
                     // The next map is the bag's last entry - don't let it be the one just played.
                     string last = s_RandomHistory[s_RandomHistory.Count - 1];
@@ -288,10 +299,30 @@ namespace Blocks.Gameplay.Core
                 s_RandomHistory.Add(s_RandomBag[next]);
                 s_RandomBag.RemoveAt(next);
             }
+            return true;
+        }
 
-            string pick = s_RandomHistory[round - 1];
-            Debug.Log($"[MatchLayout] Random map, round {round}: '{pick}' (still to come this pass: {s_RandomBag.Count}).", this);
-            return pick;
+        /// <summary>
+        /// How many of the game's first <paramref name="totalRounds"/> rounds are on <paramref name="mapId"/> (the Predictions
+        /// Market's map wagers, 2026-12-11). The Random map: its order is played on that far (asking about a future round gets
+        /// the same answer it'll get when that round comes - master client only, where the order lives). Any other map is
+        /// every round, if it's this one.
+        /// </summary>
+        public static int PlannedPlays(string mapId, int totalRounds)
+        {
+            if (string.IsNullOrEmpty(mapId) || totalRounds <= 0) return 0;
+            HostGameRulesData rules = FusionSessionService.HasInstance ? FusionSessionService.Instance.SessionRules : null;
+            bool random = rules != null && string.Equals(rules.MapName, RandomMapName, StringComparison.OrdinalIgnoreCase);
+            if (random && ExtendRandomHistory(totalRounds))
+            {
+                int count = 0;
+                for (int i = 0; i < totalRounds && i < s_RandomHistory.Count; i++)
+                {
+                    if (string.Equals(s_RandomHistory[i], mapId, StringComparison.OrdinalIgnoreCase)) count++;
+                }
+                return count;
+            }
+            return PredictionMarket.TimesPlayed(mapId) > 0 ? totalRounds : 0;
         }
 
         /// <summary>Every map the Random map can play: the MapCatalog's maps except the Practice ones.</summary>

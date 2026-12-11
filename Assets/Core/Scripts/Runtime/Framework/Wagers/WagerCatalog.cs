@@ -93,13 +93,19 @@ namespace Blocks.Gameplay.Core
         /// <summary>Cannons fired with Interact (Ninja Pirate Tower).</summary>
         CannonShots = 33,
         /// <summary>Doors opened or closed with Interact.</summary>
-        DoorToggles = 34
+        DoorToggles = 34,
+
+        /// <summary>
+        /// Internal, not for wagers (2026-12-11): points this player got from points items (Small / Medium / Big Points) - the
+        /// Game Results screen's "★ FROM ITEMS". Counted by the player who used them, so it travels with their other stats.
+        /// </summary>
+        ItemPoints = 35
     }
 
     /// <summary>How long a wager runs.</summary>
     public enum WagerScope
     {
-        /// <summary>To the end of the round ("before the end of the game").</summary>
+        /// <summary>To the end of the round ("before the end of the round").</summary>
         Round = 0,
         /// <summary>
         /// The subject's NEXT challenge ("during his next challenge", 2026-12-08; it was their current one, !CHALLENGE!): once
@@ -134,8 +140,9 @@ namespace Blocks.Gameplay.Core
         /// 5 (2026-11-22): distance, fall and Ninja Pirate Tower stats, and the "On all movement" section.
         /// 6 (2026-12-08): "X Type:" sections (<see cref="Template.category"/>), {highlighted words}, "during his next
         /// challenge", and "(s)" plurals.
+        /// 7 (2026-12-11): the game-wide Predictions Market's wagers (<see cref="MarketTemplates"/>, from end_of_game_wagers.txt).
         /// </summary>
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
 
         [SerializeField] private int version;
 
@@ -184,9 +191,17 @@ namespace Blocks.Gameplay.Core
 
         [SerializeField] private List<Template> templates = new List<Template>();
 
+        [Tooltip("The between-rounds Predictions Market's wagers (2026-12-11), from end_of_game_wagers.txt - about the whole team, settled at the end of the game. Their numbers are per player per round (prorated when offered - PredictionMarket).")]
+        [SerializeField] private List<Template> marketTemplates = new List<Template>();
+
         private static WagerCatalog s_Loaded;
 
         public IReadOnlyList<Template> Templates => templates;
+
+        /// <summary>The Predictions Market's wagers (team-wide, whole game).</summary>
+        public IReadOnlyList<Template> MarketTemplates => marketTemplates;
+
+        public Template GetMarket(int index) => index >= 0 && index < marketTemplates.Count ? marketTemplates[index] : null;
 
         public static WagerCatalog Load()
         {
@@ -254,9 +269,10 @@ namespace Blocks.Gameplay.Core
 
 #if UNITY_EDITOR
         /// <summary>Editor only - used by WagerCatalogImporter.</summary>
-        public void SetTemplates(List<Template> list)
+        public void SetTemplates(List<Template> list, List<Template> marketList = null)
         {
             templates = list;
+            marketTemplates = marketList ?? new List<Template>();
             version = CurrentVersion;
         }
 #endif

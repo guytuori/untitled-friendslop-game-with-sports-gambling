@@ -1,0 +1,20 @@
+All Maps:
+Will the team jump [30-50] total times by the end of the game?
+Will the team travel [1000-1200] total units by the end of the game?
+Will the team jump [30-50] total times by the end of the game?
+Will the team run [900-1100] total units by the end of the game?
+Will the team collect [30-50] pickup(s) by the end of the game?
+Will the team collect [2-5] item(s) by the end of the game?
+Will the team spend [1-3] seconds on slippery floors by the end of the game?
+Will the team spend [1-5] second(s) on grind rails by the end of the game?
+Will the team jump [1-5] time(s) from a grind rail by the end of the game?
+Will the team jump from walls [1-5] time(s) by the end of the game?
+Will the team spend [1-8] second(s) on a wall by the end of the game?
+Will the team jump [1-3] time(s) from a vertical pole by the end of the game?
+Will the team swing [1-4] complete rotation(s) on a vertical pole by the end of the game?
+Will the team jump [1-3] time(s) from a horizontal pole by the end of the game?
+Will the team swing [1-4] complete rotation(s) on a horizontal pole by the end of the game?
+
+Map Specific:
+!DINOSAUR ZOO! Will the team ride on a dinosaur [2-6] time(s) before the end of the game?
+!NINJA PIRATE TOWER! Will the team shoot a cannon [1-3] time before the end of the game?

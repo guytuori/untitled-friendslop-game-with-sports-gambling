@@ -19,7 +19,10 @@ namespace Blocks.Gameplay.Core
     ///     player's row lit up) and a column per stat the wagers are about - score (the gold column), pickups,
     ///     items, jumps, deaths, running / walking / ice time, rails, walls, poles (all, vertical and
     ///     horizontal), dinosaur rides. Map-only columns (pickups, items, dinosaurs) only show when the
-    ///     round(s) on screen had them. The header row and the player column stay put while the rest scrolls
+    ///     round(s) on screen had them. Since 2026-12-11: Total Score, then where the points came from (★ FROM
+    ///     CHALLENGES / PICKUPS / ITEMS / BONUS TIME / PREDICTIONS, ★ SPENT ON PREDICTIONS - PointsBreakdown), and at the
+    ///     end the map props: water touched, pumps, cannons used, shot by a cannon, doors (each only where the map had it -
+    ///     the zoo's pond is water, its lab / sewer / double doors are doors). The header row and the player column stay put while the rest scrolls
     ///     both ways (mouse wheel, Shift + wheel sideways, the scroll bars, arrow keys / WASD, either stick or
     ///     the d-pad);
     ///   - it opens on the totals of all rounds; Buy Yes / Buy No (or the &lt; &gt; buttons) step forwards /
@@ -33,6 +36,11 @@ namespace Blocks.Gameplay.Core
     ///
     /// Added at runtime by <see cref="RoundTimer"/> when it reaches its GameOver phase (no scene setup); goes
     /// when the scene does. The Esc menu is switched off meanwhile (this screen has its own way out).
+    ///
+    /// Since 2026-12-11 the game ends on the Final Results scene (FinalResultsController), whose See Full Results opens
+    /// this with <see cref="OpenEmbedded"/>: no fade, no flyover and nothing to hide - just the tables over that scene;
+    /// Esc / Start are read directly there (no player, so no CoreInputHandler). RoundTimer still opens it the old way if
+    /// that scene can't be loaded.
     /// </summary>
     public class GameResults : MonoBehaviour
     {
@@ -62,7 +70,7 @@ namespace Blocks.Gameplay.Core
         private static readonly Color MissedColor = new Color(1f, 0.5f, 0.45f);
 
         private enum Kind { Count, Seconds }
-        private enum Needs { Nothing, Pickups, Items, Dinosaurs }
+        private enum Needs { Nothing, Pickups, Items, Dinosaurs, Water, Pumps, Cannons, Doors }
 
         private readonly struct Column
         {
@@ -102,7 +110,74 @@ namespace Blocks.Gameplay.Core
             new Column("HORIZONTAL POLE ROTATIONS", WagerStat.HorizontalPoleRotations, Kind.Count),
             new Column("DINOSAUR RIDES", WagerStat.DinosaurRides, Kind.Count, Needs.Dinosaurs),
             new Column("DINOSAUR RIDE TIME", WagerStat.DinosaurRideSeconds, Kind.Seconds, Needs.Dinosaurs),
+            // 2026-12-11: the map props (each only where the round(s) shown had them).
+            // Water shows on every map (2026-12-11): any map can get a challenge with water in it (32.21), so it always counts.
+            new Column("TIMES WATER WAS TOUCHED", WagerStat.WaterTouches, Kind.Count),
+            new Column("TIMES A PUMP WAS ACTIVATED", WagerStat.PumpActivations, Kind.Count, Needs.Pumps),
+            new Column("TIMES A CANNON WAS USED", WagerStat.CannonShots, Kind.Count, Needs.Cannons),
+            new Column("TIMES SHOT BY A CANNON", WagerStat.CannonHits, Kind.Count, Needs.Cannons),
+            new Column("TIMES A DOOR WAS USED", WagerStat.DoorToggles, Kind.Count, Needs.Doors),
         };
+
+        private enum PointsKind { Challenges, Pickups, Items, BonusTime, PredictionsWon, PredictionsSpent }
+
+        private readonly struct PointsColumn
+        {
+            public readonly string Header;
+            public readonly PointsKind Source;
+            public readonly Needs Needs;
+
+            public PointsColumn(string header, PointsKind source, Needs needs = Needs.Nothing)
+            {
+                Header = header; Source = source; Needs = needs;
+            }
+        }
+
+        /// <summary>
+        /// Where the points came from (2026-12-11), right after Total Score. ★ stands for "points" (drawn as the star) - headers
+        /// are LocStrings keys.
+        /// </summary>
+        private static readonly PointsColumn[] PointsColumns =
+        {
+            new PointsColumn("★ FROM CHALLENGES", PointsKind.Challenges),
+            new PointsColumn("★ FROM PICKUPS", PointsKind.Pickups, Needs.Pickups),
+            new PointsColumn("★ FROM ITEMS", PointsKind.Items, Needs.Items),
+            new PointsColumn("★ FROM BONUS TIME", PointsKind.BonusTime),
+            new PointsColumn("★ FROM PREDICTIONS", PointsKind.PredictionsWon),
+            new PointsColumn("★ SPENT ON PREDICTIONS", PointsKind.PredictionsSpent),
+        };
+
+        /// <summary>A player's points from one source in one round (PointsBreakdown; item points come with their stats).</summary>
+        private static int PointsOf(PointsKind kind, MatchStats.Round round, MatchStats.PlayerLine line)
+        {
+            switch (kind)
+            {
+                case PointsKind.Items:
+                    int index = (int)WagerStat.ItemPoints;
+                    return index < line.Values.Length ? line.Values[index] : 0;
+                case PointsKind.Challenges: return PointsBreakdown.Get(round.RoundNumber, line.PlayerId, PointsSource.Challenges);
+                case PointsKind.Pickups: return PointsBreakdown.Get(round.RoundNumber, line.PlayerId, PointsSource.Pickups);
+                case PointsKind.BonusTime: return PointsBreakdown.Get(round.RoundNumber, line.PlayerId, PointsSource.BonusTime);
+                case PointsKind.PredictionsWon: return PointsBreakdown.Get(round.RoundNumber, line.PlayerId, PointsSource.PredictionsWon);
+                case PointsKind.PredictionsSpent: return Mathf.Max(0, PointsBreakdown.Get(round.RoundNumber, line.PlayerId, PointsSource.PredictionsSpent));
+                default: return 0;
+            }
+        }
+
+        private static bool Shows(Needs needs, View view)
+        {
+            switch (needs)
+            {
+                case Needs.Pickups: return view.Pickups;
+                case Needs.Items: return view.Items;
+                case Needs.Dinosaurs: return view.Dinosaurs;
+                case Needs.Water: return view.Water;
+                case Needs.Pumps: return view.Pumps;
+                case Needs.Cannons: return view.Cannons;
+                case Needs.Doors: return view.Doors;
+                default: return true;
+            }
+        }
 
         /// <summary>One player's line in a table (a round's, or everything added up).</summary>
         private class Row
@@ -112,6 +187,7 @@ namespace Blocks.Gameplay.Core
             public int Score;
             public int Correct, Incorrect; // predictions (PredictionStats, 2026-11-15)
             public readonly int[] Values = new int[WagerStats.StatCount];
+            public readonly int[] Points = new int[PointsColumns.Length]; // by PointsColumns, in order
         }
 
         /// <summary>The prediction columns, right after Score (2026-11-15). Headers are LocStrings keys.</summary>
@@ -121,7 +197,7 @@ namespace Blocks.Gameplay.Core
         private class View
         {
             public MatchStats.Round Round;
-            public bool Pickups, Items, Dinosaurs;
+            public bool Pickups, Items, Dinosaurs, Water, Pumps, Cannons, Doors;
             public readonly List<Row> Rows = new List<Row>();
         }
 
@@ -133,6 +209,8 @@ namespace Blocks.Gameplay.Core
 
         private float m_StartTime, m_ShownTime;
         private bool m_TookOver, m_Leaving;
+        private bool m_Embedded;
+        private int m_EmbeddedMaxRounds;
         private MatchIntro.IFlyover m_Flyover;
         private InputBindingsData m_Bindings;
 
@@ -158,6 +236,21 @@ namespace Blocks.Gameplay.Core
         {
             if (round == null || round.GetComponent<GameResults>() != null) return;
             round.gameObject.AddComponent<GameResults>();
+        }
+
+        /// <summary>
+        /// Opens the tables over the Final Results scene (2026-12-11), on <paramref name="host"/>; <paramref name="maxRounds"/>
+        /// is the game's Max Rounds (0 = unlimited) for "Rounds cleared: 3 of 5".
+        /// </summary>
+        public static GameResults OpenEmbedded(GameObject host, int maxRounds)
+        {
+            if (host == null) return null;
+            GameResults existing = host.GetComponent<GameResults>();
+            if (existing != null) return existing;
+            GameResults results = host.AddComponent<GameResults>();
+            results.m_Embedded = true;
+            results.m_EmbeddedMaxRounds = Mathf.Max(0, maxRounds);
+            return results;
         }
 
         private void Start()
@@ -195,6 +288,16 @@ namespace Blocks.Gameplay.Core
         {
             if (m_Root == null) return;
 
+            if (!m_TookOver && m_Embedded)
+            {
+                // Over the Final Results scene: nothing to fade from - the panel just fades in.
+                m_TookOver = true;
+                m_ShownTime = Time.unscaledTime;
+                m_Cover.style.display = DisplayStyle.None;
+                m_Panel.style.display = DisplayStyle.Flex;
+                MenuUI.FocusFirst(m_LeaveButton);
+            }
+
             if (!m_TookOver)
             {
                 // Fade the round's last moment to black, then swap to the flyover behind the results.
@@ -212,7 +315,7 @@ namespace Blocks.Gameplay.Core
             m_Cover.style.opacity = 1f - k;
             m_Panel.style.opacity = k;
 
-            HideEverythingElse();
+            if (!m_Embedded) HideEverythingElse();
             if (!m_Leaving)
             {
                 UnityEngine.Cursor.lockState = CursorLockMode.None;
@@ -223,11 +326,21 @@ namespace Blocks.Gameplay.Core
 
             if (m_Leaving || Time.unscaledTime - m_ShownTime < InputGraceSeconds) return;
             HandleInput();
+
+            // No player in the Final Results scene, so no CoreInputHandler.MenuPressed: read Esc / Start here.
+            if (m_Embedded && !ChatOverlay.IsOpen && MenuButtonPressed()) HandleMenuPressed(null);
+        }
+
+        private static bool MenuButtonPressed()
+        {
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) return true;
+            Gamepad pad = Gamepad.current;
+            return pad != null && Application.isFocused && pad.startButton.wasPressedThisFrame;
         }
 
         private void LateUpdate()
         {
-            if (!m_TookOver) return;
+            if (!m_TookOver || m_Embedded) return; // the Final Results scene has its own camera
 
             Camera camera = Camera.main;
             if (camera == null) return;
@@ -448,6 +561,10 @@ namespace Blocks.Gameplay.Core
                 total.Pickups |= round.HasPickups;
                 total.Items |= round.HasItems;
                 total.Dinosaurs |= round.HasDinosaurs;
+                total.Water |= round.HasWater;
+                total.Pumps |= round.HasPumps;
+                total.Cannons |= round.HasCannons;
+                total.Doors |= round.HasDoors;
                 foreach (MatchStats.PlayerLine line in round.Players)
                 {
                     if (!byId.TryGetValue(line.PlayerId, out Row row))
@@ -460,6 +577,7 @@ namespace Blocks.Gameplay.Core
                     row.Score += line.Score;
                     row.Correct += PredictionStats.Correct(round.RoundNumber, line.PlayerId);
                     row.Incorrect += PredictionStats.Incorrect(round.RoundNumber, line.PlayerId);
+                    for (int i = 0; i < row.Points.Length; i++) row.Points[i] += PointsOf(PointsColumns[i].Source, round, line);
                     for (int i = 0; i < row.Values.Length && i < line.Values.Length; i++) row.Values[i] += line.Values[i];
                 }
             }
@@ -467,7 +585,11 @@ namespace Blocks.Gameplay.Core
 
             foreach (MatchStats.Round round in rounds)
             {
-                var view = new View { Round = round, Pickups = round.HasPickups, Items = round.HasItems, Dinosaurs = round.HasDinosaurs };
+                var view = new View
+                {
+                    Round = round, Pickups = round.HasPickups, Items = round.HasItems, Dinosaurs = round.HasDinosaurs,
+                    Water = round.HasWater, Pumps = round.HasPumps, Cannons = round.HasCannons, Doors = round.HasDoors,
+                };
                 foreach (MatchStats.PlayerLine line in round.Players)
                 {
                     var row = new Row
@@ -477,6 +599,7 @@ namespace Blocks.Gameplay.Core
                         Incorrect = PredictionStats.Incorrect(round.RoundNumber, line.PlayerId),
                     };
                     for (int i = 0; i < row.Values.Length && i < line.Values.Length; i++) row.Values[i] = line.Values[i];
+                    for (int i = 0; i < row.Points.Length; i++) row.Points[i] = PointsOf(PointsColumns[i].Source, round, line);
                     view.Rows.Add(row);
                 }
                 m_Views.Add(view);
@@ -506,7 +629,7 @@ namespace Blocks.Gameplay.Core
 
                 // Max Rounds (2026-11-13): "Rounds cleared: 5 of 5", and a green line when the team cleared them all.
                 RoundTimer timer = GetComponent<RoundTimer>();
-                int maxRounds = timer != null ? timer.MaxRounds : 0;
+                int maxRounds = m_Embedded ? m_EmbeddedMaxRounds : timer != null ? timer.MaxRounds : 0;
                 m_InfoLabel.text = maxRounds > 0 ? Loc.F("Rounds cleared: {0} of {1}", cleared, maxRounds) : Loc.F("Rounds cleared: {0}", cleared);
                 if (maxRounds > 0 && cleared >= maxRounds)
                 {
@@ -542,19 +665,22 @@ namespace Blocks.Gameplay.Core
             var columns = new List<Column>();
             foreach (Column column in Columns)
             {
-                if (column.Needs == Needs.Pickups && !view.Pickups) continue;
-                if (column.Needs == Needs.Items && !view.Items) continue;
-                if (column.Needs == Needs.Dinosaurs && !view.Dinosaurs) continue;
-                columns.Add(column);
+                if (Shows(column.Needs, view)) columns.Add(column);
             }
-            float width = ScoreWidth + (PredictionHeaders.Length + columns.Count) * CellWidth;
+            var pointsColumns = new List<int>(); // indices into PointsColumns
+            for (int i = 0; i < PointsColumns.Length; i++)
+            {
+                if (Shows(PointsColumns[i].Needs, view)) pointsColumns.Add(i);
+            }
+            float width = ScoreWidth + (pointsColumns.Count + PredictionHeaders.Length + columns.Count) * CellWidth;
 
             // Header row (the "PLAYER" corner is fixed, outside it).
             m_HeaderRow.style.width = width;
-            Label scoreHeader = Cell(Loc.T("SCORE"), ScoreWidth, HeaderHeight, 15);
+            Label scoreHeader = Cell(Loc.T("TOTAL SCORE"), ScoreWidth, HeaderHeight, 15);
             scoreHeader.style.color = Gold;
             scoreHeader.style.backgroundColor = GoldTint;
             m_HeaderRow.Add(scoreHeader);
+            foreach (int i in pointsColumns) m_HeaderRow.Add(StarHeader(Loc.T(PointsColumns[i].Header), CellWidth, HeaderHeight, 12));
             foreach (string header in PredictionHeaders) m_HeaderRow.Add(Cell(Loc.T(header), CellWidth, HeaderHeight, 12));
             foreach (Column column in columns) m_HeaderRow.Add(Cell(Loc.T(column.Header), CellWidth, HeaderHeight, 12));
 
@@ -600,6 +726,8 @@ namespace Blocks.Gameplay.Core
                 score.style.fontSize = 18;
                 scoreCell.Add(score);
                 bodyRow.Add(scoreCell);
+
+                foreach (int i in pointsColumns) bodyRow.Add(Cell(row.Points[i].ToString(), CellWidth, RowHeight, 17));
 
                 bodyRow.Add(Cell((row.Correct + row.Incorrect).ToString(), CellWidth, RowHeight, 17));
                 Label correct = Cell(row.Correct.ToString(), CellWidth, RowHeight, 17);
@@ -944,6 +1072,42 @@ namespace Blocks.Gameplay.Core
             row.style.borderBottomColor = LineColor;
             if (highlighted) row.style.backgroundColor = LocalTint;
             return row;
+        }
+
+        /// <summary>
+        /// A header cell whose text has ★ ("points") in it: word by word, so it still wraps inside the cell, with each ★ drawn
+        /// as the star picture (the game font has no ★).
+        /// </summary>
+        private static VisualElement StarHeader(string text, float width, float height, int fontSize)
+        {
+            var cell = new VisualElement { pickingMode = PickingMode.Ignore };
+            SizeCell(cell, width, height);
+            cell.style.flexDirection = FlexDirection.Row;
+            cell.style.flexWrap = Wrap.Wrap;
+            cell.style.justifyContent = Justify.Center;
+            cell.style.alignContent = Align.Center;
+            cell.style.alignItems = Align.Center;
+            cell.style.paddingLeft = 4;
+            cell.style.paddingRight = 4;
+            cell.style.fontSize = fontSize;
+            cell.style.color = Color.white;
+            foreach (string word in (text ?? "").Split(' '))
+            {
+                if (word.Length == 0) continue;
+                VisualElement piece = word.Contains(StarLabel.Token) ? new StarLabel(word, Justify.Center) : new Label(word);
+                piece.pickingMode = PickingMode.Ignore;
+                piece.style.marginLeft = 2;
+                piece.style.marginRight = 2;
+                piece.style.marginTop = 0;
+                piece.style.marginBottom = 0;
+                piece.style.paddingLeft = 0;
+                piece.style.paddingRight = 0;
+                piece.style.paddingTop = 0;
+                piece.style.paddingBottom = 0;
+                piece.style.flexShrink = 0;
+                cell.Add(piece);
+            }
+            return cell;
         }
 
         private static Label Cell(string text, float width, float height, int fontSize)

@@ -45,6 +45,7 @@ namespace Blocks.Gameplay.Core
         private const string HowToPlayScene = "HowToPlay";
         private const string RoundResultsScene = "RoundResults";
         private const string FinalScoreScene = "FinalScore";
+        private const string FinalResultsScene = "FinalResults"; // 2026-12-11: the game's end (FinalResultsController)
 
         private const double ScheduleAhead = 0.06;  // seconds between asking for a song and its first sample
         private const float DefaultFadeOut = 0.6f;
@@ -231,6 +232,9 @@ namespace Blocks.Gameplay.Core
                     break;
                 case FinalScoreScene:
                     Play(MusicTracks.RoundLost, 1f);
+                    break;
+                case FinalResultsScene:
+                    if (!Same(CurrentId, MusicTracks.GameWon)) Play(MusicTracks.GameWon, 1f); // already on from the round's end, usually
                     break;
                 case CreditsScene:
                     Play(MusicTracks.Credits, 0.5f); // CreditsController follows this song's position

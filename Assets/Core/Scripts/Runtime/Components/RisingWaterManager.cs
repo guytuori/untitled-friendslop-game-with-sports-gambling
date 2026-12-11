@@ -125,6 +125,9 @@ namespace Blocks.Gameplay.Core
         #region Static helpers (LocalRespawnTracker)
 
         /// <summary>The water's surface right now, if this map has rising water.</summary>
+        /// <summary>How many pumps the map has (0 without rising water) - the Game Results screen's pump column.</summary>
+        public static int PumpCount => Instance != null ? Instance.m_Pumps.Count : 0;
+
         public static bool TryGetWaterTop(out float top)
         {
             RisingWaterManager m = Instance;

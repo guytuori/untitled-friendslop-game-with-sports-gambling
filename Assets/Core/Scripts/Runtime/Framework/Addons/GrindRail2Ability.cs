@@ -452,6 +452,7 @@ namespace Blocks.Gameplay.Core
 
             float g = Mathf.Max(0.1f, -m_Motor.gravity);
             float up = JumpUpSpeed(g) + Mathf.Max(0f, travel.y * m_Speed); // an upward slope adds to the jump
+            up = m_Motor.BeginVariableJump(up); // higher the longer Jump is held (2026-12-11)
             Vector3 horizontal = flat.normalized * m_Speed;
 
             PlayerActions.Report(m_Motor.gameObject, PlayerAction.RailJump); // wagers, Gravity Boots sound

@@ -19,10 +19,11 @@ namespace Blocks.Gameplay.Core
     /// scene again: same map, freshly randomized challenges, a higher target (Target Score Growth), and
     /// everyone starting from Starting Points plus 5% of their final score (see PlayerScore).
     ///
-    /// ITEM SHOP (when items are on): each player is offered three items, by how they placed last round (see
-    /// ItemCatalog.RollShop), paid for out of last round's score and taken off what they start the next round
-    /// with. Choosing an item or NO ITEM is what marks them ready (instead of any key); the item is in their
-    /// slot when the round starts (MatchProgress.LocalShopItem / LocalShopSpend).
+    /// PREDICTIONS MARKET (2026-12-11, replacing the item shop): the same three game-long team predictions for everyone
+    /// (PredictionMarket, picked by the master), each with BUY YES / BUY NO at a price out of 500. A purchase comes off
+    /// what this player starts the next round with (Starting Points + the carry-over share); it settles on the Final
+    /// Results screen. Choosing YES, NO or NO PURCHASE is what marks the player ready (instead of any key). The phone in
+    /// the corner lists this player's purchases so far and how the team is doing on them.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public class RoundResultsController : MonoBehaviour
@@ -47,8 +48,15 @@ namespace Blocks.Gameplay.Core
         private bool m_Loading;
         private bool m_Exiting;
         private float m_ShownTime;
-        private bool m_ShopMode;
-        private ItemShopPanel m_Shop;
+        private bool m_MarketMode;
+        private MarketPanel m_Market;
+        private MarketPhone m_Phone;
+        private int m_MarketRound;
+        private float m_NextOfferRequest;
+        private float m_GiveUpAt;
+
+        private const float OfferRequestInterval = 2f;
+        private const float OfferWaitSeconds = 20f;
 
         private static NetworkRunner Runner => FusionSessionService.HasInstance ? FusionSessionService.Instance.GameRunner : null;
 
@@ -82,19 +90,19 @@ namespace Blocks.Gameplay.Core
             root.style.justifyContent = Justify.FlexStart;
             MenuUI.AddSmallLogo(root, titleImage);
 
-            NetworkRunner shopRunner = Runner;
-            m_ShopMode = MatchProgress.HasResults && MatchProgress.LastPassed && ItemManager.ItemsEnabled
-                         && shopRunner != null && shopRunner.IsRunning;
+            NetworkRunner marketRunner = Runner;
+            m_MarketMode = MatchProgress.HasResults && MatchProgress.LastPassed
+                           && marketRunner != null && marketRunner.IsRunning;
 
             var column = new VisualElement();
             column.style.position = Position.Absolute;
             column.style.top = Length.Percent(26);
             column.style.left = 0;
-            column.style.right = m_ShopMode ? Length.Percent(50) : 0; // the shop takes the right half
+            column.style.right = m_MarketMode ? Length.Percent(62) : 0; // the market takes the middle, the phone the corner
             column.style.alignItems = Align.Center;
             root.Add(column);
 
-            if (m_ShopMode) BuildShop(root, shopRunner);
+            if (m_MarketMode) BuildMarket(root, marketRunner);
 
             int round = MatchProgress.HasResults ? MatchProgress.LastRoundNumber : MatchProgress.RoundNumber - 1;
             column.Add(MakeLabel(Loc.F("ROUND {0} COMPLETE!", Mathf.Max(1, round)), 40, new Color(0.55f, 0.9f, 0.43f), bold: true));
@@ -103,7 +111,7 @@ namespace Blocks.Gameplay.Core
             var table = new VisualElement();
             table.style.marginTop = 24;
             table.style.marginBottom = 24;
-            table.style.width = 460;
+            table.style.width = m_MarketMode ? 420 : 460;
             table.style.backgroundColor = new Color(1f, 1f, 1f, 0.06f);
             table.style.paddingTop = 10;
             table.style.paddingBottom = 10;
@@ -128,7 +136,7 @@ namespace Blocks.Gameplay.Core
                 column.Add(finalRound);
             }
 
-            m_Prompt = MakeLabel(m_ShopMode ? Loc.T("Buy an item, or choose No Item, when you're ready for the next round") : "Press any key to go to the next round", 18, Color.white, bold: false);
+            m_Prompt = MakeLabel(m_MarketMode ? Loc.T("Buy a prediction, or choose No Purchase, when you're ready for the next round") : "Press any key to go to the next round", 18, Color.white, bold: false);
             m_Prompt.style.position = Position.Absolute;
             m_Prompt.style.bottom = 90;
             m_Prompt.style.left = 0;
@@ -145,40 +153,67 @@ namespace Blocks.Gameplay.Core
             RefreshReady();
         }
 
-        private void BuildShop(VisualElement root, NetworkRunner runner)
+        private void BuildMarket(VisualElement root, NetworkRunner runner)
         {
-            float standing = MatchProgress.LocalStanding(runner.LocalPlayer.PlayerId);
-            int budget = Mathf.Max(0, MatchProgress.LastLocalFinalScore);
-            List<ItemDefinition> offer = ItemCatalog.RollShop(standing, new System.Random());
-            Debug.Log($"[ItemShop] Placing {standing:0.##} (1 = first) - offered: {string.Join(", ", offer.ConvertAll(i => $"{i.displayName} ({i.shopCost}, tier {i.shopTier})"))}. Budget {budget}.");
+            m_MarketRound = MatchProgress.LastRoundNumber;
+            int budget = MatchProgress.NextRoundBudget(MatchRules.Get(null));
 
-            m_Shop = new ItemShopPanel(budget, offer, selectSound, m_ShownTime + inputDelaySeconds);
-            m_Shop.Chosen += HandleShopChoice;
+            m_Market = new MarketPanel(m_MarketRound, budget, selectSound, m_ShownTime + inputDelaySeconds);
+            m_Market.Chosen += HandleMarketChoice;
 
-            var holder = m_Shop.Root;
+            VisualElement holder = m_Market.Root;
             holder.style.position = Position.Absolute;
-            holder.style.top = Length.Percent(22);
-            holder.style.left = Length.Percent(50);
-            holder.style.right = 0;
+            holder.style.top = Length.Percent(20);
+            holder.style.left = Length.Percent(38);
+            holder.style.right = Length.Percent(18);
             root.Add(holder);
 
-            holder.schedule.Execute(() => m_Shop?.FocusFirst()).ExecuteLater(50);
+            m_Phone = new MarketPhone(runner.LocalPlayer.PlayerId);
+            root.Add(m_Phone.Root);
+
+            m_NextOfferRequest = Time.unscaledTime + OfferRequestInterval;
+            m_GiveUpAt = Time.unscaledTime + OfferWaitSeconds;
+            m_Market.Refresh();
+            holder.schedule.Execute(() => m_Market?.FocusFirst()).ExecuteLater(50);
         }
 
-        private void HandleShopChoice(ItemDefinition item)
+        private void HandleMarketChoice(int offerIndex, bool yes)
         {
             if (m_Ready) return;
-            if (item != null)
+            NetworkRunner runner = Runner;
+            if (offerIndex >= 0 && runner != null && runner.IsRunning
+                && PredictionMarket.TryGetOffer(m_MarketRound, offerIndex, out PredictionMarket.Offer offer))
             {
-                MatchProgress.SetShopPurchase(item.id, item.shopCost);
-                Debug.Log($"[ItemShop] Bought {item.displayName} for {item.shopCost} - it'll be ready when the next round starts.");
+                int cost = yes ? offer.YesCost : offer.NoCost;
+                MarketSync.Buy(runner, m_MarketRound, offerIndex, yes);
+                MatchProgress.SetMarketSpend(cost);
+                Debug.Log($"[Market] Bought {(yes ? "YES" : "NO")} on \"{PredictionMarket.TextOf(offer)}\" for {cost}.");
             }
             else
             {
-                MatchProgress.SetShopPurchase(ItemId.None, 0);
-                Debug.Log("[ItemShop] No item this time.");
+                MatchProgress.SetMarketSpend(0);
+                Debug.Log("[Market] No purchase this time.");
             }
             BecomeReady(playSound: false);
+        }
+
+        private void UpdateMarket(NetworkRunner runner)
+        {
+            if (!m_MarketMode) return;
+            m_Phone?.Update(Time.unscaledDeltaTime);
+            if (m_Market == null || m_Market.HasOffers || m_Ready) return;
+
+            bool hadOffers = m_Market.HasOffers;
+            m_Market.Refresh();
+            if (m_Market.HasOffers) return;
+
+            // The master sends the offers as the round ends; ask again if they haven't come (a late joiner, a lost message).
+            if (Time.unscaledTime >= m_NextOfferRequest && runner != null && runner.IsRunning)
+            {
+                m_NextOfferRequest = Time.unscaledTime + OfferRequestInterval;
+                MarketSync.RequestOffers(runner, m_MarketRound);
+            }
+            if (!hadOffers && Time.unscaledTime >= m_GiveUpAt) m_Market.GiveUpWaiting();
         }
 
         private static Label MakeLabel(string text, int size, Color color, bool bold)
@@ -237,8 +272,10 @@ namespace Blocks.Gameplay.Core
         {
             NetworkRunner runner = Runner;
 
-            // With the shop open, choosing an item (or No Item) is what gets the player ready.
-            if (!m_Ready && !m_ShopMode && Time.unscaledTime - m_ShownTime >= inputDelaySeconds && AnyInputPressed())
+            UpdateMarket(runner);
+
+            // With the market open, choosing YES, NO or No Purchase is what gets the player ready.
+            if (!m_Ready && !m_MarketMode && Time.unscaledTime - m_ShownTime >= inputDelaySeconds && AnyInputPressed())
             {
                 BecomeReady(playSound: true);
             }

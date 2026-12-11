@@ -534,7 +534,7 @@ namespace Blocks.Gameplay.Core
 
             ExitClimb();
             m_Motor.ApplyExternalForce(Vector3.zero, ForceMode.Impulse); // clears any leftover push
-            m_Motor.SetVerticalVelocity(upSpeed);
+            m_Motor.SetVerticalVelocity(m_Motor.BeginVariableJump(upSpeed)); // higher the longer Jump is held (2026-12-11)
             Walk()?.PushOff(outward * (wallJumpOutSpeed * power), wallJumpPushOffSeconds);
             m_RegrabTimer = regrabCooldown;
         }

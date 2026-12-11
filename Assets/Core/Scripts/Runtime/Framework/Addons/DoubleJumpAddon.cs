@@ -210,7 +210,7 @@ namespace Blocks.Gameplay.Core
 
             // Apply velocity directly
             m_CoreMovement.ApplyExternalForce(Vector3.zero,ForceMode.Impulse);
-            m_CoreMovement.SetVerticalVelocity(jumpVelocity);
+            m_CoreMovement.SetVerticalVelocity(m_CoreMovement.BeginVariableJump(jumpVelocity)); // higher the longer Jump is held (2026-12-11)
 
             AirJumped?.Invoke(m_CoreMovement.gameObject, m_doubleJumpedCount); // before the Jump report (ItemSounds tells them apart)
             PlayerActions.Report(m_CoreMovement.gameObject, PlayerAction.Jump); // counted for wagers (LocalActionTracker)

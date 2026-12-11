@@ -160,6 +160,14 @@ namespace Blocks.Gameplay.Core
         private void HandleCannonFired() { if (!RoundIsOver()) Count(WagerStat.CannonShots); }
         private void HandleDoorToggled() { if (!RoundIsOver()) Count(WagerStat.DoorToggles); }
 
+        /// <summary>This player used a points item worth <paramref name="points"/> (ItemEffects) - for the Game Results screen.</summary>
+        public void CountItemPoints(int points)
+        {
+            if (points <= 0 || RoundIsOver()) return;
+            m_Values[(int)WagerStat.ItemPoints] += points;
+            m_Dirty = true;
+        }
+
         private void Count(WagerStat stat)
         {
             m_Values[(int)stat]++;

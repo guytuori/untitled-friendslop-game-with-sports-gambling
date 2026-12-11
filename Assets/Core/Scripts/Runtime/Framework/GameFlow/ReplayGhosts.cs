@@ -177,6 +177,10 @@ namespace Blocks.Gameplay.Core
             recording.TimeSeconds = PracticeMode.RunSeconds;
 
             s_Pending = recording;
+
+            // The question freezes the controls: first put the player somewhere safe past the finish, so a finish line
+            // over nothing doesn't drop them to their death while it's up (2026-12-11).
+            Teleporter.MoveClearOfFinish(player, course);
             RecordReady?.Invoke();
         }
 
@@ -344,6 +348,7 @@ namespace Blocks.Gameplay.Core
                 {
                     ghost.m_Animator.applyRootMotion = false;
                     ghost.m_Animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                    ghost.m_Animator.fireEvents = false; // footstep events - nothing on the ghost to hear them (2026-12-11)
                 }
                 ghost.MapParameters();
 
@@ -441,10 +446,17 @@ namespace Blocks.Gameplay.Core
                 {
                     if (behaviour != null) UnityEngine.Object.DestroyImmediate(behaviour);
                 }
-                foreach (Component component in model.GetComponentsInChildren<Component>(true))
+                // Two passes: components others depend on (an AudioSource under its audio filters, a Rigidbody under
+                // joints) go last, or Unity refuses and logs an error (2026-12-11).
+                for (int pass = 0; pass < 2; pass++)
                 {
-                    if (component == null || component is Transform || component is Animator || component is Renderer || component is MeshFilter) continue;
-                    UnityEngine.Object.DestroyImmediate(component);
+                    foreach (Component component in model.GetComponentsInChildren<Component>(true))
+                    {
+                        if (component == null || component is Transform || component is Animator || component is Renderer || component is MeshFilter) continue;
+                        bool dependedOn = component is AudioSource || component is Rigidbody;
+                        if (dependedOn && pass == 0) continue;
+                        UnityEngine.Object.DestroyImmediate(component);
+                    }
                 }
             }
 

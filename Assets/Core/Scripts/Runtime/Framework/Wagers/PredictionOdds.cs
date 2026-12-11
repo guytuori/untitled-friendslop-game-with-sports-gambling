@@ -11,7 +11,7 @@ namespace Blocks.Gameplay.Core
     ///   expected = rate x the prediction's time (its window; the round's time left; or, for "before the end of his
     ///              current challenge", this player's average challenge length minus the time already in this one)
     ///   needed   = how much more it takes (the number for "in the next N seconds" / challenge ones, which count from
-    ///              when they're offered; the number minus what's already done for "before the end of the game")
+    ///              when they're offered; the number minus what's already done for "before the end of the round")
     ///   YES %    = expected / (needed + expected), kept to 20-80, then a random swing of +-5 (wider early on: +-(35 - t)
     ///              while t, the seconds of data, is under 30), then kept to 20-80 again. NO % = 100 - YES %.
     ///

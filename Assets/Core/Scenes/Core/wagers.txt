@@ -1,12 +1,12 @@
 Moving Type:
-Will {[PLAYER]} travel [1200-1500] total units before the end of the game?
-Will {[PLAYER]} run [50-150] units in the next [20-40] seconds?
-Will {[PLAYER]} walk for [3-7] seconds in the next [20-40] seconds?
-Will {[PLAYER]} spend [4-8] seconds on slippery floors in the next [20-40] seconds?
-Will {[PLAYER]} achieve a score of [1000-2000] in the next [20-40] seconds?
-Will {[PLAYER]} score [100-600] points in the next [20-40] seconds?
-Will {[PLAYER]} collect [1-5] pickup(s) in the next [20-40] seconds?
-Will {[PLAYER]} collect [1-2] item(s) in the next [20-40] seconds?
+Will {[PLAYER]} {travel} [1000-1200] total units before the end of the round?
+Will {[PLAYER]} {run} [50-150] units in the next [20-40] seconds?
+Will {[PLAYER]} {walk} for [3-7] seconds in the next [20-40] seconds?
+Will {[PLAYER]} spend [4-8] seconds on {slippery floors} in the next [20-40] seconds?
+Will {[PLAYER]} achieve a {score} of [1000-2000] in the next [20-40] seconds?
+Will {[PLAYER]} {score} [100-600] points in the next [20-40] seconds?
+Will {[PLAYER]} collect [1-5] {pickup(s)} in the next [20-40] seconds?
+Will {[PLAYER]} collect [1-2] {item(s)} in the next [20-40] seconds?
 
 Jump Type:
 Will {[PLAYER]} {jump} [1-7] time(s) in the next [20-40] seconds?
@@ -29,39 +29,43 @@ Will {[PLAYER]} jump [1-3] time(s) from a {grind rail} during his next challenge
 Wall Climb Type:
 Will {[PLAYER]} jump from {walls} [1-5] time(s) in the next [20-40] seconds?
 Will {[PLAYER]} jump from {walls} [1-5] time(s) in the next [20-40] seconds?
-Will {[PLAYER]} spend [1-8] second(s) on a {wall} in the next [20-40] seconds?
-Will {[PLAYER]} spend [1-8] second(s) on a {wall} in the next [20-40] seconds?
-Will {[PLAYER]} spend [1-8] second(s) on a {wall} during his next challenge?
-Will {[PLAYER]} spend [1-8] second(s) on a {wall} during his next challenge?
+Will {[PLAYER]} spend [1-5] second(s) on a {wall} in the next [20-40] seconds?
+Will {[PLAYER]} spend [1-5] second(s) on a {wall} in the next [20-40] seconds?
+Will {[PLAYER]} spend [1-5] second(s) on a {wall} during his next challenge?
+Will {[PLAYER]} spend [1-5] second(s) on a {wall} during his next challenge?
 
 Vertical Pole Type:
-Will {[PLAYER]} spend [1-6] second(s) on a {vertical pole} in the next [20-40] seconds?
+Will {[PLAYER]} spend [1-5] second(s) on a {vertical pole} in the next [20-40] seconds?
 Will {[PLAYER]} jump [1-3] time(s) from a {vertical pole} in the next [20-40] seconds?
 Will {[PLAYER]} swing [1-4] complete rotation(s) on a {vertical pole} in the next [20-40] seconds?
-Will {[PLAYER]} spend [1-6] second(s) on a {vertical pole} during his next challenge?
+Will {[PLAYER]} spend [1-5] second(s) on a {vertical pole} during his next challenge?
 Will {[PLAYER]} jump [1-3] time(s) from a {vertical pole} during his next challenge?
 Will {[PLAYER]} swing [1-3] complete rotation(s) on a {vertical pole} during his next challenge?
 
 Horizontal Pole Type:
-Will {[PLAYER]} spend [1-6] second(s) on a {horizontal pole} in the next [20-40] seconds?
+Will {[PLAYER]} spend [1-5] second(s) on a {horizontal pole} in the next [20-40] seconds?
 Will {[PLAYER]} jump [1-3] time(s) from a {horizontal pole} in the next [20-40] seconds?
 Will {[PLAYER]} swing [1-4] complete rotation(s) on a {horizontal pole} in the next [20-40] seconds?
-Will {[PLAYER]} spend [1-6] second(s) on a {horizontal pole} during his next challenge?
+Will {[PLAYER]} spend [1-5] second(s) on a {horizontal pole} during his next challenge?
 Will {[PLAYER]} jump [1-3] time(s) from a {horizontal pole} during his next challenge?
 Will {[PLAYER]} swing [1-3] complete rotation(s) on a {horizontal pole} during his next challenge?
 
 Map Specific Type:
-!DINOSAUR ZOO! Will {[PLAYER]} {ride on a dinosaur} [1-3] time(s) before the end of the game?
-!DINOSAUR ZOO! Will {[PLAYER]} {ride on a dinosaur} for [1-8] second(s) before the end of the game?
+!DINOSAUR ZOO! Will {[PLAYER]} {ride on a dinosaur} [1-3] time(s) before the end of the round?
+!DINOSAUR ZOO! Will {[PLAYER]} {ride on a dinosaur} for [1-8] second(s) before the end of the round?
 !DINOSAUR ZOO! Will {[PLAYER]} {ride on a dinosaur} [1-2] time(s) in the next [20-40] seconds?
 !DINOSAUR ZOO! Will {[PLAYER]} {ride on a dinosaur} for [1-5] second(s) in the next [20-40] seconds?
-!NINJA PIRATE TOWER! Will {[PLAYER]} {touch water} [1-1] time before the end of the game?
+!DINOSAUR ZOO! Will {[PLAYER]} {open or close a door} [1-5] time(s) before the end of the round?
+!DINOSAUR ZOO! Will {[PLAYER]} {open or close a door} [1-2] time(s) in the next [20-40] seconds?
+!DINOSAUR ZOO! Will {[PLAYER]} {touch water} [1-1] time before the end of the round?
+!DINOSAUR ZOO! Will {[PLAYER]} {touch water} [1-1] time in the next [20-40] seconds?
+!NINJA PIRATE TOWER! Will {[PLAYER]} {touch water} [1-1] time before the end of the round?
 !NINJA PIRATE TOWER! Will {[PLAYER]} {touch water} [1-1] time in the next [20-40] seconds?
-!NINJA PIRATE TOWER! Will {[PLAYER]} {activate a pump} [1-1] time before the end of the game?
+!NINJA PIRATE TOWER! Will {[PLAYER]} {activate a pump} [1-1] time before the end of the round?
 !NINJA PIRATE TOWER! Will {[PLAYER]} {activate a pump} [1-1] time in the next [20-40] seconds?
-!NINJA PIRATE TOWER! Will {[PLAYER]} {get shot by a cannon} [1-1] time before the end of the game?
+!NINJA PIRATE TOWER! Will {[PLAYER]} {get shot by a cannon} [1-1] time before the end of the round?
 !NINJA PIRATE TOWER! Will {[PLAYER]} {get shot by a cannon} [1-1] time in the next [20-40] seconds?
-!NINJA PIRATE TOWER! Will {[PLAYER]} {shoot a cannon} [1-1] time before the end of the game?
+!NINJA PIRATE TOWER! Will {[PLAYER]} {shoot a cannon} [1-1] time before the end of the round?
 !NINJA PIRATE TOWER! Will {[PLAYER]} {shoot a cannon} [1-1] time in the next [20-40] seconds?
-!NINJA PIRATE TOWER! Will {[PLAYER]} {open or close a door} [1-5] time(s) before the end of the game?
+!NINJA PIRATE TOWER! Will {[PLAYER]} {open or close a door} [1-5] time(s) before the end of the round?
 !NINJA PIRATE TOWER! Will {[PLAYER]} {open or close a door} [1-2] time(s) in the next [20-40] seconds?

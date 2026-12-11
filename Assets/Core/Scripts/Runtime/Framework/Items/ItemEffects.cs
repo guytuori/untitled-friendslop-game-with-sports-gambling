@@ -114,6 +114,7 @@ namespace Blocks.Gameplay.Core
                 case ItemId.MediumPoints:
                 case ItemId.BigPoints:
                     if (score != null && item.points != 0) score.AddScore(item.points);
+                    if (player != null && player.TryGetComponent(out LocalActionTracker tracker)) tracker.CountItemPoints(item.points); // Game Results' "★ FROM ITEMS"
                     Debug.Log($"[Items] {who} used {item.displayName}: +{item.points} points.", player);
                     return;
 

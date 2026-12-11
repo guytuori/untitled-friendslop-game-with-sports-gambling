@@ -12,7 +12,7 @@ namespace Blocks.Gameplay.Core
     ///
     /// Currently: GameplaySettings (Settings > Gameplay, added 2026-10-12), after Settings; Credits (Single Player >
     /// Credits, added 2026-10-30), after SinglePlayer; HowToPlay (Single Player > How To Play, added 2026-11-03), after
-    /// SinglePlayer.
+    /// SinglePlayer; FinalResults (the end of a game, added 2026-12-11), after RoundResults.
     /// </summary>
     [InitializeOnLoad]
     public static class RequiredBuildScenes
@@ -22,6 +22,7 @@ namespace Blocks.Gameplay.Core
             ("Assets/Core/Scenes/GameplaySettings.unity", "Assets/Core/Scenes/Settings.unity"),
             ("Assets/Core/Scenes/Credits.unity", "Assets/Core/Scenes/SinglePlayer.unity"),
             ("Assets/Core/Scenes/HowToPlay.unity", "Assets/Core/Scenes/SinglePlayer.unity"),
+            ("Assets/Core/Scenes/FinalResults.unity", "Assets/Core/Scenes/RoundResults.unity"),
         };
 
         static RequiredBuildScenes()

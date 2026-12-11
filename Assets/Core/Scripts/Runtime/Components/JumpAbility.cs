@@ -7,6 +7,10 @@ namespace Blocks.Gameplay.Core
     /// This ability checks for a jump request from the <see cref="CoreMovement"/> controller, and if the character
     /// is grounded, it applies an instantaneous upward velocity. It has a high priority to ensure the jump
     /// action can override other ground-based movements for a single frame.
+    ///
+    /// VARIABLE JUMP HEIGHT (2026-12-11, like Sonic Generations): the take-off goes through
+    /// <see cref="CoreMovement.BeginVariableJump"/> - the longer Jump is held, the higher the jump, up to the old full
+    /// height. The double, rail and wall jumps do the same.
     /// </summary>
     public class JumpAbility : MonoBehaviour, IMovementAbility
     {
@@ -83,8 +87,8 @@ namespace Blocks.Gameplay.Core
                 // JumpHeightMultiplier: Spring Shoes (1 = normal).
                 float jumpVelocity = Mathf.Sqrt(m_Motor.jumpHeight * m_Motor.JumpHeightMultiplier * -2f * m_Motor.gravity);
 
-                // Apply the jump velocity
-                m_Motor.SetVerticalVelocity(jumpVelocity);
+                // Apply the jump velocity - slower, with a lift while Jump is held (variable jump height)
+                m_Motor.SetVerticalVelocity(m_Motor.BeginVariableJump(jumpVelocity));
                 PlayerActions.Report(m_Motor.gameObject, PlayerAction.Jump); // counted for wagers (LocalActionTracker)
 
                 // Override gravity for this frame to prevent it from immediately reducing the applied jump force

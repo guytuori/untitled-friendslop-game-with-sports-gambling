@@ -67,6 +67,39 @@ namespace Blocks.Gameplay.Core
             return true;
         }
 
+        /// <summary>
+        /// A new record in Practice Challenges (2026-12-11): before "Save Replay Ghost?" freezes the controls, put the player
+        /// somewhere safe on the end platform - otherwise, on a challenge with no floor under the finish line, they fell and
+        /// died while the question was up. Tries the cells just past the finish row (ChallengeCourse.TryGetExit), centred,
+        /// on solid ground with room to stand; then one step off the end point's tile. False (nothing moved) if neither.
+        /// </summary>
+        public static bool MoveClearOfFinish(CorePlayerManager player, ChallengeCourse course)
+        {
+            if (player == null || player.CoreMovement == null) return false;
+
+            if (course != null)
+            {
+                for (int cellsOut = 0; cellsOut < 3; cellsOut++)
+                {
+                    if (!course.TryGetExit(cellsOut, out Vector3 spot, out Vector3 facing)) break;
+                    if (!TryFindGround(spot, out Vector3 feet) || !IsClear(feet) || !IsSafe(feet)) continue;
+                    TeleportTo(player, feet, facing);
+                    Debug.Log($"[ReplayGhosts] New record: moved past the finish of {course.name} ({cellsOut + 1} cell(s) out).", player);
+                    return true;
+                }
+            }
+
+            if (TryGetEndPointTarget(out Target end))
+            {
+                TeleportTo(player, end.Feet, end.Facing);
+                Debug.Log("[ReplayGhosts] New record: moved next to the end point.", player);
+                return true;
+            }
+
+            Debug.LogWarning("[ReplayGhosts] New record, but nowhere safe past the finish to put the player - left where they are.", player);
+            return false;
+        }
+
         // =====================================================================================
         // Where to
         // =====================================================================================

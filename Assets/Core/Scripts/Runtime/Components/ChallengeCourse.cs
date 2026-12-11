@@ -101,6 +101,9 @@ namespace Blocks.Gameplay.Core
         private Vector3 m_EntranceLocal;     // the cell just outside the square, in front of the start row (floor level)
         private Vector3 m_EntranceFacingLocal; // from there into the challenge
         private bool m_HasEntrance;
+        private Vector3 m_ExitLocal;         // the cell just outside the square, past the finish row (floor level)
+        private Vector3 m_ExitFacingLocal;   // from the challenge out through there
+        private bool m_HasExit;
 
         // The start flag's box in this object's space and which way it runs - where its reward label goes.
         private Bounds m_StartFlagBounds;
@@ -182,6 +185,7 @@ namespace Blocks.Gameplay.Core
 
             Vector3 centre = new Vector3((course.m_MinX + course.m_MaxX) * 0.5f, 0f, (course.m_MinZ + course.m_MaxZ) * 0.5f);
             course.SetEntrance(starts, centre);
+            course.SetExit(finishes, centre);
             course.m_StartGate = course.MakeGate("Start Flag", startPrefab, starts, flagMaterial, centre, remember: true);
             course.m_EndGate = course.MakeGate("End Flag", endPrefab, finishes, flagMaterial, centre, remember: false);
             if (startPrefab != null) course.m_RewardLabel = RewardLabel.Build(course);
@@ -233,6 +237,48 @@ namespace Blocks.Gameplay.Core
             if (!m_HasEntrance || facing.sqrMagnitude < 1e-6f) return false;
             facing.Normalize();
             return true;
+        }
+
+        /// <summary>
+        /// Past the finish (2026-12-11): the floor of the cell <paramref name="cellsOut"/> + 1 cells outside the square beyond
+        /// the finish row, centred across the challenge, and the level direction away from it. Where a new record's
+        /// player is put while "Save Replay Ghost?" is asked (Teleporter.MoveClearOfFinish).
+        /// </summary>
+        public bool TryGetExit(int cellsOut, out Vector3 feet, out Vector3 facing)
+        {
+            feet = transform.TransformPoint(m_ExitLocal + m_ExitFacingLocal * (Cell * Mathf.Max(0, cellsOut)));
+            facing = transform.TransformDirection(m_ExitFacingLocal);
+            facing.y = 0f;
+            if (!m_HasExit || facing.sqrMagnitude < 1e-6f) return false;
+            facing.Normalize();
+            return true;
+        }
+
+        /// <summary>The mirror of <see cref="SetEntrance"/> for the finish row: the cell just past it, facing out.</summary>
+        private void SetExit(List<Vector3> finishes, Vector3 centre)
+        {
+            Vector3 mean = Vector3.zero;
+            foreach (Vector3 p in finishes) mean += p;
+            mean /= finishes.Count;
+
+            float toMinX = Mathf.Abs(mean.x - m_MinX), toMaxX = Mathf.Abs(mean.x - m_MaxX);
+            float toMinZ = Mathf.Abs(mean.z - m_MinZ), toMaxZ = Mathf.Abs(mean.z - m_MaxZ);
+            float floor = mean.y - Cell * 0.5f;
+            if (Mathf.Min(toMinZ, toMaxZ) <= Mathf.Min(toMinX, toMaxX))
+            {
+                float outward = toMaxZ <= toMinZ ? 1f : -1f;
+                float edge = outward > 0f ? m_MaxZ : m_MinZ;
+                m_ExitLocal = new Vector3(centre.x, floor, edge + outward * Cell * 0.5f);
+                m_ExitFacingLocal = new Vector3(0f, 0f, outward);
+            }
+            else
+            {
+                float outward = toMaxX <= toMinX ? 1f : -1f;
+                float edge = outward > 0f ? m_MaxX : m_MinX;
+                m_ExitLocal = new Vector3(edge + outward * Cell * 0.5f, floor, centre.z);
+                m_ExitFacingLocal = new Vector3(outward, 0f, 0f);
+            }
+            m_HasExit = true;
         }
 
         private void Grow(Vector3 p)

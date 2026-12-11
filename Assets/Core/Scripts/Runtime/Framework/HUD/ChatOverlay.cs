@@ -30,7 +30,7 @@ namespace Blocks.Gameplay.Core
     ///   - in a round: a cursor on the scoreboard's player names (Up / Down, A picks, B goes back to the game);
     ///     then, in the middle of the screen, that player's name, Should / Should Not, every action the wagers
     ///     can be about (map-only ones only on their maps), and "in his next challenge." / "soon." / "by the
-    ///     end of the game." - the chosen item of each list stays on one line and the lists move. A picks and
+    ///     end of the round." - the chosen item of each list stays on one line and the lists move. A picks and
     ///     moves on (the last one sends), B goes back a list, Start closes at any point;
     ///   - in the lobby, between rounds and on the Game Results screen: a short list of set phrases
     ///     (<see cref="ChatPhrases"/>).

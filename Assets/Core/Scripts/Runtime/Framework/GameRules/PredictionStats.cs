@@ -11,6 +11,10 @@ namespace Blocks.Gameplay.Core
     /// once its wager settles: correct if the bettor's YES / NO matched, incorrect if not. Refunded ones (the
     /// subject left the game) don't count. Total = correct + incorrect.
     ///
+    /// Points too (2026-12-11, the ★ FROM / SPENT ON PREDICTIONS columns - <see cref="PointsBreakdown"/>): what each
+    /// purchase cost counts as spent straight away; a win pays <see cref="WagerManager.SharePayout"/> a share, and a refund
+    /// takes its cost back off what was spent (it was never really spent).
+    ///
     /// Counted against the round the prediction was made in. Cleared with MatchStats (session start / end, Start
     /// Match). A player who joins mid-match only has counts from when they joined.
     /// </summary>
@@ -21,6 +25,8 @@ namespace Blocks.Gameplay.Core
             public int PlayerId;
             public bool Yes;
             public int Round;
+            public int Shares;
+            public int Cost;
         }
 
         // Unsettled bets by wager id.
@@ -36,8 +42,9 @@ namespace Blocks.Gameplay.Core
         }
 
         /// <summary>WagerManager.BetAcceptedRpc, on every client.</summary>
-        public static void BetPlaced(int playerId, int wagerId, bool yes, int round)
+        public static void BetPlaced(int playerId, int wagerId, bool yes, int round, int shares = 1, int cost = 0)
         {
+            PointsBreakdown.Add(playerId, PointsSource.PredictionsSpent, cost, round);
             if (!s_Open.TryGetValue(wagerId, out List<Bet> bets))
             {
                 bets = new List<Bet>();
@@ -47,8 +54,17 @@ namespace Blocks.Gameplay.Core
             {
                 bets.Clear(); // a wager id left over from an earlier round (ids can start again each round)
             }
-            if (bets.Exists(b => b.PlayerId == playerId)) return; // more shares on the same prediction (2026-11-17) count once
-            bets.Add(new Bet { PlayerId = playerId, Yes = yes, Round = round });
+            int existing = bets.FindIndex(b => b.PlayerId == playerId);
+            if (existing >= 0)
+            {
+                // More shares on the same prediction (2026-11-17) count once - but their cost and payout add up.
+                Bet more = bets[existing];
+                more.Shares += shares;
+                more.Cost += cost;
+                bets[existing] = more;
+                return;
+            }
+            bets.Add(new Bet { PlayerId = playerId, Yes = yes, Round = round, Shares = shares, Cost = cost });
         }
 
         /// <summary>WagerManager.WagerSettledRpc, on every client.</summary>
@@ -56,7 +72,11 @@ namespace Blocks.Gameplay.Core
         {
             if (!s_Open.TryGetValue(wagerId, out List<Bet> bets)) return;
             s_Open.Remove(wagerId);
-            if (refunded) return;
+            if (refunded)
+            {
+                foreach (Bet bet in bets) PointsBreakdown.Add(bet.PlayerId, PointsSource.PredictionsSpent, -bet.Cost, bet.Round);
+                return;
+            }
 
             foreach (Bet bet in bets)
             {
@@ -66,7 +86,11 @@ namespace Blocks.Gameplay.Core
                     counts = new int[2];
                     s_Counts[key] = counts;
                 }
-                if (bet.Yes == yesWon) counts[0]++;
+                if (bet.Yes == yesWon)
+                {
+                    counts[0]++;
+                    PointsBreakdown.Add(bet.PlayerId, PointsSource.PredictionsWon, WagerManager.SharePayout * bet.Shares, bet.Round);
+                }
                 else counts[1]++;
             }
         }

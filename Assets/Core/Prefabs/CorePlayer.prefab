@@ -180,9 +180,6 @@ GameObject:
   - component: {fileID: 1665020148906035432}
   - component: {fileID: 6696918846769533484}
   - component: {fileID: 6539214089202829798}
-  - component: {fileID: 4352307248894653872}
-  - component: {fileID: 470439425408698917}
-  - component: {fileID: 4593382645211095007}
   - component: {fileID: 7587005557142702197}
   - component: {fileID: 1069646715921968806}
   - component: {fileID: 7199963219190296590}
@@ -315,11 +312,18 @@ MonoBehaviour:
   forceDecayRate: 5
   gravity: -30
   jumpHeight: 5
+  variableJumpHeight: 1
+  tapJumpHeightFraction: 0.3
+  jumpHoldWindowFraction: 0.5
+  landingJumpWindow: 0.05
+  bufferedJumpGrace: 0.08
+  coyoteTime: 0.05
   groundedOffset: -0.14
   groundedRadius: 0.28
   groundLayers:
     serializedVersion: 2
     m_Bits: 1279
+  walkableSlopeLimit: 55.74
   slopeForce: 5
   slopeForceRayLength: 1.5
   isMovementEnabled: 1
@@ -436,6 +440,7 @@ MonoBehaviour:
   airControl: 0.3
   airRotationSpeed: 5
   conserveMomentum: 1
+  airSteeringNeedsGrab: 0
   minIceTurnGrip: 0.1
   loseControlThreshold: 0
 --- !u!114 &1665020148906035432
@@ -509,101 +514,6 @@ MonoBehaviour:
   soundDefPlayerEliminated: {fileID: 11400000, guid: f94375e27624be640bcec5f9f675346c, type: 2}
   useRagdollOnElimination: 0
   ragdollRoot: {fileID: 0}
---- !u!114 &4352307248894653872
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1637903110319045308}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: df5fd59c59b42e144981367795f14109, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.BalanceBeamAbility
-  beamCarefulSpeed: 1.5
-  tippingStrength: 0.5
-  minGustInterval: 0.4
-  maxGustInterval: 0.9
-  standingDriftFactor: 0.7
-  balanceControlRate: 1.4
-  fallOffPushForce: 3
-  fallOffHop: 2
-  reEntryCooldown: 5
-  barWorldWidth: 1.2
-  barWorldHeight: 0.14
-  indicatorWorldWidth: 0.06
-  headHeightOffset: 2.2
-  barBackgroundColor: {r: 0, g: 0, b: 0, a: 0.55}
-  indicatorSafeColor: {r: 1, g: 1, b: 1, a: 1}
-  indicatorDangerColor: {r: 1, g: 0.25, b: 0.2, a: 1}
---- !u!114 &470439425408698917
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1637903110319045308}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3059ff576b05e5442a365c1d1c610564, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.GrindRailAbility
-  maxSpeedMultiplier: 12
-  railAcceleration: 2
-  sprintAccelerationBonus: 1
-  minSpeedMultiplier: 0.5
-  entrySpeedMultiplier: 1
-  slopeSpeedInfluence: 6
-  rotateToSurfaceSpeed: 25
-  ambientTippingStrength: 5
-  minGustInterval: 0.2
-  maxGustInterval: 0.45
-  turnLeanStrength: 5
-  balanceControlRate: 2.5
-  fallOffPushForce: 3
-  fallOffHop: 2
-  sameRailReentryGuard: 0.2
-  snapDetectionRadius: 0.9
-  jumpOffHeightMultiplier: 2
-  launchOffSpeedMultiplier: 1
-  bonusMultiplierPerSecond: 0.2
-  momentumDecayDelay: 9
-  airborneMomentumDecayPerSecond: 0.5
-  onJumpPressed: {fileID: 11400000, guid: 84375de8d548d4a43a42608cffd89549, type: 2}
-  barWorldWidth: 1.2
-  barWorldHeight: 0.14
-  indicatorWorldWidth: 0.06
-  headHeightOffset: 2.2
-  barBackgroundColor: {r: 0, g: 0, b: 0, a: 0.55}
-  indicatorSafeColor: {r: 1, g: 1, b: 1, a: 1}
-  indicatorDangerColor: {r: 1, g: 0.25, b: 0.2, a: 1}
-  animationControls: {fileID: 0}
-  currentWaypoint: 0
---- !u!114 &4593382645211095007
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1637903110319045308}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ab84bcad1277f194ab024c9644366cae, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.PoleGrabAbility
-  grabDetectionRange: 1
-  climbSpeedMultiplier: 0.5
-  shimmySpeedMultiplier: 0.5
-  staminaCostPerSecond: 0
-  jumpHeight: 2.2
-  jumpPushForce: 7
-  regrabCooldown: 0.25
-  poleAngleLowerBound: 50
-  poleAngleUpperBound: 125
-  onJumpPressed: {fileID: 11400000, guid: 84375de8d548d4a43a42608cffd89549, type: 2}
-  animationControls: {fileID: 0}
-  characterHeight: 2
 --- !u!114 &7587005557142702197
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -625,22 +535,26 @@ MonoBehaviour:
   minPressInto: 0.4
   climbSpeedMultiplier: 0.67
   shimmySpeedMultiplier: 0.67
+  cameraRelativeShimmy: 1
   slideSpeedMultiplier: 1
   staminaCostPerSecond: 0
   stickForce: 5
   wallJumpHeight: 2.2
-  wallJumpPushForce: 50
+  wallJumpOutSpeed: 8
+  wallJumpPushOffSeconds: 0.3
   regrabCooldown: 0.25
   onJumpPressed: {fileID: 11400000, guid: 84375de8d548d4a43a42608cffd89549, type: 2}
   onGrabPressed: {fileID: 11400000, guid: 87f393b1f11a6d248835e1af7c403761, type: 2}
   onGrabReleased: {fileID: 11400000, guid: 13c5794a2c1524644a2467dac99c665c, type: 2}
-  canTapToExit: 0
   animationControls: {fileID: 0}
   topCheckOffsetY: 1
   wallLayer:
     serializedVersion: 2
     m_Bits: 0
-  angleToconsiderJumpControlled: 100
+  mantleMaxHeight: 2.5
+  mantleClearance: 0.35
+  mantleForwardSpeed: 3.5
+  mantleForwardSeconds: 0.35
 --- !u!114 &1069646715921968806
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -723,9 +637,6 @@ MonoBehaviour:
   - {fileID: 3111611278529259250}
   - {fileID: 8699074915247716374}
   - {fileID: 6696918846769533484}
-  - {fileID: 4352307248894653872}
-  - {fileID: 470439425408698917}
-  - {fileID: 4593382645211095007}
   - {fileID: 7587005557142702197}
   - {fileID: 1069646715921968806}
   - {fileID: 4329355585666520379}
@@ -788,7 +699,7 @@ MonoBehaviour:
   Animator: {fileID: 1389975223400714321}
   ApplyTiming: 2
   SyncSettings: 127
-  StateHashes: 0000000084ca1cc0f9c6230b1c6a54339e2518b671a7e1076b36dbedb1afdc305a6c54cd8a18fce4b9abd9d3fd143d581376f52d0b878ad8e5e542ad2b26b0be9bd70fe062eeef729ff9d70797a04ef32fcbea22fa2254c04249f011d786dc4e73cfd051
+  StateHashes: 0000000084ca1cc0f9c6230b1c6a54339e2518b671a7e1076b36dbedb1afdc305a6c54cd8a18fce4b9abd9d3fd143d581376f52d0b878ad8e5e542ad2b26b0be9bd70fe0ba04c67d787607df62eeef729ff9d70797a04ef32fcbea22fa2254c04249f011d786dc4e73cfd05120df8fe7ddc8b792
   TriggerHashes: 0000000018dd2738c8919f480b878ad8797964ad6661c296
   TotalWords: 7
 --- !u!114 &3563004876585452367
@@ -804,6 +715,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.PoleSwing2Ability
   grabRange: 1
+  grabLowHeight: 0.5
+  grabHighHeight: 2.4
   hangDistance: 2
   minApproachAngle: 45
   regrabCooldown: 0.4
@@ -817,6 +730,10 @@ MonoBehaviour:
   verticalLaunchScale: 1.12
   horizontalLaunchScale: 4
   launchUpBonus: 3.35
+  uprightLaunchMultiplier: 1.1
+  showJumpLine: 1
+  jumpLineStepSeconds: 0.05
+  jumpLineSteps: 5
   onJumpPressed: {fileID: 11400000, guid: 84375de8d548d4a43a42608cffd89549, type: 2}
 --- !u!114 &1727502454434668296
 MonoBehaviour:
@@ -835,9 +752,11 @@ MonoBehaviour:
   grindSpeedMultiplier: 1
   fullTankBlocks: 8
   topSpeedJumpBlocks: 12
+  speedCapMultiplier: 3
   jumpHeightMultiplier: 1
   jumpAirControlScale: 0.5
   jumpReducedControlSeconds: 0.2
+  railTopPushSpeed: 5
   onJumpPressed: {fileID: 11400000, guid: 84375de8d548d4a43a42608cffd89549, type: 2}
 --- !u!1 &1735581466166165262
 GameObject:

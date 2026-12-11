@@ -22,8 +22,10 @@ namespace Blocks.Gameplay.Core
     ///
     /// - <see cref="RoundNumber"/>: the round being played (1-based). The master client copies it into
     ///   RoundTimer when a round starts, so the round's target score is the same for everyone.
-    /// - <see cref="LocalCarryOverPoints"/>: this player's share of their last final score that they keep
-    ///   (CarryOverPercent, 5% by default). PlayerScore adds it to Starting Points at the next spawn.
+    /// - <see cref="LocalCarryOverPoints"/>: this player's share of their last final score that they keep. Since
+    ///   2026-12-11 the share is the Target Score Growth's percent (x1.2 = 20%, <see cref="CarryOverPercentFor"/>; it was a
+    ///   fixed 5%). PlayerScore adds it to Starting Points at the next spawn, minus whatever this player spent in the
+    ///   between-rounds Predictions Market (<see cref="SetMarketSpend"/>, PredictionMarket) - the item shop is gone.
     /// - <see cref="LastResults"/> etc.: the finished round, for the Round Results screen.
     /// - Who's ready on the Round Results screen (<see cref="MatchFlowSync.ReadyRpc"/>).
     /// - Every round's stats live next door in <see cref="MatchStats"/> (the Game Results screen), cleared here too.
@@ -67,7 +69,24 @@ namespace Blocks.Gameplay.Core
         /// <summary>What it cost: taken off the points this player starts the next round with.</summary>
         public static int LocalShopSpend { get; private set; }
 
-        /// <summary>Between-rounds shop: this player buys <paramref name="item"/> (None = No Item) for <paramref name="cost"/>.</summary>
+        /// <summary>
+        /// The carry-over share (2026-12-11): the Target Score Growth as a percent - x1.2 keeps 20% of the final score, x1.0
+        /// none. Harder games (more growth) carry more over, and the Predictions Market's prices come out of it.
+        /// </summary>
+        public static int CarryOverPercentFor(HostGameRulesData rules) =>
+            rules == null ? 0 : Mathf.Max(0, Mathf.RoundToInt((rules.TargetScoreGrowth - 1f) * 100f));
+
+        /// <summary>What this player will start the next round with before any Predictions Market purchase: Starting Points + carry-over.</summary>
+        public static int NextRoundBudget(HostGameRulesData rules) => Mathf.Max(0, (rules != null ? rules.StartingPoints : 0) + LocalCarryOverPoints);
+
+        /// <summary>Predictions Market: this player's purchase (0 = none) comes off what they start the next round with.</summary>
+        public static void SetMarketSpend(int cost)
+        {
+            LocalShopItem = ItemId.None;
+            LocalShopSpend = Math.Max(0, cost);
+        }
+
+        /// <summary>Between-rounds shop (gone since 2026-12-11 - kept for reference): this player buys <paramref name="item"/> (None = No Item) for <paramref name="cost"/>.</summary>
         public static void SetShopPurchase(ItemId item, int cost)
         {
             LocalShopItem = item;

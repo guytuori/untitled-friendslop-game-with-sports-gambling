@@ -294,13 +294,19 @@ namespace Blocks.Gameplay.Core
             SetBit(index);
             NetCollectedCount++;
 
-            if (NetworkPlayers.TryGetComponent(player, out PlayerScore score)) score.AddScore(pointsPerPickup * score.PointsMultiplier); // Slippery / Gravity Boots: double
-            PickupCollectedRpc(index, (int)player);
+            int points = 0;
+            if (NetworkPlayers.TryGetComponent(player, out PlayerScore score))
+            {
+                points = pointsPerPickup * score.PointsMultiplier; // Slippery / Gravity Boots: double
+                score.AddScore(points);
+            }
+            PickupCollectedRpc(index, (int)player, points);
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void PickupCollectedRpc(int index, int playerId)
+        private void PickupCollectedRpc(int index, int playerId, int points)
         {
+            PointsBreakdown.Add(playerId, PointsSource.Pickups, points); // Game Results' "★ FROM PICKUPS"
             s_CollectedByPlayer[playerId] = CollectedBy(playerId) + 1;
             if (index >= 0 && index < m_Pickups.Count && m_Pickups[index] != null) m_Pickups[index].Hide(true);
             PickupCollected?.Invoke((ulong)playerId, index);

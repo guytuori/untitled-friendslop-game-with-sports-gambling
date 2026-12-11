@@ -7,7 +7,7 @@ namespace Blocks.Gameplay.Core
     /// a Message Builder Chat Only game) can say without typing.
     ///
     /// DURING A ROUND: "[player] should / should not [action] [when]", e.g. "Player 2 should climb a wall by the
-    /// end of the game." - one action per thing the wagers can be about. Only the ids go over the network (see
+    /// end of the round." - one action per thing the wagers can be about. Only the ids go over the network (see
     /// <see cref="ChatLog"/>); each player's game builds the sentence in their own language from a template per
     /// should / should not and time frame, with the action as an infinitive phrase ("climb a wall" - German puts
     /// it at the end of the sentence, which the templates allow for).
@@ -64,7 +64,7 @@ namespace Blocks.Gameplay.Core
 
         /// <summary>The time frames, as the builder lists them (LocStrings keys). Index = id.</summary>
         // "in his next challenge." was "in his current challenge." until 2026-12-08, matching the predictions ("during his next challenge").
-        public static readonly string[] WhenLabels = { "in his next challenge.", "soon.", "by the end of the game." };
+        public static readonly string[] WhenLabels = { "in his next challenge.", "soon.", "by the end of the round." };
 
         /// <summary>The builder's should / should not choices (LocStrings keys). Index 0 = should.</summary>
         public static readonly string[] ShouldLabels = { "Should", "Should Not" };
@@ -72,8 +72,8 @@ namespace Blocks.Gameplay.Core
         // Sentence templates: {0} = the player, {1} = the action phrase. [should not?, when] (LocStrings keys).
         private static readonly string[,] Templates =
         {
-            { "{0} should {1} in his next challenge.", "{0} should {1} soon.", "{0} should {1} by the end of the game." },
-            { "{0} should not {1} in his next challenge.", "{0} should not {1} soon.", "{0} should not {1} by the end of the game." },
+            { "{0} should {1} in his next challenge.", "{0} should {1} soon.", "{0} should {1} by the end of the round." },
+            { "{0} should not {1} in his next challenge.", "{0} should not {1} soon.", "{0} should not {1} by the end of the round." },
         };
 
         // ----- Set phrases -----
@@ -130,7 +130,7 @@ namespace Blocks.Gameplay.Core
             return phrase.Length > 0 ? char.ToUpper(phrase[0]) + phrase.Substring(1) : phrase;
         }
 
-        /// <summary>"Player 2 should climb a wall by the end of the game.", in this player's language.</summary>
+        /// <summary>"Player 2 should climb a wall by the end of the round.", in this player's language.</summary>
         public static string Sentence(string playerName, bool should, int action, int when)
         {
             if (!IsValidAction(action) || !IsValidWhen(when)) return "";

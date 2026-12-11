@@ -23,7 +23,7 @@ namespace Blocks.Gameplay.Core
     ///   - "in the next [20-40] seconds" (Window): the window starts, counting from what the player has done by then.
     ///   - "during his next challenge" (Challenge): waits for the player to start a challenge, counts from that start, and
     ///     settles when that challenge ends. If they don't start one before the round ends, everyone gets their stars back.
-    ///   - "before the end of the game" (Round): counts the whole round, as before.
+    ///   - "before the end of the round" (Round): counts the whole round, as before.
     /// So a wager can no longer come true (or become impossible) before anyone could buy it.
     ///
     /// PRICES (2026-11-17, like a prediction market): a share costs its price and a winning share pays 100. The
@@ -420,7 +420,7 @@ namespace Blocks.Gameplay.Core
             if ((ulong)playerId == NetworkPlayers.LocalClientId) LocalBetAccepted?.Invoke(wagerId, yes, shares, cost);
             BetAccepted?.Invoke(playerId, wagerId, yes, shares, cost);
             int round = RoundTimer.Instance != null ? RoundTimer.Instance.RoundNumber : MatchProgress.RoundNumber;
-            PredictionStats.BetPlaced(playerId, wagerId, yes, round); // Game Results' prediction columns
+            PredictionStats.BetPlaced(playerId, wagerId, yes, round, shares, cost); // Game Results' prediction columns
         }
 
         /// <summary>An open wager's text as this player sees it (false once it has settled).</summary>

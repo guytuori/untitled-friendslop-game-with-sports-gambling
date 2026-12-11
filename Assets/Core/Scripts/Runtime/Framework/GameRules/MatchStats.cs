@@ -39,6 +39,10 @@ namespace Blocks.Gameplay.Core
             public bool HasPickups;
             public bool HasItems;
             public bool HasDinosaurs;
+            public bool HasWater;   // rising water or any water volume (the zoo's pond too) - 2026-12-11
+            public bool HasPumps;
+            public bool HasCannons;
+            public bool HasDoors;   // shoji, lab, sewer and double doors
 
             public readonly List<PlayerLine> Players = new List<PlayerLine>();
         }
@@ -52,6 +56,8 @@ namespace Blocks.Gameplay.Core
         {
             s_Rounds.Clear();
             PredictionStats.Clear();
+            PointsBreakdown.Clear();
+            PredictionMarket.Clear();
             PredictionOdds.Clear();
         }
 
@@ -68,6 +74,10 @@ namespace Blocks.Gameplay.Core
                 HasPickups = PickupManager.Instance != null && PickupManager.Instance.TotalCount > 0,
                 HasItems = ItemManager.ItemsEnabled && ItemManager.Instance != null && ItemManager.Instance.BoxCount > 0,
                 HasDinosaurs = Dinosaurs.All.Count > 0,
+                HasWater = RisingWaterManager.Instance != null || WaterVolume.All.Count > 0,
+                HasPumps = RisingWaterManager.PumpCount > 0,
+                HasCannons = PirateCannon.All.Count > 0,
+                HasDoors = ShojiDoor.All.Count > 0,
             };
 
             foreach (ulong id in NetworkPlayers.Ids)

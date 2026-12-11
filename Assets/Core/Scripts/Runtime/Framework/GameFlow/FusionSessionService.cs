@@ -90,6 +90,12 @@ namespace Blocks.Gameplay.Core
         /// <summary>Game-over screen everyone goes to when the team misses the round's target (see FinalScoreController).</summary>
         public const string FinalScoreSceneName = "Assets/Core/Scenes/FinalScore.unity";
 
+        /// <summary>
+        /// The Final Results scene (2026-12-11): everyone goes here when the game is over - the clapping players on the
+        /// results platform behind the round results, the Predictions Market and the final tally (FinalResultsController).
+        /// </summary>
+        public const string FinalResultsSceneName = "Assets/Core/Scenes/FinalResults.unity";
+
         private const string RoomCodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // 31 chars, no 0/O/1/I/L
         private const int MaxHostAttempts = 5;
         private const int DevSessionMaxPlayers = 8;

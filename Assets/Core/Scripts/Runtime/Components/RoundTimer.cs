@@ -277,6 +277,15 @@ namespace Blocks.Gameplay.Core
                             NetPhase = (int)RoundPhase.GameOver;
                             Debug.Log($"[Round] Game over after round {NetRoundNumber}" +
                                       (NetPassed ? $" - that was the last of {Rules.MaxRounds}." : "."), this);
+
+                            // Everyone to the Final Results scene (2026-12-11). If it can't be loaded, the old Game
+                            // Results screen opens over this scene instead (OnPhaseChangedLocally).
+                            m_LoadRequested = true;
+                            string results = FusionSessionService.FinalResultsSceneName;
+                            if (!FusionSessionService.HasInstance || !FusionSessionService.Instance.LoadSceneForEveryone(results))
+                            {
+                                Debug.LogError($"[Round] Couldn't load '{results}' - is it in the Build Settings? Showing the results here instead.", this);
+                            }
                             break;
                         }
 
@@ -376,6 +385,7 @@ namespace Blocks.Gameplay.Core
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void PlayerFinishedRpc(int playerId, int bonusPoints)
         {
+            PointsBreakdown.Add(playerId, PointsSource.BonusTime, bonusPoints); // Game Results' "★ FROM BONUS TIME"
             PlayerFinished?.Invoke((ulong)playerId, bonusPoints);
         }
 
@@ -607,7 +617,17 @@ namespace Blocks.Gameplay.Core
 
             // (GameOver too, in case this machine never saw Ended - only the first call records anything.)
             if (phase == RoundPhase.Ended || phase == RoundPhase.GameOver) RecordResults();
-            if (phase == RoundPhase.GameOver) GameResults.Begin(this);
+            if (phase == RoundPhase.GameOver) StartCoroutine(ResultsHereIfStillHere());
+        }
+
+        /// <summary>
+        /// Game over: the master loads the Final Results scene for everyone. Should that not happen (the scene isn't in the
+        /// build), the Game Results table opens over this scene after a few seconds, as it did before 2026-12-11.
+        /// </summary>
+        private System.Collections.IEnumerator ResultsHereIfStillHere()
+        {
+            yield return new WaitForSecondsRealtime(4f);
+            if (this != null && isActiveAndEnabled) GameResults.Begin(this);
         }
 
         /// <summary>Every client writes the same results into MatchProgress before the scene changes.</summary>
@@ -640,7 +660,11 @@ namespace Blocks.Gameplay.Core
 
             MatchStats.Capture(round, NetPassed, NetFinalTeamTotal, NetFinalTeamTarget); // for the Game Results screen
             MatchProgress.RecordRoundEnd(round, NetPassed, NetFinalTeamTotal, NetFinalTeamTarget, nextTarget,
-                results, localScore, Rules.CarryOverPercent);
+                results, localScore, MatchProgress.CarryOverPercentFor(Rules)); // the growth's percent (2026-12-11)
+
+            // The Predictions Market's three wagers for the Round Results screen (master client; the game goes on).
+            bool lastRound = Rules.HasRoundLimit && round >= Rules.MaxRounds;
+            if (NetPassed && !lastRound) PredictionMarket.OfferAfterRound(round, Rules, players);
         }
 
         #endregion

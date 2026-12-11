@@ -219,6 +219,7 @@ namespace Blocks.Gameplay.Core
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void ChallengeCompletedRpc(int playerId, int courseIndex, int points)
         {
+            PointsBreakdown.Add(playerId, PointsSource.Challenges, points); // Game Results' "★ FROM CHALLENGES"
             ChallengeCompleted?.Invoke((ulong)playerId, courseIndex, points);
         }
 

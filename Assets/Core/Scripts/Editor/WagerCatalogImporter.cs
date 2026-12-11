@@ -56,6 +56,12 @@ namespace Blocks.Gameplay.Core
     public static class WagerCatalogImporter
     {
         public const string TextFilePath = "Assets/Core/Scenes/Core/wagers.txt";
+
+        /// <summary>
+        /// The Predictions Market's wagers (2026-12-11): the same format, about "the team", settled at the end of the game.
+        /// The [min-max] spans are per player per round - PredictionMarket multiplies them up when it offers one.
+        /// </summary>
+        public const string MarketTextFilePath = "Assets/Core/Scenes/Core/end_of_game_wagers.txt";
         private const string CatalogPath = "Assets/Core/Resources/" + WagerCatalog.ResourcePath + ".asset";
         private const string ChallengeMarker = "!CHALLENGE!";
 
@@ -113,6 +119,11 @@ namespace Blocks.Gameplay.Core
 
             var problems = new StringBuilder();
             List<WagerCatalog.Template> templates = Parse(File.ReadAllLines(TextFilePath), problems);
+            var marketProblems = new StringBuilder();
+            List<WagerCatalog.Template> market = File.Exists(MarketTextFilePath)
+                ? Parse(File.ReadAllLines(MarketTextFilePath), marketProblems)
+                : new List<WagerCatalog.Template>();
+            if (marketProblems.Length > 0) problems.AppendLine("end_of_game_wagers.txt:").Append(marketProblems);
 
             EnsureFolder(Path.GetDirectoryName(CatalogPath).Replace('\\', '/'));
             var catalog = AssetDatabase.LoadAssetAtPath<WagerCatalog>(CatalogPath);
@@ -121,7 +132,7 @@ namespace Blocks.Gameplay.Core
                 catalog = ScriptableObject.CreateInstance<WagerCatalog>();
                 AssetDatabase.CreateAsset(catalog, CatalogPath);
             }
-            catalog.SetTemplates(templates);
+            catalog.SetTemplates(templates, market);
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
 
@@ -135,6 +146,13 @@ namespace Blocks.Gameplay.Core
                 string map = string.IsNullOrEmpty(t.mapId) ? "" : $", {t.mapId} only";
                 string scope = t.scope == WagerScope.Challenge ? "NextChallenge" : t.scope.ToString();
                 summary.AppendLine($"- [{t.category}, {scope}{map}] {t.stat},{span}{window} {(t.supported ? "" : "(can't be offered) ")}{missing}{t.text}");
+            }
+            summary.AppendLine($"Predictions Market (end_of_game_wagers.txt): {market.Count} wager(s).");
+            foreach (WagerCatalog.Template t in market)
+            {
+                string missing = Loc.HasEntry(t.text) ? "" : "(no translations yet) ";
+                string map = string.IsNullOrEmpty(t.mapId) ? "" : $", {t.mapId} only";
+                summary.AppendLine($"- [{t.category}{map}] {t.stat}, {t.minNumber}-{t.maxNumber} per player per round, {missing}{t.text}");
             }
             if (problems.Length > 0) summary.AppendLine().AppendLine("Problems:").Append(problems);
 
@@ -421,7 +439,8 @@ namespace Blocks.Gameplay.Core
         }
 
         internal static bool IsTextFile(string path) =>
-            string.Equals(path, TextFilePath, StringComparison.OrdinalIgnoreCase);
+            string.Equals(path, TextFilePath, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(path, MarketTextFilePath, StringComparison.OrdinalIgnoreCase);
 
         private static void EnsureFolder(string folder)
         {

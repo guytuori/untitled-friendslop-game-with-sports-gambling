@@ -12,12 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31229a700ee04ccab8cedbca1ed8cf33, type: 3}
   m_Name: WagerCatalog
   m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.WagerCatalog
-  version: 6
+  version: 7
   templates:
-  - text: Will {[PLAYER]} travel [NUMBER] total units before the end of the game?
+  - text: Will {[PLAYER]} {travel} [NUMBER] total units before the end of the round?
     numberPlaceholder: NUMBER
-    minNumber: 1200
-    maxNumber: 1500
+    minNumber: 1000
+    maxNumber: 1200
     windowPlaceholder: 
     minWindowSeconds: 0
     maxWindowSeconds: 0
@@ -28,7 +28,7 @@ MonoBehaviour:
     scoreGained: 0
     mapId: 
     supported: 1
-  - text: Will {[PLAYER]} run [NUMBER] units in the next [WINDOW_SECONDS] seconds?
+  - text: Will {[PLAYER]} {run} [NUMBER] units in the next [WINDOW_SECONDS] seconds?
     numberPlaceholder: NUMBER
     minNumber: 50
     maxNumber: 150
@@ -42,7 +42,7 @@ MonoBehaviour:
     scoreGained: 0
     mapId: 
     supported: 1
-  - text: Will {[PLAYER]} walk for [SECONDS_NUMBER] seconds in the next [WINDOW_SECONDS]
+  - text: Will {[PLAYER]} {walk} for [SECONDS_NUMBER] seconds in the next [WINDOW_SECONDS]
       seconds?
     numberPlaceholder: SECONDS_NUMBER
     minNumber: 3
@@ -57,8 +57,8 @@ MonoBehaviour:
     scoreGained: 0
     mapId: 
     supported: 1
-  - text: Will {[PLAYER]} spend [SECONDS_NUMBER] seconds on slippery floors in the
-      next [WINDOW_SECONDS] seconds?
+  - text: Will {[PLAYER]} spend [SECONDS_NUMBER] seconds on {slippery floors} in
+      the next [WINDOW_SECONDS] seconds?
     numberPlaceholder: SECONDS_NUMBER
     minNumber: 4
     maxNumber: 8
@@ -72,7 +72,7 @@ MonoBehaviour:
     scoreGained: 0
     mapId: 
     supported: 1
-  - text: Will {[PLAYER]} achieve a score of [SCORE_NUMBER] in the next [WINDOW_SECONDS]
+  - text: Will {[PLAYER]} achieve a {score} of [SCORE_NUMBER] in the next [WINDOW_SECONDS]
       seconds?
     numberPlaceholder: SCORE_NUMBER
     minNumber: 1000
@@ -87,7 +87,7 @@ MonoBehaviour:
     scoreGained: 0
     mapId: 
     supported: 1
-  - text: Will {[PLAYER]} score [SCORE_NUMBER] points in the next [WINDOW_SECONDS]
+  - text: Will {[PLAYER]} {score} [SCORE_NUMBER] points in the next [WINDOW_SECONDS]
       seconds?
     numberPlaceholder: SCORE_NUMBER
     minNumber: 100
@@ -102,7 +102,7 @@ MonoBehaviour:
     scoreGained: 1
     mapId: 
     supported: 1
-  - text: Will {[PLAYER]} collect [NUMBER] pickup(s) in the next [WINDOW_SECONDS]
+  - text: Will {[PLAYER]} collect [NUMBER] {pickup(s)} in the next [WINDOW_SECONDS]
       seconds?
     numberPlaceholder: NUMBER
     minNumber: 1
@@ -117,7 +117,8 @@ MonoBehaviour:
     scoreGained: 0
     mapId: 
     supported: 1
-  - text: Will {[PLAYER]} collect [NUMBER] item(s) in the next [WINDOW_SECONDS] seconds?
+  - text: Will {[PLAYER]} collect [NUMBER] {item(s)} in the next [WINDOW_SECONDS]
+      seconds?
     numberPlaceholder: NUMBER
     minNumber: 1
     maxNumber: 2
@@ -371,7 +372,7 @@ MonoBehaviour:
       [WINDOW_SECONDS] seconds?
     numberPlaceholder: SECONDS_NUMBER
     minNumber: 1
-    maxNumber: 8
+    maxNumber: 5
     windowPlaceholder: WINDOW_SECONDS
     minWindowSeconds: 20
     maxWindowSeconds: 40
@@ -386,7 +387,7 @@ MonoBehaviour:
       [WINDOW_SECONDS] seconds?
     numberPlaceholder: SECONDS_NUMBER
     minNumber: 1
-    maxNumber: 8
+    maxNumber: 5
     windowPlaceholder: WINDOW_SECONDS
     minWindowSeconds: 20
     maxWindowSeconds: 40
@@ -401,7 +402,7 @@ MonoBehaviour:
       next challenge?
     numberPlaceholder: SECONDS_NUMBER
     minNumber: 1
-    maxNumber: 8
+    maxNumber: 5
     windowPlaceholder: 
     minWindowSeconds: 0
     maxWindowSeconds: 0
@@ -416,7 +417,7 @@ MonoBehaviour:
       next challenge?
     numberPlaceholder: SECONDS_NUMBER
     minNumber: 1
-    maxNumber: 8
+    maxNumber: 5
     windowPlaceholder: 
     minWindowSeconds: 0
     maxWindowSeconds: 0
@@ -431,7 +432,7 @@ MonoBehaviour:
       the next [WINDOW_SECONDS] seconds?
     numberPlaceholder: SECONDS_NUMBER
     minNumber: 1
-    maxNumber: 6
+    maxNumber: 5
     windowPlaceholder: WINDOW_SECONDS
     minWindowSeconds: 20
     maxWindowSeconds: 40
@@ -476,7 +477,7 @@ MonoBehaviour:
       his next challenge?
     numberPlaceholder: SECONDS_NUMBER
     minNumber: 1
-    maxNumber: 6
+    maxNumber: 5
     windowPlaceholder: 
     minWindowSeconds: 0
     maxWindowSeconds: 0
@@ -521,7 +522,7 @@ MonoBehaviour:
       in the next [WINDOW_SECONDS] seconds?
     numberPlaceholder: SECONDS_NUMBER
     minNumber: 1
-    maxNumber: 6
+    maxNumber: 5
     windowPlaceholder: WINDOW_SECONDS
     minWindowSeconds: 20
     maxWindowSeconds: 40
@@ -566,7 +567,7 @@ MonoBehaviour:
       during his next challenge?
     numberPlaceholder: SECONDS_NUMBER
     minNumber: 1
-    maxNumber: 6
+    maxNumber: 5
     windowPlaceholder: 
     minWindowSeconds: 0
     maxWindowSeconds: 0
@@ -608,7 +609,7 @@ MonoBehaviour:
     mapId: 
     supported: 1
   - text: Will {[PLAYER]} {ride on a dinosaur} [NUMBER] time(s) before the end of
-      the game?
+      the round?
     numberPlaceholder: NUMBER
     minNumber: 1
     maxNumber: 3
@@ -623,7 +624,7 @@ MonoBehaviour:
     mapId: DinosaurZoo
     supported: 1
   - text: Will {[PLAYER]} {ride on a dinosaur} for [SECONDS_NUMBER] second(s) before
-      the end of the game?
+      the end of the round?
     numberPlaceholder: SECONDS_NUMBER
     minNumber: 1
     maxNumber: 8
@@ -667,7 +668,66 @@ MonoBehaviour:
     scoreGained: 0
     mapId: DinosaurZoo
     supported: 1
-  - text: Will {[PLAYER]} {touch water} [NUMBER] time before the end of the game?
+  - text: Will {[PLAYER]} {open or close a door} [NUMBER] time(s) before the end
+      of the round?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 5
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: Map Specific
+    scope: 0
+    stat: 34
+    scoreGained: 0
+    mapId: DinosaurZoo
+    supported: 1
+  - text: Will {[PLAYER]} {open or close a door} [NUMBER] time(s) in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 2
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Map Specific
+    scope: 2
+    stat: 34
+    scoreGained: 0
+    mapId: DinosaurZoo
+    supported: 1
+  - text: Will {[PLAYER]} {touch water} [NUMBER] time before the end of the round?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 1
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: Map Specific
+    scope: 0
+    stat: 30
+    scoreGained: 0
+    mapId: DinosaurZoo
+    supported: 1
+  - text: Will {[PLAYER]} {touch water} [NUMBER] time in the next [WINDOW_SECONDS]
+      seconds?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 1
+    windowPlaceholder: WINDOW_SECONDS
+    minWindowSeconds: 20
+    maxWindowSeconds: 40
+    trigger: 0
+    category: Map Specific
+    scope: 2
+    stat: 30
+    scoreGained: 0
+    mapId: DinosaurZoo
+    supported: 1
+  - text: Will {[PLAYER]} {touch water} [NUMBER] time before the end of the round?
     numberPlaceholder: NUMBER
     minNumber: 1
     maxNumber: 1
@@ -696,7 +756,7 @@ MonoBehaviour:
     scoreGained: 0
     mapId: NinjaPirateTower
     supported: 1
-  - text: Will {[PLAYER]} {activate a pump} [NUMBER] time before the end of the game?
+  - text: Will {[PLAYER]} {activate a pump} [NUMBER] time before the end of the round?
     numberPlaceholder: NUMBER
     minNumber: 1
     maxNumber: 1
@@ -726,7 +786,7 @@ MonoBehaviour:
     mapId: NinjaPirateTower
     supported: 1
   - text: Will {[PLAYER]} {get shot by a cannon} [NUMBER] time before the end of
-      the game?
+      the round?
     numberPlaceholder: NUMBER
     minNumber: 1
     maxNumber: 1
@@ -755,7 +815,7 @@ MonoBehaviour:
     scoreGained: 0
     mapId: NinjaPirateTower
     supported: 1
-  - text: Will {[PLAYER]} {shoot a cannon} [NUMBER] time before the end of the game?
+  - text: Will {[PLAYER]} {shoot a cannon} [NUMBER] time before the end of the round?
     numberPlaceholder: NUMBER
     minNumber: 1
     maxNumber: 1
@@ -785,7 +845,7 @@ MonoBehaviour:
     mapId: NinjaPirateTower
     supported: 1
   - text: Will {[PLAYER]} {open or close a door} [NUMBER] time(s) before the end
-      of the game?
+      of the round?
     numberPlaceholder: NUMBER
     minNumber: 1
     maxNumber: 5
@@ -811,6 +871,254 @@ MonoBehaviour:
     category: Map Specific
     scope: 2
     stat: 34
+    scoreGained: 0
+    mapId: NinjaPirateTower
+    supported: 1
+  marketTemplates:
+  - text: Will the team jump [NUMBER] total times by the end of the game?
+    numberPlaceholder: NUMBER
+    minNumber: 30
+    maxNumber: 50
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: All Maps
+    scope: 0
+    stat: 0
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will the team travel [NUMBER] total units by the end of the game?
+    numberPlaceholder: NUMBER
+    minNumber: 1000
+    maxNumber: 1200
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: All Maps
+    scope: 0
+    stat: 24
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will the team jump [NUMBER] total times by the end of the game?
+    numberPlaceholder: NUMBER
+    minNumber: 30
+    maxNumber: 50
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: All Maps
+    scope: 0
+    stat: 0
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will the team run [NUMBER] total units by the end of the game?
+    numberPlaceholder: NUMBER
+    minNumber: 900
+    maxNumber: 1100
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: All Maps
+    scope: 0
+    stat: 25
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will the team collect [NUMBER] pickup(s) by the end of the game?
+    numberPlaceholder: NUMBER
+    minNumber: 30
+    maxNumber: 50
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: All Maps
+    scope: 0
+    stat: 12
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will the team collect [NUMBER] item(s) by the end of the game?
+    numberPlaceholder: NUMBER
+    minNumber: 2
+    maxNumber: 5
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: All Maps
+    scope: 0
+    stat: 13
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will the team spend [SECONDS_NUMBER] seconds on slippery floors by the
+      end of the game?
+    numberPlaceholder: SECONDS_NUMBER
+    minNumber: 1
+    maxNumber: 3
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: All Maps
+    scope: 0
+    stat: 9
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will the team spend [SECONDS_NUMBER] second(s) on grind rails by the end
+      of the game?
+    numberPlaceholder: SECONDS_NUMBER
+    minNumber: 1
+    maxNumber: 5
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: All Maps
+    scope: 0
+    stat: 2
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will the team jump [NUMBER] time(s) from a grind rail by the end of the
+      game?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 5
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: All Maps
+    scope: 0
+    stat: 3
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will the team jump from walls [NUMBER] time(s) by the end of the game?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 5
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: All Maps
+    scope: 0
+    stat: 4
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will the team spend [SECONDS_NUMBER] second(s) on a wall by the end of
+      the game?
+    numberPlaceholder: SECONDS_NUMBER
+    minNumber: 1
+    maxNumber: 8
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: All Maps
+    scope: 0
+    stat: 5
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will the team jump [NUMBER] time(s) from a vertical pole by the end of
+      the game?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 3
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: All Maps
+    scope: 0
+    stat: 16
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will the team swing [NUMBER] complete rotation(s) on a vertical pole by
+      the end of the game?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 4
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: All Maps
+    scope: 0
+    stat: 17
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will the team jump [NUMBER] time(s) from a horizontal pole by the end of
+      the game?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 3
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: All Maps
+    scope: 0
+    stat: 19
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will the team swing [NUMBER] complete rotation(s) on a horizontal pole
+      by the end of the game?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 4
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: All Maps
+    scope: 0
+    stat: 20
+    scoreGained: 0
+    mapId: 
+    supported: 1
+  - text: Will the team ride on a dinosaur [NUMBER] time(s) before the end of the
+      game?
+    numberPlaceholder: NUMBER
+    minNumber: 2
+    maxNumber: 6
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: Map Specific
+    scope: 0
+    stat: 22
+    scoreGained: 0
+    mapId: DinosaurZoo
+    supported: 1
+  - text: Will the team shoot a cannon [NUMBER] time before the end of the game?
+    numberPlaceholder: NUMBER
+    minNumber: 1
+    maxNumber: 3
+    windowPlaceholder: 
+    minWindowSeconds: 0
+    maxWindowSeconds: 0
+    trigger: 0
+    category: Map Specific
+    scope: 0
+    stat: 33
     scoreGained: 0
     mapId: NinjaPirateTower
     supported: 1
