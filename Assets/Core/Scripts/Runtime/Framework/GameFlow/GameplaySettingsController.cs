@@ -97,7 +97,7 @@ namespace Blocks.Gameplay.Core
         private void BuildUI(VisualElement root)
         {
             MenuUI.SetupRoot(root);
-            MenuUI.AddSmallLogo(root, titleImage);
+            // No small logo (2026-12-11): it was mostly covered and took room from the settings.
 
             root.RegisterCallback<NavigationCancelEvent>(evt =>
             {
@@ -135,8 +135,10 @@ namespace Blocks.Gameplay.Core
                 SensitivityText, value => m_Settings.CameraSensitivity = value, 1);
 
             // Checkboxes
-            m_ShowNamesToggle = AddToggleRow(column, "SHOW DISPLAY NAMES", "Off shows other players as Player 1, Player 2, ...",
-                m_Settings.ShowDisplayNames, value => m_Settings.ShowDisplayNames = value);
+            // Hide Display Names (2026-12-11; was Show Display Names, ticked by default): the same setting, the other way
+            // round - ticked shows other players as Player 1, Player 2, ... (the saved ShowDisplayNames stays as it was).
+            m_ShowNamesToggle = AddToggleRow(column, "HIDE DISPLAY NAMES", "Shows other players as Player 1, Player 2, ...",
+                !m_Settings.ShowDisplayNames, value => m_Settings.ShowDisplayNames = !value);
             m_FilterToggle = AddToggleRow(column, "MATURE LANGUAGE FILTER", "Bad words in player names and chat show as ***",
                 m_Settings.MatureLanguageFilter, value => m_Settings.MatureLanguageFilter = value);
             m_PhobiaToggle = AddToggleRow(column, "ARACHNOPHOBIA MODE", "Swaps spiders for something else",
@@ -512,7 +514,7 @@ namespace Blocks.Gameplay.Core
             m_LanguageDropdown.SetValueWithoutNotify(m_LanguageDropdown.choices[Mathf.Max(0, Loc.IndexOf(m_Settings.Language))]);
             Loc.SetLanguage(m_Settings.Language);
             m_ColorblindDropdown.SetValueWithoutNotify(m_ColorblindDropdown.choices[m_Settings.ColorblindMode]);
-            m_ShowNamesToggle.SetValueWithoutNotify(m_Settings.ShowDisplayNames);
+            m_ShowNamesToggle.SetValueWithoutNotify(!m_Settings.ShowDisplayNames); // Hide Display Names
             m_FilterToggle.SetValueWithoutNotify(m_Settings.MatureLanguageFilter);
             m_PhobiaToggle.SetValueWithoutNotify(m_Settings.ArachnophobiaMode);
             m_PhiliaToggle.SetValueWithoutNotify(m_Settings.ArachnophiliaMode);

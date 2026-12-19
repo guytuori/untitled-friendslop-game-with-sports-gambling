@@ -106,7 +106,7 @@ namespace Blocks.Gameplay.Core
         private void BuildUI(VisualElement root)
         {
             MenuUI.SetupRoot(root);
-            MenuUI.AddSmallLogo(root, titleImage);
+            // No small logo (2026-12-11): it was mostly covered and took room from the screen.
 
             // B/Esc = Back, unless something focused consumed it (the grid does while editing).
             root.RegisterCallback<NavigationCancelEvent>(evt =>

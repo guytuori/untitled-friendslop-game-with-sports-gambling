@@ -45,46 +45,50 @@ namespace Blocks.Gameplay.Core
             m_ClickSound = clickSound;
             m_AcceptAfter = acceptAfter;
 
+            // Compact (2026-12-11, after the first look): the screen's logo is gone and the three cards are small enough to
+            // always fit above the bottom and clear of the phone. 2026-12-14: each card shows how the team is doing again
+            // ("So far: 180 / 600 · On pace for 540", PredictionMarket.PaceText).
             Root = new VisualElement();
             Root.style.alignItems = Align.Center;
-            Root.style.paddingLeft = 12;
-            Root.style.paddingRight = 12;
+            Root.style.paddingLeft = 8;
+            Root.style.paddingRight = 8;
 
             var title = new Label(Loc.T("PREDICTIONS MARKET"));
-            title.style.fontSize = 30;
+            title.style.fontSize = 24;
             title.style.color = new Color(1f, 0.84f, 0.35f);
             title.style.unityTextAlign = TextAnchor.MiddleCenter;
             Root.Add(title);
 
             var help = new Label(Loc.T("Buy YES or NO on one of these team predictions - or nothing. They settle at the end of the game, and a right one pays 500."));
-            help.style.fontSize = 14;
+            help.style.fontSize = 12;
             help.style.color = new Color(0.8f, 0.8f, 0.85f);
             help.style.whiteSpace = WhiteSpace.Normal;
             help.style.unityTextAlign = TextAnchor.MiddleCenter;
-            help.style.maxWidth = 560;
-            help.style.marginTop = 4;
+            help.style.marginTop = 2;
             Root.Add(help);
 
-            var budgetLine = new StarLabel(Loc.F("You start the next round with {0} - your purchase comes off that.", StarLabel.Amount(m_Budget)), Justify.Center);
-            budgetLine.style.fontSize = 15;
+            var budgetLine = new StarLabel(Loc.F("You start the next round with {0}; your purchase comes off that.", StarLabel.Amount(m_Budget)), Justify.Center);
+            budgetLine.style.fontSize = 13;
             budgetLine.style.color = new Color(0.67f, 0.86f, 1f);
-            budgetLine.style.marginTop = 6;
-            budgetLine.style.maxWidth = 560;
+            budgetLine.style.marginTop = 4;
             Root.Add(budgetLine);
 
             m_Cards = new VisualElement();
-            m_Cards.style.marginTop = 10;
-            m_Cards.style.width = 560;
+            m_Cards.style.marginTop = 6;
+            m_Cards.style.width = Length.Percent(100);
+            m_Cards.style.maxWidth = 560;
             Root.Add(m_Cards);
 
             m_Status = new Label(Loc.T("Waiting for the predictions..."));
-            m_Status.style.fontSize = 15;
+            m_Status.style.fontSize = 13;
             m_Status.style.color = new Color(0.8f, 0.8f, 0.8f);
             m_Status.style.unityTextAlign = TextAnchor.MiddleCenter;
             m_Status.style.marginTop = 8;
             m_Cards.Add(m_Status);
 
-            m_NoPurchase = MenuUI.MakeButton(Loc.T("No Purchase"), () => Choose(-1, false), clickSound, 260f);
+            m_NoPurchase = MenuUI.MakeButton(Loc.T("No Purchase"), () => Choose(-1, false), clickSound, 200f);
+            Compact(m_NoPurchase);
+            m_NoPurchase.style.marginTop = 2;
             Root.Add(m_NoPurchase);
             m_Rows.Add(new[] { m_NoPurchase });
             WireNavigation(m_NoPurchase);
@@ -109,28 +113,29 @@ namespace Blocks.Gameplay.Core
 
                 var card = new VisualElement();
                 card.style.backgroundColor = CardColor;
-                card.style.marginBottom = 8;
-                card.style.paddingTop = 8;
-                card.style.paddingBottom = 4;
-                card.style.paddingLeft = 12;
-                card.style.paddingRight = 12;
+                card.style.marginBottom = 6;
+                card.style.paddingTop = 5;
+                card.style.paddingBottom = 2;
+                card.style.paddingLeft = 8;
+                card.style.paddingRight = 8;
                 card.style.borderTopLeftRadius = card.style.borderTopRightRadius = 6;
                 card.style.borderBottomLeftRadius = card.style.borderBottomRightRadius = 6;
                 m_Cards.Add(card);
 
                 var text = new Label(PredictionMarket.TextOf(offer, highlight: true)) { enableRichText = true };
-                text.style.fontSize = 17;
+                text.style.fontSize = 13;
                 text.style.color = Color.white;
                 text.style.whiteSpace = WhiteSpace.Normal;
                 text.style.unityTextAlign = TextAnchor.MiddleCenter;
                 card.Add(text);
 
-                var progress = new Label(Loc.F("So far: {0}", PredictionMarket.ProgressText(offer)));
-                progress.style.fontSize = 13;
-                progress.style.color = new Color(1f, 0.85f, 0.4f);
-                progress.style.unityTextAlign = TextAnchor.MiddleCenter;
-                progress.style.marginTop = 2;
-                card.Add(progress);
+                var pace = new Label(PredictionMarket.PaceText(offer)) { enableRichText = false };
+                pace.style.fontSize = 11;
+                pace.style.color = new Color(1f, 0.85f, 0.4f);
+                pace.style.unityTextAlign = TextAnchor.MiddleCenter;
+                pace.style.marginTop = 1;
+                pace.style.marginBottom = 1;
+                card.Add(pace);
 
                 var buttons = new VisualElement();
                 buttons.style.flexDirection = FlexDirection.Row;
@@ -139,7 +144,7 @@ namespace Blocks.Gameplay.Core
 
                 Button yes = MakeBuyButton(true, offer.YesCost, () => Choose(index, true));
                 Button no = MakeBuyButton(false, offer.NoCost, () => Choose(index, false));
-                yes.style.marginRight = 10;
+                yes.style.marginRight = Length.Percent(2);
                 buttons.Add(yes);
                 buttons.Add(no);
                 m_Rows.Add(new[] { yes, no });
@@ -168,6 +173,17 @@ namespace Blocks.Gameplay.Core
 
         public bool HasOffers => m_Built;
 
+        /// <summary>Puts something (the ready prompt and count) under the No Purchase button.</summary>
+        public void AddFooter(VisualElement element) => Root.Add(element);
+
+        private static void Compact(Button button)
+        {
+            button.style.height = 28;
+            button.style.fontSize = 14;
+            button.style.marginTop = 3;
+            button.style.marginBottom = 3;
+        }
+
         public void FocusFirst()
         {
             foreach (Button[] row in m_Rows)
@@ -181,7 +197,9 @@ namespace Blocks.Gameplay.Core
 
         private Button MakeBuyButton(bool yes, int cost, Action onClick)
         {
-            Button button = MenuUI.MakeButton("", onClick, m_ClickSound, 250f);
+            Button button = MenuUI.MakeButton("", onClick, m_ClickSound, 200f);
+            Compact(button);
+            button.style.width = Length.Percent(48);
             StarLabel.SetButtonText(button, Loc.F(yes ? "BUY YES {0}" : "BUY NO {0}", StarLabel.Amount(cost)));
             button.style.borderLeftWidth = 6;
             button.style.borderLeftColor = yes ? YesColor : NoColor;
@@ -266,6 +284,9 @@ namespace Blocks.Gameplay.Core
     public class MarketPhone
     {
         private const float PhoneWidth = 220f;
+
+        /// <summary>The phone's width (panel pixels), so the market can keep clear of it.</summary>
+        public const float Width = PhoneWidth;
         private const float PhoneAspect = 1751f / 792f; // phone.png
         private const string PhoneTexturePath = "Wagers/Phone";
         private const float ScrollSpeed = 14f;

@@ -97,10 +97,13 @@ namespace Blocks.Gameplay.Core
     public class ItemCatalog : ScriptableObject
     {
         public const string ResourcePath = "ItemCatalog";
-        public const string DefaultItemBoxModelPath = "Assets/Maps/item_box.glb";
+        public const string DefaultItemBoxModelPath = "Assets/Maps/present_box.glb"; // a wrapped present since 2026-12-14
+
+        /// <summary>The old placeholder item box (a plain textured cube) - swapped for the present when the catalog is topped up.</summary>
+        public const string OldItemBoxModelPath = "Assets/Maps/item_box.glb";
 
         [Header("Item boxes")]
-        [Tooltip("The item box model (Assets/Maps/item_box.glb).")]
+        [Tooltip("The item box model (Assets/Maps/present_box.glb).")]
         [SerializeField] private GameObject itemBoxModel;
         [Tooltip("Seconds before a taken item box comes back.")]
         [SerializeField, Min(1f)] private float boxRespawnSeconds = 30f; // 60 until 2026-11-24
@@ -234,6 +237,35 @@ namespace Blocks.Gameplay.Core
             }
             return ItemId.None;
         }
+
+        /// <summary>
+        /// The item the subject of a winning prediction gets (2026-12-14, WagerManager): an item-box roll by the box
+        /// chances, but never the points items (no straight farming) or Hyper Mode (item boxes only, late in a losing
+        /// round). Slippery and Gravity Boots stay in on purpose.
+        /// </summary>
+        public static ItemId RollReward(System.Random rng)
+        {
+            float total = 0f;
+            foreach (ItemDefinition item in Items)
+            {
+                if (IsRewardable(item)) total += item.boxChance;
+            }
+            if (total <= 0f) return ItemId.None;
+
+            double pick = rng.NextDouble() * total;
+            foreach (ItemDefinition item in Items)
+            {
+                if (!IsRewardable(item)) continue;
+                pick -= item.boxChance;
+                if (pick < 0) return item.id;
+            }
+            return ItemId.None;
+        }
+
+        private static bool IsRewardable(ItemDefinition item) =>
+            item != null && item.id != ItemId.None && item.boxChance > 0f &&
+            item.id != ItemId.SmallPoints && item.id != ItemId.MediumPoints && item.id != ItemId.BigPoints &&
+            item.id != ItemId.HyperMode;
 
         /// <summary>
         /// Which shop tiers a player is offered, from how they placed last round: <paramref name="standing"/>
@@ -517,9 +549,10 @@ namespace Blocks.Gameplay.Core
                 items.Add(def.Clone());
                 changed = true;
             }
-            if (itemBoxModel == null && boxModel != null)
+            if (boxModel != null && itemBoxModel != boxModel
+                && (itemBoxModel == null || UnityEditor.AssetDatabase.GetAssetPath(itemBoxModel) == OldItemBoxModelPath))
             {
-                itemBoxModel = boxModel;
+                itemBoxModel = boxModel; // empty, or still the old placeholder cube: the present (a model picked by hand stays)
                 changed = true;
             }
             if (findIcon != null)

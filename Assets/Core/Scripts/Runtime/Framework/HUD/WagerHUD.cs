@@ -14,12 +14,14 @@ namespace Blocks.Gameplay.Core
     /// TICKER (top middle, under the timers): the wager being offered right now, with YES / NO prices and
     /// DISMISS, and the next three waiting below it, dimmer. Answered with the Wager Yes / Wager No / Dismiss
     /// Wager keys from Change Keybindings (1 / 2 / 3, or RB / RT / LT by default), or by clicking while the
-    /// cursor is free. Only wagers this player can bet on are listed: still open for betting, not about
-    /// themselves (unless they're alone), not dismissed, and not after they've finished the round. Each row has a
-    /// little pie timer for how long betting stays open (2026-12-08, was "10s, 9s..."): green, yellow from 5 s, red from
-    /// 2.5 s and pulsing. Dismissing tells the master (WagerManager.Dismiss), since betting closes - and the wager
-    /// starts - once everyone has answered. The current wager's {key words} are highlighted yellow, and DISMISS is
-    /// yellow so it stands out (2026-12-08: a playtester didn't spot the gray one).
+    /// cursor is free. Only the wagers served to this player are listed (2026-12-14: everyone gets their own,
+    /// WagerManager), while still open for betting, not dismissed, and not after they've finished the round. Each row has
+    /// a little pie timer for how long betting stays open (2026-12-08, was "10s, 9s..."): green, yellow for the last 10 s,
+    /// red for the last 4 s and pulsing (2026-12-14, with 20 s betting). Dismissing tells the master
+    /// (WagerManager.Dismiss), since betting closes - and the wager starts - once its player has answered. The current
+    /// wager's {key words} are highlighted yellow, and DISMISS is yellow so it stands out (2026-12-08: a playtester didn't
+    /// spot the gray one). Under the current wager, small: the subject's rate when it was offered ("Current Rate: 1.35 /
+    /// 45s", WagerView.RateText, 2026-12-14).
     ///
     /// SHARES (2026-11-17): YES / NO buys shares at the shown price (a winning share pays 100) - as many as the
     /// Purchase Multiplier (3 / A by default; cycles x1 -> x2 -> x3; x5 dropped 2026-11-22). One press per wager: YES, NO or DISMISS,
@@ -31,10 +33,16 @@ namespace Blocks.Gameplay.Core
     /// up slowly in a loop if they don't fit. A settled bet disappears and a notification says whether it won.
     ///
     /// OTHER PLAYERS' PREDICTIONS (2026-11-10): View Previous / Next Player's Predictions (5 / T, D-Pad Left /
-    /// Right by default) flip the phone to another player's open predictions, in scoreboard order and round
-    /// again - so nobody has to keep asking "what do you need me to do?". The phone's top line is the name of
-    /// the player it's showing, and two key badges with arrows on its top corners show the keys. It starts on
-    /// this player's own each round. Everyone's accepted bets reach every client (WagerManager.BetAccepted).
+    /// Right by default) flip the phone between pages, round and round: this player's own, then ON ME (2026-12-14:
+    /// every open prediction anyone holds on this player, with who holds it and the side they bought), then each other
+    /// player in scoreboard order - showing only their predictions on this player (2026-12-14), so nobody has to keep
+    /// asking "what do you need me to do?". The phone's top line is the page's name, and two key badges with arrows on
+    /// its top corners show the keys. It starts on this player's own each round. Everyone's accepted bets reach every
+    /// client (WagerManager.BetAccepted).
+    ///
+    /// POP-UPS (2026-12-14): a prediction of this player's wins -> a "+100★" box pops out of its phone row and flies to
+    /// their score on the scoreboard; a prediction on this player wins and they get an item (WagerManager.LocalRewardItem)
+    /// -> a "+🎁" box flies from the phone to their item slot. Each player only sees their own.
     /// </summary>
     public class WagerHUD : MonoBehaviour
     {
@@ -67,12 +75,17 @@ namespace Blocks.Gameplay.Core
             public float BettingEnd;
             public float BettingTotal;
             public Label Multiplier;
+            /// <summary>The current row's rate line (2026-12-14).</summary>
+            public Label Rate;
             public int WagerId = -1;
         }
 
         private class PhoneEntry
         {
             public int WagerId;
+            /// <summary>Who holds it, and who it's about (2026-12-14: other players' pages and ON ME filter on these).</summary>
+            public int BettorId;
+            public ulong SubjectId;
             public string Text;
             public bool Yes;
             public int Shares;
@@ -86,6 +99,7 @@ namespace Blocks.Gameplay.Core
         private readonly HashSet<int> m_Dismissed = new HashSet<int>();
         private readonly Dictionary<int, bool> m_MySide = new Dictionary<int, bool>();   // answered YES / NO (off the ticker)
         private readonly Dictionary<int, string> m_AnsweredText = new Dictionary<int, string>();
+        private readonly Dictionary<int, ulong> m_AnsweredSubject = new Dictionary<int, ulong>();
         private int m_MultiplierIndex;
 
         // The purchase multiplier indicator (2026-11-24): [key] x1 x2 x3 with a box round the current one, just left of LIVES.
@@ -141,6 +155,10 @@ namespace Blocks.Gameplay.Core
             m_Ticker?.RemoveFromHierarchy();
             m_MultIndicator?.RemoveFromHierarchy();
             m_PhoneViewport?.parent?.RemoveFromHierarchy();
+            foreach (Flyer flyer in m_Flyers) flyer.Box?.RemoveFromHierarchy();
+            m_Flyers.Clear();
+            foreach (var burst in m_Bursts) burst.Ring?.RemoveFromHierarchy();
+            m_Bursts.Clear();
         }
 
         // =====================================================================================
@@ -166,9 +184,12 @@ namespace Blocks.Gameplay.Core
                 row.Root = new VisualElement();
                 row.Root.style.flexDirection = FlexDirection.Row;
                 row.Root.style.alignItems = Align.Center;
-                row.Root.style.height = current ? 60 : 34; // the current one fits two lines of text (2026-11-22, was 46)
+                // The current one fits two lines of text (2026-11-22, was 46), and the rate line under them (2026-12-14:
+                // 78 with 18 px of padding at the bottom for it, so the text keeps its old 54 px).
+                row.Root.style.height = current ? 78 : 34;
                 row.Root.style.paddingLeft = 12;
                 row.Root.style.paddingRight = 8;
+                if (current) row.Root.style.paddingBottom = RateLineHeight;
                 row.Root.style.marginBottom = 3;
                 row.Root.style.backgroundColor = new Color(1f, 1f, 1f, current ? 0.95f : 0.85f);
                 row.Root.style.borderTopWidth = row.Root.style.borderBottomWidth = row.Root.style.borderLeftWidth = row.Root.style.borderRightWidth = current ? 3 : 1;
@@ -218,6 +239,26 @@ namespace Blocks.Gameplay.Core
                 row.Text.style.overflow = Overflow.Hidden;
                 row.Text.style.textOverflow = current ? TextOverflow.Clip : TextOverflow.Ellipsis;
                 row.Root.Add(row.Text);
+
+                if (current)
+                {
+                    // The rate line (2026-12-14): small, in the bottom padding, lined up with the text.
+                    row.Rate = new Label("") { pickingMode = PickingMode.Ignore, enableRichText = false };
+                    row.Rate.style.position = Position.Absolute;
+                    row.Rate.style.left = 12 + 22 + 8; // padding + pie + its margin
+                    row.Rate.style.right = 8;
+                    row.Rate.style.bottom = 2;
+                    row.Rate.style.height = RateLineHeight - 2;
+                    row.Rate.style.fontSize = 12;
+                    row.Rate.style.color = new Color(0.22f, 0.24f, 0.3f);
+                    row.Rate.style.unityTextAlign = TextAnchor.MiddleLeft;
+                    row.Rate.style.marginTop = row.Rate.style.marginBottom = 0;
+                    row.Rate.style.paddingTop = row.Rate.style.paddingBottom = 0;
+                    row.Rate.style.whiteSpace = WhiteSpace.NoWrap;
+                    row.Rate.style.overflow = Overflow.Hidden;
+                    row.Rate.style.textOverflow = TextOverflow.Ellipsis;
+                    row.Root.Add(row.Rate);
+                }
 
                 // The purchase multiplier (current row).
 
@@ -354,6 +395,9 @@ namespace Blocks.Gameplay.Core
 
         private float m_ListAreaHeight;
 
+        /// <summary>The current wager's rate line: the bottom padding it sits in.</summary>
+        private const float RateLineHeight = 18f;
+
         // =====================================================================================
         // Wiring
         // =====================================================================================
@@ -370,6 +414,7 @@ namespace Blocks.Gameplay.Core
             m_Manager.BetAccepted += HandleBetAccepted;
             m_Manager.LocalBetRejected += HandleBetRejected;
             m_Manager.WagerSettled += HandleWagerSettled;
+            m_Manager.LocalRewardItem += HandleRewardItem;
         }
 
         private void Unsubscribe()
@@ -379,6 +424,7 @@ namespace Blocks.Gameplay.Core
             m_Manager.BetAccepted -= HandleBetAccepted;
             m_Manager.LocalBetRejected -= HandleBetRejected;
             m_Manager.WagerSettled -= HandleWagerSettled;
+            m_Manager.LocalRewardItem -= HandleRewardItem;
             m_Manager = null;
         }
 
@@ -416,6 +462,7 @@ namespace Blocks.Gameplay.Core
 
             ScrollPhone(Time.unscaledDeltaTime);
             UpdatePies();
+            UpdateFlyers();
         }
 
         /// <summary>Every frame, so the pies sweep smoothly and the red one pulses (the rows themselves refresh every 0.2 s).</summary>
@@ -445,7 +492,7 @@ namespace Blocks.Gameplay.Core
                 foreach (WagerManager.WagerView view in m_Manager.GetOpenWagers())
                 {
                     if (!view.BettingOpen || m_Dismissed.Contains(view.Id) || m_MySide.ContainsKey(view.Id)) continue;
-                    if (!m_Manager.CanBetOnSubject(me, view.SubjectId)) continue;
+                    if (view.BettorId != me) continue; // served to someone else (2026-12-14)
                     m_Offers.Add(view);
                 }
             }
@@ -467,6 +514,7 @@ namespace Blocks.Gameplay.Core
                 // The current wager's key words highlighted (2026-12-08); the queued ones plain.
                 row.Text.text = i == 0 ? view.HighlightedText : view.Text;
                 if (i == 0) FitCurrentText(row.Text);
+                if (row.Rate != null && row.Rate.text != (view.RateText ?? "")) row.Rate.text = view.RateText ?? "";
 
                 string yesKey = i == 0 ? KeyHint(m_Bindings.Keyboard.BetYes, m_Bindings.Gamepad.BetYes, gamepadHints) : "";
                 string noKey = i == 0 ? KeyHint(m_Bindings.Keyboard.BetNo, m_Bindings.Gamepad.BetNo, gamepadHints) : "";
@@ -478,7 +526,7 @@ namespace Blocks.Gameplay.Core
                 row.Dismiss.text = Loc.T("DISMISS") + dismissKey;
 
                 row.BettingEnd = Time.unscaledTime + view.BettingSecondsLeft;
-                row.BettingTotal = view.BettingSecondsTotal > 0f ? view.BettingSecondsTotal : 10f;
+                row.BettingTotal = view.BettingSecondsTotal > 0f ? view.BettingSecondsTotal : 20f;
                 if (row.Multiplier != null)
                 {
                     string multKey = KeyHint(m_Bindings.Keyboard.BetMultiplier, m_Bindings.Gamepad.BetMultiplier, gamepadHints);
@@ -495,7 +543,7 @@ namespace Blocks.Gameplay.Core
 
         /// <summary>
         /// Picks the current wager's font size: the largest of <see cref="CurrentTextSizes"/> at which the text fits in as
-        /// many lines as the row's height holds at that size (2 at 14 px, 3 at 10-11 px in the 60 px row). Measured as one
+        /// many lines as the row's height holds at that size (2 at 14 px, 3 at 10-11 px in the 54 px it has). Measured as one
         /// line at the size it's drawn at now (a line's width grows in step with the font size), allowing some slack for
         /// where the line breaks fall.
         /// </summary>
@@ -536,6 +584,7 @@ namespace Blocks.Gameplay.Core
                 bool yes = kind == AnswerKind.Yes;
                 m_MySide[view.Id] = yes; // off the ticker straight away (back on if the master turns it down)
                 m_AnsweredText[view.Id] = view.Text;
+                m_AnsweredSubject[view.Id] = view.SubjectId;
                 m_Manager.PlaceBet(view.Id, yes, rowIndex == 0 ? CurrentMultiplier : 1);
             }
             RefreshTicker();
@@ -546,26 +595,33 @@ namespace Blocks.Gameplay.Core
         private void HandleBetAccepted(int playerId, int wagerId, bool yes, int shares, int cost)
         {
             string text = null;
+            ulong subject = 0;
+            bool knownSubject = false;
             bool mine = (ulong)playerId == NetworkPlayers.LocalClientId;
             if (mine)
             {
                 m_AnsweredText.TryGetValue(wagerId, out text);
+                knownSubject = m_AnsweredSubject.TryGetValue(wagerId, out subject);
                 m_MySide[wagerId] = yes;
             }
-            if (text == null && m_Manager != null) m_Manager.TryGetWagerText(wagerId, out text);
+            if (m_Manager != null && m_Manager.TryGetWagerInfo(wagerId, out string liveText, out ulong liveSubject))
+            {
+                text ??= liveText;
+                if (!knownSubject) subject = liveSubject;
+            }
 
             // One entry per prediction.
             List<PhoneEntry> list = EntriesOf(playerId);
             PhoneEntry entry = list.Find(e => e.WagerId == wagerId);
             if (entry == null)
             {
-                entry = new PhoneEntry { WagerId = wagerId, Text = text ?? Loc.T("Prediction"), Yes = yes };
+                entry = new PhoneEntry { WagerId = wagerId, BettorId = playerId, SubjectId = subject, Text = text ?? Loc.T("Prediction"), Yes = yes };
                 list.Add(entry);
                 if (mine) m_PhoneEntries.Add(entry);
             }
             entry.Shares += shares;
             entry.Cost += cost;
-            if (playerId == ViewedPlayer) RefreshPhone(keepScroll: true);
+            RefreshPhone(keepScroll: true); // only rebuilds if the page it shows changed
             if (mine) RefreshTicker();
         }
 
@@ -579,8 +635,49 @@ namespace Blocks.Gameplay.Core
             return list;
         }
 
-        /// <summary>The player whose predictions the phone shows (this player unless flipped).</summary>
-        private int ViewedPlayer => m_ViewedPlayer >= 0 ? m_ViewedPlayer : (int)NetworkPlayers.LocalClientId;
+        /// <summary>The phone's ON ME page (2026-12-14): every open prediction anyone holds on this player.</summary>
+        private const int OnMePage = -2;
+
+        /// <summary>
+        /// The phone's page: -1 = this player's own, <see cref="OnMePage"/>, or another player's id (their predictions on
+        /// this player).
+        /// </summary>
+        private int ViewedPage => m_ViewedPlayer;
+
+        /// <summary>The pages to flip through: own, ON ME (with anyone else here), then the others in scoreboard order.</summary>
+        private static List<int> PhonePages()
+        {
+            var pages = new List<int> { -1 };
+            List<ulong> order = PlayerOrder();
+            ulong me = NetworkPlayers.LocalClientId;
+            if (order.Count > 1) pages.Add(OnMePage);
+            foreach (ulong id in order)
+            {
+                if (id != me) pages.Add((int)id);
+            }
+            return pages;
+        }
+
+        /// <summary>What the phone's page lists.</summary>
+        private List<PhoneEntry> ViewedEntries()
+        {
+            ulong me = NetworkPlayers.LocalClientId;
+            if (m_ViewedPlayer == OnMePage)
+            {
+                var onMe = new List<PhoneEntry>();
+                foreach (KeyValuePair<int, List<PhoneEntry>> pair in m_PhoneByPlayer)
+                {
+                    if ((ulong)pair.Key == me) continue;
+                    foreach (PhoneEntry entry in pair.Value)
+                    {
+                        if (entry.SubjectId == me) onMe.Add(entry);
+                    }
+                }
+                return onMe;
+            }
+            if (m_ViewedPlayer >= 0) return EntriesOf(m_ViewedPlayer).FindAll(e => e.SubjectId == me);
+            return EntriesOf((int)me);
+        }
 
         /// <summary>The players to flip through: scoreboard order (join order without a HUD).</summary>
         private static List<ulong> PlayerOrder()
@@ -593,12 +690,12 @@ namespace Blocks.Gameplay.Core
 
         private void CycleViewedPlayer(int step)
         {
-            List<ulong> order = PlayerOrder();
-            if (order.Count < 2) return;
-            int index = order.IndexOf((ulong)ViewedPlayer);
+            List<int> pages = PhonePages();
+            if (pages.Count < 2) return;
+            int index = pages.IndexOf(m_ViewedPlayer);
             if (index < 0) index = 0;
-            index = ((index + step) % order.Count + order.Count) % order.Count;
-            m_ViewedPlayer = (int)order[index];
+            index = ((index + step) % pages.Count + pages.Count) % pages.Count;
+            m_ViewedPlayer = pages[index];
             RefreshPhone();
         }
 
@@ -606,17 +703,19 @@ namespace Blocks.Gameplay.Core
         {
             if (m_PhoneHeader == null) return;
 
-            // Someone left: back to this player's own.
+            // Someone left (or everyone else did, for ON ME): back to this player's own.
             List<ulong> order = PlayerOrder();
-            if (m_ViewedPlayer >= 0 && !order.Contains((ulong)m_ViewedPlayer))
+            if ((m_ViewedPlayer >= 0 && !order.Contains((ulong)m_ViewedPlayer)) || (m_ViewedPlayer == OnMePage && order.Count < 2))
             {
                 m_ViewedPlayer = -1;
                 RefreshPhone();
             }
 
-            string name = NetworkPlayers.GetDisplayName((ulong)ViewedPlayer);
+            string name = m_ViewedPlayer == OnMePage ? Loc.T("ON ME")
+                        : NetworkPlayers.GetDisplayName(m_ViewedPlayer >= 0 ? (ulong)m_ViewedPlayer : NetworkPlayers.LocalClientId);
             if (m_PhoneHeader.text != name) m_PhoneHeader.text = name;
-            m_PhoneHeader.style.color = ViewedPlayer == (int)NetworkPlayers.LocalClientId ? new Color(1f, 0.8f, 0.3f) : new Color(0.55f, 0.85f, 1f);
+            m_PhoneHeader.style.color = m_ViewedPlayer == OnMePage ? new Color(0.55f, 1f, 0.6f)
+                                      : m_ViewedPlayer < 0 ? new Color(1f, 0.8f, 0.3f) : new Color(0.55f, 0.85f, 1f);
 
             bool show = order.Count > 1;
             DisplayStyle display = show ? DisplayStyle.Flex : DisplayStyle.None;
@@ -778,6 +877,10 @@ namespace Blocks.Gameplay.Core
             m_Dismissed.Remove(wagerId);
             m_MySide.Remove(wagerId);
             m_AnsweredText.Remove(wagerId);
+            m_AnsweredSubject.Remove(wagerId);
+
+            // Where its phone row is, before the phone drops it - a win's "+100★" flies from there.
+            Rect from = PhoneRowRect(wagerId);
 
             foreach (List<PhoneEntry> list in m_PhoneByPlayer.Values) list.RemoveAll(e => e.WagerId == wagerId);
             RefreshPhone(keepScroll: true);
@@ -792,7 +895,9 @@ namespace Blocks.Gameplay.Core
             }
             else if (entry.Yes == yesWon)
             {
-                m_Notify?.Invoke(Loc.F("WON +{0}: {1}", StarLabel.Amount(WagerManager.SharePayout * entry.Shares), entry.Text));
+                int won = WagerManager.SharePayout * entry.Shares;
+                m_Notify?.Invoke(Loc.F("WON +{0}: {1}", StarLabel.Amount(won), entry.Text));
+                LaunchFlyer(MakeStarFlyerContent(won), from, CoreHUD.Local != null ? CoreHUD.Local.LocalScoreElement : null);
             }
             else
             {
@@ -821,7 +926,7 @@ namespace Blocks.Gameplay.Core
         {
             if (m_PhoneCopyA == null) return;
 
-            List<PhoneEntry> entries = EntriesOf(ViewedPlayer);
+            List<PhoneEntry> entries = ViewedEntries();
             var rows = new List<(PhoneEntry Entry, WagerManager.WagerProgress Progress, bool Known)>(entries.Count);
             foreach (PhoneEntry entry in entries)
             {
@@ -837,7 +942,7 @@ namespace Blocks.Gameplay.Core
             });
 
             var key = new System.Text.StringBuilder();
-            key.Append(ViewedPlayer).Append(':');
+            key.Append(ViewedPage).Append(':');
             foreach (var row in rows)
             {
                 key.Append(row.Entry.WagerId).Append(row.Progress.SecondsLeft < PinSeconds ? 'p' : 's')
@@ -861,16 +966,17 @@ namespace Blocks.Gameplay.Core
                     empty.style.marginTop = 8;
                     m_PhoneCopyA.Add(empty);
                 }
+                bool showBettor = ViewedPage == OnMePage;
                 foreach (var row in rows)
                 {
                     if (row.Progress.SecondsLeft < PinSeconds)
                     {
-                        m_PinnedList.Add(MakePhoneItem(row.Entry, pinned: true));
+                        m_PinnedList.Add(MakePhoneItem(row.Entry, pinned: true, showBettor));
                     }
                     else
                     {
-                        m_PhoneCopyA.Add(MakePhoneItem(row.Entry, pinned: false));
-                        m_PhoneCopyB.Add(MakePhoneItem(row.Entry, pinned: false));
+                        m_PhoneCopyA.Add(MakePhoneItem(row.Entry, pinned: false, showBettor));
+                        m_PhoneCopyB.Add(MakePhoneItem(row.Entry, pinned: false, showBettor));
                     }
                 }
             }
@@ -891,10 +997,11 @@ namespace Blocks.Gameplay.Core
 
         /// <summary>
         /// One prediction on the phone:
+        ///   (Chris)                                      <- ON ME only: who holds it (2026-12-14)
         ///   Will Player 1 jump 5 times in the next 15 seconds?
         ///   3/5          YES x2          5s
         /// </summary>
-        private VisualElement MakePhoneItem(PhoneEntry entry, bool pinned)
+        private VisualElement MakePhoneItem(PhoneEntry entry, bool pinned, bool showBettor = false)
         {
             var item = new VisualElement();
             item.style.marginBottom = 8;
@@ -906,6 +1013,16 @@ namespace Blocks.Gameplay.Core
                 item.style.backgroundColor = new Color(1f, 0.55f, 0.2f, 0.12f);
                 item.style.paddingLeft = item.style.paddingRight = 3;
                 item.style.paddingTop = 2;
+            }
+
+            if (showBettor)
+            {
+                var bettor = new Label(NetworkPlayers.GetDisplayName((ulong)entry.BettorId)) { enableRichText = false };
+                bettor.style.color = new Color(0.55f, 0.85f, 1f);
+                bettor.style.fontSize = 10;
+                bettor.style.unityFontStyleAndWeight = FontStyle.Bold;
+                bettor.style.marginBottom = 1;
+                item.Add(bettor);
             }
 
             var text = new Label(entry.Text);
@@ -946,6 +1063,223 @@ namespace Blocks.Gameplay.Core
 
             m_LiveLabels.Add((entry.WagerId, progress, time));
             return item;
+        }
+
+        // =====================================================================================
+        // Pop-ups (2026-12-14): "+100★" to the score, "+🎁" to the item slot
+        // =====================================================================================
+
+        private const float FlyPopSeconds = 0.3f;
+        private const float FlyHoldSeconds = 0.35f;
+        private const float FlyTravelSeconds = 0.6f;
+        private const float BurstSeconds = 0.45f;
+        private const string GiftTexturePath = "Icons/Gift";
+        private static readonly Color FlyGold = new Color(1f, 0.82f, 0.25f);
+        private static Texture2D s_GiftTexture;
+
+        private class Flyer
+        {
+            public VisualElement Box;
+            public VisualElement Target;
+            public Vector2 From;
+            public float Start;
+        }
+
+        private readonly List<Flyer> m_Flyers = new List<Flyer>();
+        private readonly List<(VisualElement Ring, Vector2 At, float Start)> m_Bursts = new List<(VisualElement, Vector2, float)>();
+
+        /// <summary>A prediction on this player won and they were rolled an item: "+🎁" flies to the item slot if it went in.</summary>
+        private void HandleRewardItem(int wagerId, ItemId item, bool granted)
+        {
+            if (!granted) return; // slot wasn't empty: it just fails (use your items, don't hoard)
+            Rect from = PhoneRowRect(wagerId);
+            LaunchFlyer(MakeGiftFlyerContent(), from, m_HudRoot?.Q("item-slot"));
+        }
+
+        /// <summary>
+        /// The wager's row on the phone, if it's showing and in view (in world space), else the phone's screen - where a
+        /// pop-up starts.
+        /// </summary>
+        private Rect PhoneRowRect(int wagerId)
+        {
+            Rect screen = m_PhoneViewport != null ? m_PhoneViewport.worldBound : default;
+            foreach (var labels in m_LiveLabels)
+            {
+                if (labels.WagerId != wagerId) continue;
+                VisualElement item = labels.Progress.parent?.parent;
+                if (item == null || item.panel == null || item.resolvedStyle.display == DisplayStyle.None) continue;
+                Rect rect = item.worldBound;
+                if (float.IsNaN(rect.x) || rect.width < 1f) continue;
+                if (screen.width > 1f && !screen.Contains(rect.center)) continue; // scrolled out of view
+                return rect;
+            }
+            return screen;
+        }
+
+        private static VisualElement MakeStarFlyerContent(int amount)
+        {
+            var label = new StarLabel("+" + StarLabel.Amount(amount), Justify.Center);
+            label.style.fontSize = 24;
+            label.style.color = FlyGold;
+            label.style.unityFontStyleAndWeight = FontStyle.Bold;
+            label.style.unityTextOutlineWidth = 1.2f;
+            label.style.unityTextOutlineColor = new Color(0.15f, 0.08f, 0f, 1f);
+            label.style.flexWrap = Wrap.NoWrap;
+            return label;
+        }
+
+        private static VisualElement MakeGiftFlyerContent()
+        {
+            var row = new VisualElement { pickingMode = PickingMode.Ignore };
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+
+            var plus = new Label("+") { pickingMode = PickingMode.Ignore };
+            plus.style.fontSize = 26;
+            plus.style.color = FlyGold;
+            plus.style.unityFontStyleAndWeight = FontStyle.Bold;
+            plus.style.unityTextOutlineWidth = 1.2f;
+            plus.style.unityTextOutlineColor = new Color(0.15f, 0.08f, 0f, 1f);
+            plus.style.marginRight = 2;
+            row.Add(plus);
+
+            if (s_GiftTexture == null) s_GiftTexture = Resources.Load<Texture2D>(GiftTexturePath);
+            if (s_GiftTexture != null)
+            {
+                var icon = new Image { image = s_GiftTexture, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+                icon.style.width = 34;
+                icon.style.height = 34;
+                row.Add(icon);
+            }
+            else
+            {
+                var word = new Label(Loc.T("Item")) { pickingMode = PickingMode.Ignore };
+                word.style.fontSize = 22;
+                word.style.color = FlyGold;
+                word.style.unityFontStyleAndWeight = FontStyle.Bold;
+                row.Add(word);
+            }
+            return row;
+        }
+
+        /// <summary>
+        /// A pop-up box: bursts out of <paramref name="fromWorld"/> (overshooting, then settling), hangs a moment, then
+        /// arcs up and over to <paramref name="target"/>, shrinking, and a gold ring flashes there as it lands. Nothing
+        /// happens if the target isn't on screen.
+        /// </summary>
+        private void LaunchFlyer(VisualElement content, Rect fromWorld, VisualElement target)
+        {
+            if (m_HudRoot == null || m_HudRoot.panel == null || content == null || target == null || target.panel == null) return;
+            if (target.resolvedStyle.display == DisplayStyle.None || target.worldBound.width < 1f) return;
+            if (float.IsNaN(fromWorld.x) || fromWorld.width < 1f) return;
+
+            var box = new VisualElement { pickingMode = PickingMode.Ignore };
+            box.style.position = Position.Absolute;
+            box.style.flexDirection = FlexDirection.Row;
+            box.style.alignItems = Align.Center;
+            box.style.paddingLeft = box.style.paddingRight = 12;
+            box.style.paddingTop = box.style.paddingBottom = 4;
+            box.style.backgroundColor = new Color(0.08f, 0.09f, 0.14f, 0.92f);
+            ItemTile.SetRadius(box, 10f);
+            ItemTile.SetBorder(box, 2.5f, FlyGold);
+            box.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
+            box.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(50));
+            box.style.scale = new Scale(Vector2.zero);
+            box.Add(content);
+
+            Vector2 from = m_HudRoot.WorldToLocal(fromWorld.center);
+            box.style.left = from.x;
+            box.style.top = from.y;
+            m_HudRoot.Add(box);
+            GameFont.Apply(box);
+            m_Flyers.Add(new Flyer { Box = box, Target = target, From = from, Start = Time.unscaledTime });
+        }
+
+        private void UpdateFlyers()
+        {
+            float now = Time.unscaledTime;
+            for (int i = m_Flyers.Count - 1; i >= 0; i--)
+            {
+                Flyer flyer = m_Flyers[i];
+                float t = now - flyer.Start;
+                bool targetGone = flyer.Target == null || flyer.Target.panel == null;
+                if (flyer.Box.panel == null || targetGone || t >= FlyPopSeconds + FlyHoldSeconds + FlyTravelSeconds)
+                {
+                    if (!targetGone && flyer.Box.panel != null) Burst(m_HudRoot.WorldToLocal(flyer.Target.worldBound.center));
+                    flyer.Box.RemoveFromHierarchy();
+                    m_Flyers.RemoveAt(i);
+                    continue;
+                }
+
+                Vector2 to = m_HudRoot.WorldToLocal(flyer.Target.worldBound.center); // follows it if it moves
+                Vector2 hold = flyer.From + new Vector2(0f, -18f);
+                Vector2 position;
+                float scale, opacity = 1f;
+                if (t < FlyPopSeconds)
+                {
+                    float u = t / FlyPopSeconds;
+                    scale = EaseOutBack(u) * 1.15f;
+                    position = Vector2.Lerp(flyer.From, hold, u);
+                }
+                else if (t < FlyPopSeconds + FlyHoldSeconds)
+                {
+                    float u = (t - FlyPopSeconds) / FlyHoldSeconds;
+                    scale = Mathf.Lerp(1.15f, 1f, u);
+                    position = hold;
+                }
+                else
+                {
+                    float u = (t - FlyPopSeconds - FlyHoldSeconds) / FlyTravelSeconds;
+                    float e = u * u; // speeds up into the target
+                    // Up and over: a curve through a point above both ends.
+                    Vector2 control = new Vector2(Mathf.Lerp(hold.x, to.x, 0.35f), Mathf.Min(hold.y, to.y) - 90f);
+                    position = (1f - e) * (1f - e) * hold + 2f * (1f - e) * e * control + e * e * to;
+                    scale = Mathf.Lerp(1f, 0.5f, e);
+                    if (u > 0.8f) opacity = Mathf.Lerp(1f, 0.3f, (u - 0.8f) / 0.2f);
+                }
+                flyer.Box.style.left = position.x;
+                flyer.Box.style.top = position.y;
+                flyer.Box.style.scale = new Scale(new Vector2(scale, scale));
+                flyer.Box.style.opacity = opacity;
+            }
+
+            for (int i = m_Bursts.Count - 1; i >= 0; i--)
+            {
+                var burst = m_Bursts[i];
+                float u = (now - burst.Start) / BurstSeconds;
+                if (u >= 1f || burst.Ring.panel == null)
+                {
+                    burst.Ring.RemoveFromHierarchy();
+                    m_Bursts.RemoveAt(i);
+                    continue;
+                }
+                float size = Mathf.Lerp(16f, 84f, 1f - (1f - u) * (1f - u));
+                burst.Ring.style.width = size;
+                burst.Ring.style.height = size;
+                burst.Ring.style.left = burst.At.x - size * 0.5f;
+                burst.Ring.style.top = burst.At.y - size * 0.5f;
+                ItemTile.SetRadius(burst.Ring, size * 0.5f);
+                burst.Ring.style.opacity = 1f - u;
+            }
+        }
+
+        /// <summary>A gold ring that flashes out from where a pop-up landed.</summary>
+        private void Burst(Vector2 at)
+        {
+            if (m_HudRoot == null) return;
+            var ring = new VisualElement { pickingMode = PickingMode.Ignore };
+            ring.style.position = Position.Absolute;
+            ItemTile.SetBorder(ring, 3f, FlyGold);
+            ring.style.backgroundColor = new Color(1f, 0.85f, 0.3f, 0.18f);
+            m_HudRoot.Add(ring);
+            m_Bursts.Add((ring, at, Time.unscaledTime));
+        }
+
+        private static float EaseOutBack(float u)
+        {
+            const float c1 = 1.70158f, c3 = c1 + 1f;
+            float v = u - 1f;
+            return 1f + c3 * v * v * v + c1 * v * v;
         }
 
         /// <summary>"3/5", or "3.2/5" for seconds.</summary>
@@ -1039,12 +1373,12 @@ namespace Blocks.Gameplay.Core
     /// <summary>
     /// The ticker's betting countdown (2026-12-08, the user's mockup): a little pie that starts as a full green circle
     /// and is eaten away clockwise from the top as betting time runs out - yellow from <see cref="YellowSeconds"/> left,
-    /// red from <see cref="RedSeconds"/>, pulsing while red.
+    /// red from <see cref="RedSeconds"/>, pulsing while red. 2026-12-14 (20 s betting): green 10 s, yellow 6 s, red 4 s.
     /// </summary>
     public class WagerPieTimer : VisualElement
     {
-        public const float YellowSeconds = 5f;
-        public const float RedSeconds = 2.5f;
+        public const float YellowSeconds = 10f;
+        public const float RedSeconds = 4f;
 
         private static readonly Color Green = new Color(0.15f, 0.72f, 0.2f);
         private static readonly Color Yellow = new Color(1f, 0.8f, 0.1f);

@@ -195,6 +195,35 @@ namespace Blocks.Gameplay.Core
             return dataSeconds > 0.5f ? Mathf.Max(0f, units) / dataSeconds : 0f;
         }
 
+        /// <summary>Seconds this player has played this match (earlier rounds + this one) - the data behind their rates.</summary>
+        public static float MatchSeconds(int playerId)
+        {
+            PlayerData data = Of(playerId);
+            return data.PastSeconds + data.RoundSeconds;
+        }
+
+        /// <summary>This player's longest single fall this match (units).</summary>
+        public static float LongestFall(int playerId)
+        {
+            PlayerData data = Of(playerId);
+            return Mathf.Max(data.PastStats[(int)WagerStat.LongestFall], WagerStats.Get(playerId, WagerStat.LongestFall));
+        }
+
+        /// <summary>
+        /// "During his next challenge" rate lines (2026-12-14): what this player does per challenge attempt - their
+        /// in-challenge totals this match / attempts (every challenge that ended counts: finished, died or backed out).
+        /// In the stat's own units (tenths of a second for time). 0 attempts (and score / best-so-far stats, which aren't
+        /// kept per challenge) -> 0 with <paramref name="attempts"/> 0, i.e. no rate to show yet.
+        /// </summary>
+        public static float PerChallenge(int playerId, WagerStat stat, out int attempts)
+        {
+            PlayerData data = Of(playerId);
+            attempts = data.ChallengesDone;
+            if (WagerCatalog.IsScoreStat(stat) || WagerCatalog.IsMaxStat(stat)) attempts = 0;
+            if (attempts <= 0) return 0f;
+            return Mathf.Max(0, data.ChallengeStats[(int)stat]) / (float)attempts;
+        }
+
         /// <summary>Meters of falling that make one "fall" for <see cref="SingleFallOdds"/> - about one jump on flat ground.</summary>
         public const float MetersPerFall = 5f;
 

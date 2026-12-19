@@ -93,6 +93,14 @@ namespace Blocks.Gameplay.Core
         /// <summary>The players on the scoreboard, top to bottom.</summary>
         public IReadOnlyList<ulong> ScoreboardOrder => m_ScoreboardOrder;
 
+        /// <summary>
+        /// This player's score on the scoreboard (null if it isn't showing) - where WagerHUD's "+100★" winnings fly to
+        /// (2026-12-14).
+        /// </summary>
+        public VisualElement LocalScoreElement =>
+            m_ScoreboardRows.TryGetValue(NetworkPlayers.LocalClientId, out ScoreboardRow row) && row.ScoreLabel != null && row.ScoreLabel.panel != null
+                ? row.ScoreLabel : null;
+
         // Scene singletons this HUD subscribed to (kept so the exact same instances are unsubscribed)
         private RoundTimer m_SubscribedRoundTimer;
         private ChallengeManager m_SubscribedChallengeManager;
@@ -1326,7 +1334,7 @@ namespace Blocks.Gameplay.Core
         }
 
         /// <summary>Someone completed a challenge (ChallengeManager): a notification, worded for this player or another.</summary>
-        private void HandleChallengeCompleted(ulong playerId, int courseIndex, int points)
+        private void HandleChallengeCompleted(ulong playerId, int courseIndex, int points, int timePoints)
         {
             if (this == null)
             {
@@ -1337,7 +1345,10 @@ namespace Blocks.Gameplay.Core
 
             if (playerId == OwnerClientId)
             {
-                AddNotification(points > 0 ? Loc.F("Challenge complete! +{0}", StarLabel.Amount(points)) : Loc.T("Challenge complete!"));
+                // "+205★ (120 + 85 time bonus)" when the bonus timer added some (2026-12-13).
+                AddNotification(points <= 0 ? Loc.T("Challenge complete!")
+                    : timePoints > 0 ? Loc.F("Challenge complete! +{0} ({1} + {2} time bonus)", StarLabel.Amount(points), points - timePoints, timePoints)
+                    : Loc.F("Challenge complete! +{0}", StarLabel.Amount(points)));
                 AudioVolumeService.PlayOneShot(GameSounds.ChallengeSuccess, AudioCategory.SoundEffects, Vector3.zero);
 
                 // Practice Challenges: the run's time (PracticeMode stopped the stopwatch and checked the record).
@@ -1368,6 +1379,126 @@ namespace Blocks.Gameplay.Core
             AddNotification(playerId == OwnerClientId
                 ? Loc.F("Time bonus! +{0}s", seconds)
                 : Loc.F("{0} earned a time bonus! +{1}s", GetPlayerName(playerId), seconds));
+            PlayTimeBonusPop(seconds);
+        }
+
+        // =====================================================================================
+        // Time bonus pop on the round clock (2026-12-13)
+        // =====================================================================================
+
+        private const float TimePopSeconds = 2f;
+        private static readonly Color TimePopGold = new Color(1f, 0.86f, 0.3f);
+        private static readonly Color TimePopGreen = new Color(0.5f, 1f, 0.55f);
+        private static Texture2D s_StopwatchTexture;
+
+        /// <summary>
+        /// Seconds just went on the round clock: a stopwatch and "+10s" burst out under the clock (big, then settling,
+        /// with a ring of sparks), hang there a moment and drift up into it as they fade; the clock itself flashes green
+        /// and gives a little bounce.
+        /// </summary>
+        private void PlayTimeBonusPop(int seconds)
+        {
+            if (m_RoundTimerLabel == null || m_UIDocument == null || PracticeMode.IsActive || seconds <= 0) return;
+            VisualElement root = m_UIDocument.rootVisualElement;
+            Rect clock = (m_RoundTimerLabel.parent ?? m_RoundTimerLabel).worldBound; // the clock's box (round-timer-container)
+            if (root == null || float.IsNaN(clock.x) || clock.width <= 0f) return;
+
+            var pop = new VisualElement { pickingMode = PickingMode.Ignore };
+            pop.style.position = Position.Absolute;
+            pop.style.flexDirection = FlexDirection.Row;
+            pop.style.alignItems = Align.Center;
+            pop.style.left = clock.center.x;
+            pop.style.top = clock.yMax + 6f;
+            pop.style.translate = new Translate(Length.Percent(-50), 0);
+            pop.style.opacity = 0f;
+
+            if (s_StopwatchTexture == null) s_StopwatchTexture = Resources.Load<Texture2D>("Icons/Stopwatch");
+            if (s_StopwatchTexture != null)
+            {
+                var icon = new Image { image = s_StopwatchTexture, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+                icon.style.width = 34;
+                icon.style.height = 34;
+                icon.style.marginRight = 6;
+                pop.Add(icon);
+            }
+            var text = new Label("+" + seconds + "s") { pickingMode = PickingMode.Ignore };
+            text.style.fontSize = 32;
+            text.style.color = TimePopGold;
+            text.style.unityFontStyleAndWeight = FontStyle.Bold;
+            text.style.unityTextOutlineWidth = 1.2f;
+            text.style.unityTextOutlineColor = new Color(0.15f, 0.08f, 0f, 1f);
+            text.style.textShadow = new TextShadow { offset = new Vector2(0f, 2f), blurRadius = 4f, color = new Color(0f, 0f, 0f, 0.6f) };
+            pop.Add(text);
+            root.Add(pop);
+
+            // A ring of little gold sparks from the middle of the pop.
+            var sparks = new List<(VisualElement Element, Vector2 Direction)>();
+            const int SparkCount = 10;
+            for (int i = 0; i < SparkCount; i++)
+            {
+                float angle = (i + 0.5f) / SparkCount * Mathf.PI * 2f;
+                var spark = new VisualElement { pickingMode = PickingMode.Ignore };
+                spark.style.position = Position.Absolute;
+                spark.style.width = 6;
+                spark.style.height = 6;
+                spark.style.borderTopLeftRadius = spark.style.borderTopRightRadius = 3;
+                spark.style.borderBottomLeftRadius = spark.style.borderBottomRightRadius = 3;
+                spark.style.backgroundColor = i % 2 == 0 ? TimePopGold : Color.white;
+                spark.style.left = clock.center.x - 3f;
+                spark.style.top = clock.yMax + 23f;
+                root.Add(spark);
+                sparks.Add((spark, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * 0.6f)));
+            }
+
+            float start = Time.unscaledTime;
+            IVisualElementScheduledItem tick = null;
+            tick = pop.schedule.Execute(() =>
+            {
+                float t = Time.unscaledTime - start;
+                if (this == null || m_RoundTimerLabel == null || t >= TimePopSeconds)
+                {
+                    pop.RemoveFromHierarchy();
+                    foreach ((VisualElement spark, Vector2 _) in sparks) spark.RemoveFromHierarchy();
+                    if (m_RoundTimerLabel != null)
+                    {
+                        m_RoundTimerLabel.style.color = new StyleColor(StyleKeyword.Null);
+                        m_RoundTimerLabel.style.scale = new StyleScale(StyleKeyword.Null);
+                    }
+                    tick?.Pause();
+                    return;
+                }
+
+                // The pop: burst in (overshoot), settle, hang, then drift up into the clock and fade.
+                float scale, rise = 0f, alpha = 1f;
+                if (t < 0.18f) { float k = t / 0.18f; scale = Mathf.Lerp(0.3f, 1.35f, 1f - (1f - k) * (1f - k)); alpha = k; }
+                else if (t < 0.35f) scale = Mathf.Lerp(1.35f, 1f, (t - 0.18f) / 0.17f);
+                else if (t < 1.3f) scale = 1f + 0.04f * Mathf.Sin((t - 0.35f) * 9f);
+                else
+                {
+                    float k = (t - 1.3f) / (TimePopSeconds - 1.3f);
+                    scale = Mathf.Lerp(1f, 0.6f, k);
+                    rise = Mathf.Lerp(0f, 26f, k * k);
+                    alpha = 1f - k;
+                }
+                pop.style.scale = new Scale(Vector3.one * scale);
+                pop.style.opacity = alpha;
+                pop.style.translate = new Translate(Length.Percent(-50), -rise);
+
+                // Sparks: fly out and fade in the first half second.
+                float sk = Mathf.Clamp01(t / 0.55f);
+                foreach ((VisualElement spark, Vector2 direction) in sparks)
+                {
+                    float distance = 70f * (1f - (1f - sk) * (1f - sk));
+                    spark.style.translate = new Translate(direction.x * distance, direction.y * distance);
+                    spark.style.opacity = 1f - sk;
+                }
+
+                // The clock: flashes green and bounces, easing back by the time the pop leaves.
+                float flash = t < 0.15f ? t / 0.15f : Mathf.Clamp01(1f - (t - 0.15f) / 1.2f);
+                m_RoundTimerLabel.style.color = Color.Lerp(Color.white, TimePopGreen, flash);
+                float bounce = t < 0.6f ? 1f + 0.22f * Mathf.Sin(t / 0.6f * Mathf.PI) * (1f - t / 0.6f * 0.5f) : 1f;
+                m_RoundTimerLabel.style.scale = new Scale(Vector3.one * bounce);
+            }).Every(16);
         }
 
         private void HandleRoundPhaseChanged(RoundTimer.RoundPhase phase)

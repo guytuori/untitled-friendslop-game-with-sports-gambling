@@ -31,6 +31,12 @@ namespace Blocks.Gameplay.Core
     ///     just snap you straight back on. Running off the end of a rail onto another rail joined to it carries
     ///     straight on.
     ///   - Loops (closed rails) go round until you jump, let go or run out of stamina.
+    ///   - Energized rails (<see cref="EnergizedRail"/>, 2026-12-19) FILL stamina instead (empty to full in about a
+    ///     second), can be grabbed with an empty bar, and speed up just the same - up to the hard speed cap
+    ///     (CoreMovement.MaxSpeed, 5 x run speed), which holds every rail.
+    ///   - Fans (<see cref="Fan"/>, 2026-12-19): the part of the wind along the rail adds to or takes away from how
+    ///     fast you move along it - the grind speed itself keeps building. Grinding into a strong fan, you're held
+    ///     at the edge of the wind until the grind speed beats the wind, then push through.
     ///
     /// Same set-up as Pole Swing 2: a plain MonoBehaviour (IMovementAbility + IPlayerAddon) on CorePlayer.prefab;
     /// Jump comes from the jump-pressed GameEvent (a rail has no collider, so the normal grounded jump never
@@ -108,6 +114,7 @@ namespace Blocks.Gameplay.Core
         private float m_Distance;       // ridden on this rail (for the log)
         private float m_Cooldown;
         private float m_PushCooldown;
+        private EnergizedRail m_Energized; // the rail being ground fills stamina instead (null: a normal rail)
 
         private bool IsOwner => m_Player != null && m_Player.IsOwner;
 
@@ -157,8 +164,10 @@ namespace Blocks.Gameplay.Core
 
             if (!IsOnRail)
             {
-                if (m_Cooldown <= 0f && m_Motor.IsGrabHeld && HasStaminaToStart()
-                    && TryFindRail(null, out GrindRail rail, out float arc)) GetOn(rail, arc);
+                // Energized rails can be grabbed with no stamina (they fill it).
+                if (m_Cooldown <= 0f && m_Motor.IsGrabHeld
+                    && TryFindRail(null, out GrindRail rail, out float arc)
+                    && (EnergizedRail.Of(rail) != null || HasStaminaToStart())) GetOn(rail, arc);
                 if (!IsOnRail)
                 {
                     PushOffRailTop();
@@ -351,8 +360,9 @@ namespace Blocks.Gameplay.Core
             m_Rail = rail;
             m_Arc = arc;
             m_Direction = direction;
-            m_Speed = entry;
-            m_TopSpeed = Mathf.Max(top * Mathf.Max(1f, speedCapMultiplier), entry);
+            m_Energized = EnergizedRail.Of(rail);
+            m_Speed = Mathf.Min(entry, m_Motor.MaxSpeed);
+            m_TopSpeed = Mathf.Max(top * Mathf.Max(1f, speedCapMultiplier), m_Speed);
             m_Distance = 0f;
 
             m_Motor.SetVerticalVelocity(0f);
@@ -366,7 +376,7 @@ namespace Blocks.Gameplay.Core
                 m_Animator.PlayAnimation(m_Animator.ANIMATION_grindrail_slide);
             }
 
-            Debug.Log($"[Rail] On '{rail.name}' at {entry:0.0} m/s (hit at {hitSpeed:0.0} m/s; grind speed {start:0.0}, top {top:0.0}).", this);
+            Debug.Log($"[Rail] On {(m_Energized != null ? "energized " : "")}'{rail.name}' at {m_Speed:0.0} m/s (hit at {hitSpeed:0.0} m/s; grind speed {start:0.0}, top {top:0.0}).", this);
         }
 
         #endregion
@@ -387,15 +397,30 @@ namespace Blocks.Gameplay.Core
             }
 
             Tuning(out _, out _, out float accel, out float drain);
-            if (m_Stats != null && !m_Stats.TryConsumeStat(StatKeys.Stamina, drain * dt, m_Player.OwnerClientId))
+            if (m_Energized != null)
+            {
+                // An energized rail fills the bar instead (ModifyStat stops at full).
+                if (m_Stats != null)
+                {
+                    float fill = m_Stats.GetMaxValue(StatKeys.Stamina) / m_Energized.SecondsToFill * dt;
+                    if (m_Stats.GetCurrentValue(StatKeys.Stamina) < m_Stats.GetMaxValue(StatKeys.Stamina))
+                        m_Stats.ModifyStat(StatKeys.Stamina, fill, m_Player.OwnerClientId, ModificationSource.Regeneration);
+                }
+            }
+            else if (m_Stats != null && !m_Stats.TryConsumeStat(StatKeys.Stamina, drain * dt, m_Player.OwnerClientId))
             {
                 GetOff("out of stamina");
                 return;
             }
 
-            m_Speed = Mathf.Min(m_Speed + accel * dt, m_TopSpeed);
+            // Speeds up the longer you grind - never past this ride's safety cap or the hard cap on player speed.
+            m_Speed = Mathf.Min(m_Speed + accel * dt, Mathf.Min(m_TopSpeed, m_Motor.MaxSpeed));
 
-            float next = m_Arc + m_Direction * m_Speed * dt;
+            // A fan's wind along the rail helps or holds you back (the grind speed itself keeps building).
+            float wind = Vector3.Dot(m_Motor.SampleWind(), TravelDirection());
+            float along = Mathf.Clamp(m_Speed + wind, -m_Motor.MaxSpeed, m_Motor.MaxSpeed);
+
+            float next = m_Arc + m_Direction * along * dt;
             if (!m_Rail.IsArcWithinRail(next))
             {
                 // Off the end: straight onto a rail joined to this one, if there is one; otherwise carry on into the air.
@@ -410,7 +435,7 @@ namespace Blocks.Gameplay.Core
                 return;
             }
 
-            m_Distance += m_Speed * dt;
+            m_Distance += Mathf.Abs(along) * dt;
             m_Arc = next;
             m_Motor.SetVerticalVelocity(0f);
             PlaceOnRail();

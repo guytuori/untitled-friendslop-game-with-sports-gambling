@@ -189,19 +189,7 @@ namespace Blocks.Gameplay.Core
                 OnBackClicked();
             });
 
-            if (titleImage != null)
-            {
-                var title = new Image { image = titleImage, scaleMode = ScaleMode.ScaleToFit };
-                // Much smaller than the other GameFlow screens' 99% logo - this screen needs room for
-                // the rebinding list below, so the logo is just a small top-center identifier here.
-                title.style.position = Position.Absolute;
-                title.style.top = 20;
-                title.style.left = Length.Percent(50);
-                title.style.translate = new Translate(Length.Percent(-50), 0);
-                title.style.width = Length.Percent(22);
-                title.style.height = Length.Percent(22);
-                root.Add(title);
-            }
+            // No small logo (2026-12-11): it was mostly covered and took room from the settings.
 
             // The rows sit in a scroll view filling the space below the logo, so at small resolutions the
             // last rows can still be reached: mouse wheel or the scroll bar, and with a gamepad/keyboard the

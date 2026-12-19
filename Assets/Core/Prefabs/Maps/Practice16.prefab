@@ -9,6 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6373333951744688716}
+  - component: {fileID: 2275485701816404151}
   m_Layer: 0
   m_Name: Practice16
   m_TagString: Untagged
@@ -16,6 +17,19 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &2275485701816404151
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8908256594952916965}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f21fe7479e334e1382a7cbf18f2d04c7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.MapSpawnFacing
+  yaw: 181.04
 --- !u!4 &6373333951744688716
 Transform:
   m_ObjectHideFlags: 0

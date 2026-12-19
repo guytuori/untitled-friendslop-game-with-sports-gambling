@@ -78,6 +78,11 @@ namespace Blocks.Gameplay.Core
         [Tooltip("How quickly external forces decay. Higher values mean faster decay.")]
         public float forceDecayRate = 5f;
 
+        [Header("Speed Cap")]
+        [Tooltip("Hard cap on the player's speed, in run speeds (moveSpeed): nothing moves the player faster than this across the ground, or up or down. A catch-all for energized rails (which never run out of stamina, so keep speeding up) and any physics bug or exploit. Rocket Shoes don't raise it.")]
+        [Min(1f)]
+        [SerializeField] private float maxSpeedRunMultiples = 5f;
+
         [Header("Gravity and Jump Settings")]
         [Tooltip("The force of gravity applied to the character.")]
         public float gravity = -15.0f;
@@ -127,6 +132,15 @@ namespace Blocks.Gameplay.Core
         [Tooltip("Coyote time (seconds): Jump pressed this soon after walking off an edge still counts as a jump off the ground.")]
         [Range(0f, 0.5f)]
         [SerializeField] private float coyoteTime = 0.05f;
+
+        [Header("Ice Jump")]
+        [Tooltip("Jumping off ice waits this long (seconds), with the player crouched, before they leave the ground - so hopping isn't a way round slippery floors. 0.1 = 6 frames at 60 fps. 0 = off. Slippery Boots make every floor ice; Magnet Boots make none of them.")]
+        [Range(0f, 0.5f)]
+        [SerializeField] private float iceJumpDelay = 0.1f;
+
+        [Tooltip("Floors with less grip than this count as ice for the Ice Jump Delay (1 = normal ground; PM_Ice is 0.01). It's the grip after items, so Slippery / Magnet Boots count.")]
+        [Range(0f, 1f)]
+        [SerializeField] private float iceJumpMaxGrip = 0.5f;
 
         /// <summary>
         /// Item limits on <see cref="GroundGrip"/>: it's the surface's own grip (<see cref="SurfaceGrip"/>)
@@ -254,8 +268,25 @@ namespace Blocks.Gameplay.Core
         /// </summary>
         public float CurrentSpeed => new Vector3(m_ArealVelocity.x, 0.0f, m_ArealVelocity.z).magnitude;
 
-        /// <summary>Last frame's velocity across the ground (the Jetpack reads it).</summary>
+        /// <summary>Last frame's velocity across the ground (the Jetpack reads it). The player's own - a fan's wind isn't in it (see <see cref="Wind"/>).</summary>
         public Vector3 HorizontalVelocity => new Vector3(m_ArealVelocity.x, 0.0f, m_ArealVelocity.z);
+
+        /// <summary>
+        /// The hard cap on the player's speed (m/s): <see cref="maxSpeedRunMultiples"/> (5) x run speed, 45 m/s at 9 m/s.
+        /// CoreMovement holds every move to it across the ground and up/down separately; GrindRail2Ability holds rail speed to it.
+        /// </summary>
+        public float MaxSpeed => Mathf.Max(0.1f, moveSpeed * maxSpeedRunMultiples);
+
+        /// <summary>The fans' wind blowing on the player this frame (m/s, added to their own velocity) - see <see cref="Fan"/>.</summary>
+        public Vector3 Wind { get; private set; }
+
+        /// <summary>Where the wind is measured: the middle of the body.</summary>
+        public Vector3 WindSamplePoint => m_CharacterController != null
+            ? transform.TransformPoint(m_CharacterController.center)
+            : transform.position + Vector3.up;
+
+        /// <summary>The fans' wind at the body right now (m/s; Fan.WindAt with this player's run speed). Rails use it too.</summary>
+        public Vector3 SampleWind() => Fan.WindAt(WindSamplePoint, moveSpeed);
 
         /// <summary>
         /// Gets the magnitude of the movement input (0 for no input, 1 for full input).
@@ -301,6 +332,28 @@ namespace Blocks.Gameplay.Core
         /// Gets a value indicating whether a jump has been requested this frame.
         /// </summary>
         public bool JumpRequested { get; private set; }
+
+        /// <summary>
+        /// The ice jump's wind-up has just finished (this frame only, with <see cref="JumpRequested"/>): JumpAbility jumps
+        /// even if the player slid off an edge during it, so the press is never lost.
+        /// </summary>
+        public bool IceJumpDue { get; private set; }
+
+        /// <summary>Jump was pressed on ice and the player is crouched, waiting to take off (<see cref="iceJumpDelay"/>).</summary>
+        public bool IsIceJumpWindingUp => m_IceJumpAt >= 0f;
+
+        /// <summary>
+        /// Show the crouch before an ice jump (JumpCrouchPose): this player's own wind-up, or - for someone else's player -
+        /// what their owner last sent.
+        /// </summary>
+        public bool ShowJumpCrouch => IsOwner ? IsIceJumpWindingUp : IsSpawned && NetJumpCrouch;
+
+        /// <summary>The owner is winding up an ice jump - so everyone sees the crouch.</summary>
+        [Networked] private NetworkBool NetJumpCrouch { get; set; }
+
+        /// <summary>When the ice jump's wind-up ends (Time.time), or -1 when there isn't one.</summary>
+        private float m_IceJumpAt = -1f;
+        private JumpAbility m_JumpAbility;
 
         /// <summary>
         /// Gets or sets a value indicating whether movement is enabled. If false, the CharacterController.Move method will not be called.
@@ -378,6 +431,10 @@ namespace Blocks.Gameplay.Core
 
             // Sort abilities by priority to ensure correct processing order
             m_Abilities.Sort((a, b) => b.Priority.CompareTo(a.Priority));
+
+            // The crouch before an ice jump (2026-12-17), on whichever model's Animator the player has.
+            m_JumpAbility = GetComponent<JumpAbility>();
+            JumpCrouchPose.Attach(this, GetComponentInChildren<Animator>(true));
         }
 
         /// <summary>The CharacterController's Slope Limit follows <see cref="walkableSlopeLimit"/> (also when it's changed in the Inspector in play mode).</summary>
@@ -397,8 +454,12 @@ namespace Blocks.Gameplay.Core
                 m_TimeSinceLanded += Time.deltaTime;
             }
 
+            SyncJumpCrouch();
+
             if (!isMovementEnabled && MovementAbilityActive() == false)
             {
+                m_IceJumpAt = -1f; // frozen (countdown, menus): no jump left waiting to go off afterwards
+
                 // If movement is disabled, we still want to apply gravity and ground checks to prevent floating.
                 GroundedCheck();
                 CarryWithPlatform();
@@ -406,6 +467,8 @@ namespace Blocks.Gameplay.Core
                 {
                     m_VerticalVelocity += gravity * GravityMultiplier * Time.deltaTime;
                 }
+                m_VerticalVelocity = Mathf.Clamp(m_VerticalVelocity, -MaxSpeed, MaxSpeed); // the hard speed cap
+                Wind = Vector3.zero;
                 if (m_CharacterController.enabled)
                 {
                     Vector3 verticalMove = new Vector3(0, m_VerticalVelocity, 0) * Time.deltaTime;
@@ -420,6 +483,7 @@ namespace Blocks.Gameplay.Core
             GroundedCheck();
             CarryWithPlatform();
             TakeBufferedJump();
+            TakeIceJump();
             ProcessAbilities();
         }
 
@@ -443,6 +507,7 @@ namespace Blocks.Gameplay.Core
 
             // Reset jump request at the end of the frame
             JumpRequested = false;
+            IceJumpDue = false;
             VariableActionReleasedThisFrame = false;
         }
 
@@ -479,10 +544,12 @@ namespace Blocks.Gameplay.Core
         public void SetTargetRotation(float yAngle) => TargetRotationY = yAngle;
 
         /// <summary>
-        /// Flags that a jump should be performed on the next ability process.
+        /// Flags that a jump should be performed on the next ability process - or, on ice, starts the wind-up and the
+        /// jump comes <see cref="iceJumpDelay"/> later (2026-12-17).
         /// </summary>
         public void PerformJump()
         {
+            if (TryStartIceJump()) return;
             JumpRequested = true;
         }
 
@@ -716,6 +783,7 @@ namespace Blocks.Gameplay.Core
 
             m_BufferedJumpUntil = -1f;
             m_JumpLifting = false;
+            m_IceJumpAt = -1f;
 
             // A glide stops dead too, and a dinosaur ride ends (2026-11-08).
             if (TryGetComponent(out GlideAbility glide)) glide.Cancel();
@@ -779,7 +847,13 @@ namespace Blocks.Gameplay.Core
                 m_ExternalForce = Vector3.zero;
             }
 
+            // The hard speed cap (2026-12-19): never faster than MaxSpeed (5 x run speed) across the ground.
+            finalModifier.ArealVelocity = CapHorizontal(finalModifier.ArealVelocity);
             m_ArealVelocity = finalModifier.ArealVelocity;
+
+            // Fans (Fan, 2026-12-19): their wind is added on top of the player's own velocity - not while climbing,
+            // on a pole or rail (GrindRail2Ability adds the wind along the rail itself), or riding a dinosaur.
+            Wind = MovementAbilityActive() || FinalMoveCalculationOverride != null ? Vector3.zero : SampleWind();
 
             // Store the last known movement direction
             var horizontalVelocity = new Vector3(-m_ArealVelocity.x, 0, -m_ArealVelocity.z);
@@ -807,13 +881,14 @@ namespace Blocks.Gameplay.Core
                     m_VerticalVelocity += (gravity * GravityMultiplier + JumpLift()) * Time.deltaTime;
                 }
             }
+            m_VerticalVelocity = Mathf.Clamp(m_VerticalVelocity, -MaxSpeed, MaxSpeed); // the hard speed cap, up and down
 
             ApplyRotation(finalModifier.ArealVelocity);
 
 
-            // Combine horizontal and vertical movement and apply it
-            Vector3 movement = finalModifier.ArealVelocity;
-            movement.y += m_VerticalVelocity;
+            // Combine horizontal and vertical movement (plus any wind) and apply it - still within the speed cap.
+            Vector3 movement = CapHorizontal(finalModifier.ArealVelocity + Wind);
+            movement.y = Mathf.Clamp(movement.y + m_VerticalVelocity, -MaxSpeed, MaxSpeed);
 
             // Apply extra downward force on slopes when moving
             IsOnSlope = OnSlope();
@@ -840,6 +915,16 @@ namespace Blocks.Gameplay.Core
                     if (FinalMoveCalculationOverride == null) StepUpLip(finalMovementVector, flags);
                 }
             }
+        }
+
+        /// <summary>The across-the-ground part of <paramref name="velocity"/> held to <see cref="MaxSpeed"/> (up/down untouched).</summary>
+        private Vector3 CapHorizontal(Vector3 velocity)
+        {
+            float max = MaxSpeed;
+            Vector3 flat = new Vector3(velocity.x, 0f, velocity.z);
+            if (flat.sqrMagnitude <= max * max) return velocity;
+            flat = flat.normalized * max;
+            return new Vector3(flat.x, velocity.y, flat.z);
         }
 
         private float m_LastSlopeLog = -10f;
@@ -1126,8 +1211,8 @@ namespace Blocks.Gameplay.Core
             return m_JumpInput.JumpHeld;
         }
 
-        /// <summary>A Jump press is waiting for the landing (<see cref="BufferJump"/>).</summary>
-        public bool HasBufferedJump => m_BufferedJumpUntil >= 0f && Time.time <= m_BufferedJumpUntil;
+        /// <summary>A Jump press is waiting for the landing (<see cref="BufferJump"/>), or for an ice jump's wind-up.</summary>
+        public bool HasBufferedJump => (m_BufferedJumpUntil >= 0f && Time.time <= m_BufferedJumpUntil) || IsIceJumpWindingUp;
 
         /// <summary>Remember a Jump press made just before landing; the jump happens on touchdown (CorePlayerManager).</summary>
         public void BufferJump()
@@ -1146,7 +1231,55 @@ namespace Blocks.Gameplay.Core
             }
             if (!IsGrounded) return;
             m_BufferedJumpUntil = -1f;
+            PerformJump(); // straight away - or, landing on ice, after the wind-up like any other jump off ice
+        }
+
+        // =====================================================================================
+        // Ice jump wind-up (2026-12-17)
+        // =====================================================================================
+        //
+        // Jump pressed on ice (ground grip under iceJumpMaxGrip - Slippery Boots count, Magnet Boots rule it out) doesn't
+        // take off straight away: the player crouches (JumpCrouchPose) and keeps sliding for iceJumpDelay (0.1 s, 6 frames
+        // at 60 fps), then jumps. Without it the best way across ice was to bunny hop and never touch the slippery part.
+        // Landing jumps (the buffer) onto ice wait too; jumps from coyote time don't (they're off the ground already).
+        // If the player slides off an edge during the wind-up the jump still happens (IceJumpDue), so the press is never
+        // lost; grabbing a rail, wall or pole, a respawn or the movement being frozen cancels it. A second press during it
+        // does nothing.
+
+        /// <summary>On ice: start the wind-up (true - the jump comes later). Already winding up: true (same jump).</summary>
+        private bool TryStartIceJump()
+        {
+            if (m_IceJumpAt >= 0f) return true;
+            if (iceJumpDelay <= 0f || !IsGrounded || GroundGrip >= iceJumpMaxGrip || MovementAbilityActive()) return false;
+            if (m_JumpAbility != null && !m_JumpAbility.Ready) return false; // no jump would come of it: no crouch either
+
+            m_IceJumpAt = Time.time + iceJumpDelay;
+            SyncJumpCrouch();
+            return true;
+        }
+
+        /// <summary>The wind-up is over: jump now (JumpAbility, this frame).</summary>
+        private void TakeIceJump()
+        {
+            if (m_IceJumpAt < 0f) return;
+            if (MovementAbilityActive())
+            {
+                m_IceJumpAt = -1f;
+                return;
+            }
+            if (Time.time < m_IceJumpAt) return;
+
+            m_IceJumpAt = -1f;
+            IceJumpDue = true;
             JumpRequested = true;
+        }
+
+        /// <summary>Owner: tell everyone whether this player is crouched for an ice jump.</summary>
+        private void SyncJumpCrouch()
+        {
+            if (!IsOwner || !IsSpawned) return;
+            bool crouching = IsIceJumpWindingUp;
+            if (NetJumpCrouch != crouching) NetJumpCrouch = crouching;
         }
 
         /// <summary>
@@ -1158,10 +1291,10 @@ namespace Blocks.Gameplay.Core
         /// <summary>
         /// Jump presses count as a jump off the ground: on it, coming down onto it within
         /// <see cref="LandingJumpWindow"/> (<see cref="IsAboutToLand"/> - buffered until the landing), or just off
-        /// an edge (<see cref="InCoyoteTime"/>). CorePlayerManager and DoubleJumpAddon ask this, so those presses
-        /// are a full jump, not an air jump.
+        /// an edge (<see cref="InCoyoteTime"/>), or an ice jump still winding up. CorePlayerManager and DoubleJumpAddon
+        /// ask this, so those presses are a full jump, not an air jump.
         /// </summary>
-        public bool CanJumpFromGround => IsGrounded || IsAboutToLand() || InCoyoteTime();
+        public bool CanJumpFromGround => IsGrounded || IsAboutToLand() || InCoyoteTime() || IsIceJumpWindingUp;
 
         /// <summary>
         /// Left the ground less than <see cref="CoyoteTime"/> ago without jumping (not going up), and not on a rail,

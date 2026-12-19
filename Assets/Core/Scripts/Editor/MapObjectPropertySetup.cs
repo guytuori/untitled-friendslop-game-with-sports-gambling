@@ -48,6 +48,8 @@ namespace Blocks.Gameplay.Core
     ///   "[Grind Rail]" child. The exported mesh stays as the visible rail (the user preferred the map editor's
     ///   look to Dan's cylinders). A mesh that isn't made of thin bars falls back to one path along its long
     ///   axis (the old behaviour).
+    /// - Energized Rail (2026-12-19): built exactly like Grind Rail, plus an <see cref="EnergizedRail"/> marker -
+    ///   grinding it fills stamina instead of burning it (GrindRail2Ability).
     /// - Player Spawn Point: no collider, renderer hidden (its original material(s) are saved on the
     ///   object's MapObjectProperty and restored automatically if you switch it to any other property
     ///   later), plus a <see cref="PlayerSpawnPoint"/> marker - GameManager auto-discovers these at
@@ -108,6 +110,9 @@ namespace Blocks.Gameplay.Core
 
         [MenuItem("Friendslop/Set Object Property/Grind Rail")]
         private static void SetGrindRail() => ApplyToSelection(MapObjectPropertyType.GrindRail);
+
+        [MenuItem("Friendslop/Set Object Property/Energized Rail")]
+        private static void SetEnergizedRail() => ApplyToSelection(MapObjectPropertyType.EnergizedRail);
 
         [MenuItem("Friendslop/Set Object Property/Player Spawn Point")]
         private static void SetPlayerSpawnPoint() => ApplyToSelection(MapObjectPropertyType.PlayerSpawnPoint);
@@ -220,6 +225,12 @@ namespace Blocks.Gameplay.Core
 
                 case MapObjectPropertyType.GrindRail:
                     BuildGrindRail(obj, meshFilter);
+                    break;
+
+                case MapObjectPropertyType.EnergizedRail:
+                    // A grind rail that fills stamina instead of burning it (GrindRail2Ability reads the marker).
+                    BuildGrindRail(obj, meshFilter);
+                    Undo.AddComponent<EnergizedRail>(obj);
                     break;
 
                 case MapObjectPropertyType.PlayerSpawnPoint:
@@ -343,6 +354,7 @@ namespace Blocks.Gameplay.Core
             RemoveComponent<Pole>(obj);
             RemoveComponent<BalanceBeam>(obj);
             RemoveComponent<GrindRail>(obj);
+            RemoveComponent<EnergizedRail>(obj);
             GrindRailBuilder.Remove(obj); // also turns the exported mesh back on
             RemoveComponent<PlayerSpawnPoint>(obj);
             RemoveComponent<PlayerEndPoint>(obj);

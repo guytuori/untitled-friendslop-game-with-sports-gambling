@@ -119,6 +119,186 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!114 &141277180
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 371039161}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 7a38f2dd4a52f3c43802f4f88af54bfe, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 0}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!1 &371039161
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 823676831}
+  - component: {fileID: 141277180}
+  - component: {fileID: 955242213}
+  m_Layer: 0
+  m_Name: SinglePlayerUI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &572065178
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 948525549}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!4 &813784008
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1360756849}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!4 &823676831
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 371039161}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!81 &879950675
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 948525549}
+  m_Enabled: 1
+--- !u!1 &948525549
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 572065178}
+  - component: {fileID: 879950675}
+  m_Layer: 0
+  m_Name: AudioListener
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &955242213
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 371039161}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4bf7025c870b4a1d9ae1ac6f7205afd1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.SinglePlayerController
+  titleImage: {fileID: 2800000, guid: 4f158bbff16dd1c4cbed048bf029ee2c, type: 3}
+  changeProfileSceneName: ChangeProfile
+  creditsSceneName: Credits
+  howToPlaySceneName: HowToPlay
+  backSceneName: MainMenu
+  maps:
+  - displayName: Airship
+    thumbnail: {fileID: 2800000, guid: df0c627b9bda5104c87d341391d8c1fc, type: 3}
+    flavorText: Jump out of a dirigible and down an icy mountain.  Don't rush to
+      the bottom as you can't go back up!
+    mapPrefab: Airship
+  - displayName: Dinosaur Zoo
+    thumbnail: {fileID: 2800000, guid: 94a1043d74a1d2f4e8f7c589d81f1417, type: 3}
+    flavorText: A curious zoo where dinosaurs have been cloned back to life.  Trek
+      off the main path for dino-sized points!
+    mapPrefab: DinosaurZoo
+  - displayName: Ninja Pirate Tower
+    thumbnail: {fileID: 2800000, guid: 0e815fa450cae02429b3ebb9aba439c9, type: 3}
+    flavorText: A fortress tower where ninjas and pirates have put aside their differences
+      to create a utopian society.  Watch your footing and don't fall in the water!
+    mapPrefab: NinjaPirateTower
+  - displayName: Dusk Canyon
+    thumbnail: {fileID: 2800000, guid: 3f647c0720a2dc749aaf981f745fb852, type: 3}
+    flavorText: During the day this canyon is sweltering, but at night it becomes
+      frigid.  Look for secrets deep in the cave structure!
+    mapPrefab: 
+  - displayName: Sea Base
+    thumbnail: {fileID: 2800000, guid: 1c1bb80c414d38243987057f1380d27d, type: 3}
+    flavorText: A research base in the middle of the ocean.  The raging storm makes
+      for slippery catwalks and strong winds!
+    mapPrefab: 
+  - displayName: Wizard Academy
+    thumbnail: {fileID: 2800000, guid: b81cb528e002d4743977eef3c98d3101, type: 3}
+    flavorText: A whimsical, maze-like castle where wizards go to study.  Enchanted
+      objects make parkour extra tricky!
+    mapPrefab: 
+  - displayName: The Spellevator
+    thumbnail: {fileID: 2800000, guid: 57648e5059fe347489b745cd5f5ee085, type: 3}
+    flavorText: A prestigious school attached to a space elevator.  Be careful not
+      to fall off!
+    mapPrefab: 
+  - displayName: Invasion Mothership
+    thumbnail: {fileID: 2800000, guid: fe84e1183a21c8640a38c1c38c41e25b, type: 3}
+    flavorText: The mothership of the alien invaders.  Artificial gravity can turn
+      your parkour upside down!
+    mapPrefab: 
+  - displayName: Last Stop
+    thumbnail: {fileID: 2800000, guid: e454e0b0395729645b4241bd36951c6b, type: 3}
+    flavorText: No gimmicks, no pickups, no items.  These floating platforms in space
+      are the final destination on your parkour adventure!
+    mapPrefab: LastStop
+  - displayName: Random
+    thumbnail: {fileID: 2800000, guid: 0e8af1d8d6656504ea2512ddf5458531, type: 3}
+    flavorText: Feeling lucky?  Leave it to chance and let the game pick the map!
+    mapPrefab: 
+  selectSound: {fileID: 8300000, guid: 94cf81bf6cc94189874acf02a7153b02, type: 3}
+  cancelSound: {fileID: 8300000, guid: 5d86e8758d304cdfb08984ec18e3857e, type: 3}
 --- !u!1 &1360756849
 GameObject:
   m_ObjectHideFlags: 0
@@ -147,7 +327,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 01614664b831546d2ae94a42149d80ac, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.UI.InputSystemUIInputModule
   m_SendPointerHoverToParent: 1
   m_MoveRepeatDelay: 0.5
@@ -178,180 +358,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 76c392e42b5098c458856cdf6ecaaaa1, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.EventSystems.EventSystem
   m_FirstSelected: {fileID: 0}
   m_sendNavigationEvents: 1
   m_DragThreshold: 10
---- !u!4 &813784008
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1360756849}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &371039161
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 823676831}
-  - component: {fileID: 141277180}
-  - component: {fileID: 955242213}
-  m_Layer: 0
-  m_Name: SinglePlayerUI
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &955242213
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 371039161}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4bf7025c870b4a1d9ae1ac6f7205afd1, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.SinglePlayerController
-  titleImage: {fileID: 2800000, guid: 4f158bbff16dd1c4cbed048bf029ee2c, type: 3}
-  changeProfileSceneName: ChangeProfile
-  backSceneName: MainMenu
-  maps:
-  - displayName: Airship
-    thumbnail: {fileID: 2800000, guid: df0c627b9bda5104c87d341391d8c1fc, type: 3}
-    flavorText: Jump out of a dirigible and down an icy mountain.  Don't rush to the bottom as you can't go back up!
-    mapPrefab: 
-  - displayName: Dinosaur Zoo
-    thumbnail: {fileID: 2800000, guid: 94a1043d74a1d2f4e8f7c589d81f1417, type: 3}
-    flavorText: A curious zoo where dinosaurs have been cloned back to life.  Trek off the main path for dino-sized points!
-    mapPrefab: DinosaurZoo
-  - displayName: Ninja Pirate Tower
-    thumbnail: {fileID: 2800000, guid: 0e815fa450cae02429b3ebb9aba439c9, type: 3}
-    flavorText: A fortress tower where ninjas and pirates have put aside their differences to create a utopian society.  Watch your footing and don't fall in the water!
-    mapPrefab: NinjaPirateTower
-  - displayName: Dusk Canyon
-    thumbnail: {fileID: 2800000, guid: 3f647c0720a2dc749aaf981f745fb852, type: 3}
-    flavorText: During the day this canyon is sweltering, but at night it becomes frigid.  Look for secrets deep in the cave structure!
-    mapPrefab: 
-  - displayName: Sea Base
-    thumbnail: {fileID: 2800000, guid: 1c1bb80c414d38243987057f1380d27d, type: 3}
-    flavorText: A research base in the middle of the ocean.  The raging storm makes for slippery catwalks and strong winds!
-    mapPrefab: 
-  - displayName: Wizard Academy
-    thumbnail: {fileID: 2800000, guid: b81cb528e002d4743977eef3c98d3101, type: 3}
-    flavorText: A whimsical, maze-like castle where wizards go to study.  Enchanted objects make parkour extra tricky!
-    mapPrefab: 
-  - displayName: The Spellevator
-    thumbnail: {fileID: 2800000, guid: 57648e5059fe347489b745cd5f5ee085, type: 3}
-    flavorText: A prestigious school attached to a space elevator.  Be careful not to fall off!
-    mapPrefab: 
-  - displayName: Invasion Mothership
-    thumbnail: {fileID: 2800000, guid: fe84e1183a21c8640a38c1c38c41e25b, type: 3}
-    flavorText: The mothership of the alien invaders.  Artificial gravity can turn your parkour upside down!
-    mapPrefab: 
-  - displayName: Last Stop
-    thumbnail: {fileID: 2800000, guid: e454e0b0395729645b4241bd36951c6b, type: 3}
-    flavorText: No gimmicks, no pickups, no items.  These floating platforms in space are the final destination on your parkour adventure!
-    mapPrefab: LastStop
-  - displayName: Random
-    thumbnail: {fileID: 2800000, guid: 0e8af1d8d6656504ea2512ddf5458531, type: 3}
-    flavorText: Feeling lucky?  Leave it to chance and let the game pick the map!
-    mapPrefab: 
-  selectSound: {fileID: 8300000, guid: 94cf81bf6cc94189874acf02a7153b02, type: 3}
-  cancelSound: {fileID: 8300000, guid: 5d86e8758d304cdfb08984ec18e3857e, type: 3}
---- !u!114 &141277180
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 371039161}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name:
-  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
-  m_PanelSettings: {fileID: 11400000, guid: 7a38f2dd4a52f3c43802f4f88af54bfe, type: 2}
-  m_ParentUI: {fileID: 0}
-  sourceAsset: {fileID: 0}
-  m_SortingOrder: 0
-  m_Position: 0
-  m_WorldSpaceSizeMode: 1
-  m_WorldSpaceWidth: 1920
-  m_WorldSpaceHeight: 1080
-  m_PivotReferenceSize: 0
-  m_Pivot: 0
-  m_WorldSpaceCollider: {fileID: 0}
---- !u!4 &823676831
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 371039161}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &948525549
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 572065178}
-  - component: {fileID: 879950675}
-  m_Layer: 0
-  m_Name: AudioListener
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!81 &879950675
-AudioListener:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 948525549}
-  m_Enabled: 1
---- !u!4 &572065178
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 948525549}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

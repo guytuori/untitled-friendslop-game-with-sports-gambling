@@ -468,11 +468,13 @@ namespace Blocks.Gameplay.Core
         }
 
         /// <summary>
-        /// Which way a player spawning at <paramref name="spawn"/> faces: towards the nearest player end point
-        /// (so the course is in front of them), or the spawn point's own rotation if the map has no end point.
+        /// Which way a player spawning at <paramref name="spawn"/> faces: the map's own setting (MapSpawnFacing on the
+        /// map prefab, 2026-12-18 - e.g. out of the back of the airship); without one, towards the nearest player end
+        /// point (so the course is in front of them), or the spawn point's own rotation if the map has no end point.
         /// </summary>
         private static Quaternion SpawnRotation(Transform spawn)
         {
+            if (MapSpawnFacing.TryGet(spawn.position, out Quaternion mapFacing)) return mapFacing;
             if (PlayerEndPoint.TryGetNearest(spawn.position, out Vector3 end))
             {
                 Vector3 toEnd = end - spawn.position;

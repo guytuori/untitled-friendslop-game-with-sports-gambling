@@ -33,8 +33,8 @@ MonoBehaviour:
     minNumber: 50
     maxNumber: 150
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Moving
     scope: 2
@@ -48,8 +48,8 @@ MonoBehaviour:
     minNumber: 3
     maxNumber: 7
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Moving
     scope: 2
@@ -63,8 +63,8 @@ MonoBehaviour:
     minNumber: 4
     maxNumber: 8
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Moving
     scope: 2
@@ -78,8 +78,8 @@ MonoBehaviour:
     minNumber: 1000
     maxNumber: 2000
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Moving
     scope: 2
@@ -93,8 +93,8 @@ MonoBehaviour:
     minNumber: 100
     maxNumber: 600
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Moving
     scope: 2
@@ -108,8 +108,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 5
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Moving
     scope: 2
@@ -123,8 +123,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 2
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Moving
     scope: 2
@@ -137,8 +137,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 7
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Jump
     scope: 2
@@ -151,8 +151,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 7
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Jump
     scope: 2
@@ -194,8 +194,8 @@ MonoBehaviour:
     minNumber: 8
     maxNumber: 40
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Jump
     scope: 2
@@ -209,8 +209,8 @@ MonoBehaviour:
     minNumber: 8
     maxNumber: 40
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Jump
     scope: 2
@@ -224,8 +224,8 @@ MonoBehaviour:
     minNumber: 8
     maxNumber: 20
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Jump
     scope: 2
@@ -239,8 +239,8 @@ MonoBehaviour:
     minNumber: 8
     maxNumber: 20
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Jump
     scope: 2
@@ -254,8 +254,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 5
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Grind Rail
     scope: 2
@@ -269,8 +269,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 5
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Grind Rail
     scope: 2
@@ -284,8 +284,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 5
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Grind Rail
     scope: 2
@@ -299,8 +299,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 5
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Grind Rail
     scope: 2
@@ -344,8 +344,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 5
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Wall Climb
     scope: 2
@@ -359,8 +359,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 5
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Wall Climb
     scope: 2
@@ -374,8 +374,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 5
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Wall Climb
     scope: 2
@@ -389,8 +389,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 5
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Wall Climb
     scope: 2
@@ -434,8 +434,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 5
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Vertical Pole
     scope: 2
@@ -449,8 +449,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 3
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Vertical Pole
     scope: 2
@@ -464,8 +464,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 4
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Vertical Pole
     scope: 2
@@ -524,8 +524,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 5
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Horizontal Pole
     scope: 2
@@ -539,8 +539,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 3
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Horizontal Pole
     scope: 2
@@ -554,8 +554,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 4
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Horizontal Pole
     scope: 2
@@ -644,8 +644,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 2
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Map Specific
     scope: 2
@@ -659,8 +659,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 5
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Map Specific
     scope: 2
@@ -689,8 +689,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 2
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Map Specific
     scope: 2
@@ -718,8 +718,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 1
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Map Specific
     scope: 2
@@ -747,8 +747,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 1
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Map Specific
     scope: 2
@@ -776,8 +776,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 1
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Map Specific
     scope: 2
@@ -806,8 +806,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 1
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Map Specific
     scope: 2
@@ -835,8 +835,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 1
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Map Specific
     scope: 2
@@ -865,8 +865,8 @@ MonoBehaviour:
     minNumber: 1
     maxNumber: 2
     windowPlaceholder: WINDOW_SECONDS
-    minWindowSeconds: 20
-    maxWindowSeconds: 40
+    minWindowSeconds: 30
+    maxWindowSeconds: 60
     trigger: 0
     category: Map Specific
     scope: 2

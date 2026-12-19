@@ -19,7 +19,8 @@ namespace Blocks.Gameplay.Core
     /// Use sounds are found the same way in Assets/Core/Audio/Clips (ItemCatalog.UseSoundFileName - points.mp3,
     /// item_1up.mp3, item_rocketboot.mp3...) and fill each item's empty use sound.
     ///
-    /// Runs when the editor loads, and when Assets/Maps/item_box.glb, an icon png or a use sound is imported.
+    /// Runs when the editor loads, and when the item box model (Assets/Maps/present_box.glb), an icon png or a use sound
+    /// is imported. A catalog still pointing at the old placeholder (item_box.glb) gets the present.
     /// </summary>
     [InitializeOnLoad]
     public static class ItemCatalogBuilder

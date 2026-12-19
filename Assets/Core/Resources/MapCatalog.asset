@@ -13,6 +13,11 @@ MonoBehaviour:
   m_Name: MapCatalog
   m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.MapCatalog
   maps:
+  - id: Airship
+    prefab: {fileID: 2098768684600923587, guid: 743a78bad03cfb249a9385d3821e1254, type: 3}
+    sockets16: 17
+    sockets32: 7
+    skybox: {fileID: 0}
   - id: DinosaurZoo
     prefab: {fileID: 5870600805053538376, guid: 1a5166b95eea03f45b040907cdf1ac9a, type: 3}
     sockets16: 16

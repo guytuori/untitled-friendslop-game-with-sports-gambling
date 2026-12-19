@@ -114,14 +114,18 @@ namespace Blocks.Gameplay.Core
         // Fixed choice lists, in the exact order the spec lists them. Index 0 in each array is what index
         // 0 in the matching DropdownField's choices means - every Index...FromSettings/onChanged pair
         // below has to agree with this ordering.
+        // 640 x 480 (2026-12-11): a joke "classic" option, 4:3. Full Screen is borderless (FullScreenWindow), where Unity
+        // scales the picture up to the monitor keeping its shape, with black bars down the sides (pillarboxing) - no code
+        // of ours needed. The UI is scaled down with it, so it's tiny; that's the joke.
         private static readonly (int Width, int Height)[] ResolutionOptions =
         {
+            (640, 480),
             (1280, 720),
             (1920, 1080),
             (2560, 1440),
             (3840, 2160),
         };
-        private const int DefaultResolutionIndex = 1; // 1920 x 1080
+        private const int DefaultResolutionIndex = 2; // 1920 x 1080
 
         private static readonly int[] FrameRateOptions = { 30, 60, 120, 144, 165, 240 };
         private const int DefaultFrameRateIndex = 1; // 60
@@ -144,6 +148,7 @@ namespace Blocks.Gameplay.Core
         private List<DisplayInfo> m_Monitors = new List<DisplayInfo>();
         private DropdownField m_WindowedDropdown;
         private DropdownField m_ShadowsDropdown; // 2026-11-29
+        private Toggle m_ShowFpsToggle;          // 2026-12-11
 
         private readonly Dictionary<DropdownField, System.Action<int>> m_DropdownOnChanged = new Dictionary<DropdownField, System.Action<int>>();
 
@@ -215,6 +220,7 @@ namespace Blocks.Gameplay.Core
                 MonitorIndex = source.MonitorIndex,
                 MonitorName = source.MonitorName,
                 Shadows = source.Shadows,
+                ShowFps = source.ShowFps,
                 FieldOfView = source.ClampedFieldOfView,
                 DefaultZoom = source.DefaultZoom // legacy, kept as saved (Default Zoom is on the Gameplay screen now)
             };
@@ -308,18 +314,7 @@ namespace Blocks.Gameplay.Core
                 OnBackClicked();
             });
 
-            if (titleImage != null)
-            {
-                var title = new Image { image = titleImage, scaleMode = ScaleMode.ScaleToFit };
-                // Same small top-center logo treatment as AudioSettingsController/ChangeKeybindingsController.
-                title.style.position = Position.Absolute;
-                title.style.top = 20;
-                title.style.left = Length.Percent(50);
-                title.style.translate = new Translate(Length.Percent(-50), 0);
-                title.style.width = Length.Percent(22);
-                title.style.height = Length.Percent(22);
-                root.Add(title);
-            }
+            // No small logo (2026-12-11): it was mostly covered and took room from the settings.
 
             // Dropdown column, centered in the screen - same simple absolute-centering as the Audio
             // screen's slider column.
@@ -373,7 +368,13 @@ namespace Blocks.Gameplay.Core
                 GraphicsSettingsData.MinFieldOfView, GraphicsSettingsData.MaxFieldOfView, m_Settings.ClampedFieldOfView,
                 DegreesText, value => m_Settings.FieldOfView = value, FieldOfViewStep);
             // (Default Zoom was here until 2026-11-13 - it's on the Gameplay screen now.)
-            m_RowsInOrder = new VisualElement[] { m_ResolutionDropdown, m_FrameRateDropdown, m_VSyncDropdown, m_MonitorDropdown, m_WindowedDropdown, m_ShadowsDropdown, m_FieldOfViewSlider };
+            // SHOW FPS (2026-12-11): a checkbox under Field of View.
+            m_ShowFpsToggle = AddToggleRow(dropdownColumn, "SHOW FPS", m_Settings.ShowFps, value =>
+            {
+                m_Settings.ShowFps = value;
+                LiveApply();
+            });
+            m_RowsInOrder = new VisualElement[] { m_ResolutionDropdown, m_FrameRateDropdown, m_VSyncDropdown, m_MonitorDropdown, m_WindowedDropdown, m_ShadowsDropdown, m_FieldOfViewSlider, m_ShowFpsToggle };
 
             // Same absolutely-positioned bottom-right column as every other GameFlow settings screen, with
             // Restore Defaults and Save Changes above Back.
@@ -614,6 +615,61 @@ namespace Blocks.Gameplay.Core
             if (next < 0 || next >= m_RowsInOrder.Length) return;
 
             m_RowsInOrder[next].Focus();
+        }
+
+        // ----- Show FPS checkbox (2026-12-11) -----
+
+        /// <summary>
+        /// Label + checkbox, lined up with the dropdown rows. A ticks it (no edit mode); Up / Down move along the rows,
+        /// Right goes to Save Changes like the dropdowns, Left does nothing. Handlers are closures over this toggle.
+        /// </summary>
+        private Toggle AddToggleRow(VisualElement parent, string label, bool initial, System.Action<bool> onChanged)
+        {
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            row.style.marginBottom = 14;
+
+            var nameLabel = new Label(label);
+            nameLabel.style.color = Color.white;
+            nameLabel.style.fontSize = 16;
+            nameLabel.style.width = 160;
+            row.Add(nameLabel);
+
+            var toggle = new Toggle();
+            toggle.SetValueWithoutNotify(initial);
+            toggle.style.paddingLeft = 4;
+            toggle.style.paddingRight = 4;
+            toggle.style.paddingTop = 2;
+            toggle.style.paddingBottom = 2;
+            toggle.style.backgroundColor = Color.clear;
+            toggle.RegisterCallback<FocusInEvent>(_ => toggle.style.backgroundColor = FocusedBackground);
+            toggle.RegisterCallback<FocusOutEvent>(_ => toggle.style.backgroundColor = Color.clear);
+            toggle.RegisterValueChangedCallback(evt => onChanged(evt.newValue));
+
+            // A ticks it - handled here (and the Toggle's own default prevented) so it can't double-toggle.
+            toggle.RegisterCallback<NavigationSubmitEvent>(evt =>
+            {
+                evt.PreventDefault();
+                evt.StopPropagation();
+                if (IsEditing) return;
+                toggle.value = !toggle.value;
+                MenuUI.PlaySound(selectSound);
+            }, TrickleDown.TrickleDown);
+            toggle.RegisterCallback<NavigationMoveEvent>(evt =>
+            {
+                switch (evt.direction)
+                {
+                    case NavigationMoveEvent.Direction.Up: FocusAdjacentRow(toggle, -1); break;
+                    case NavigationMoveEvent.Direction.Down: FocusAdjacentRow(toggle, 1); break;
+                    case NavigationMoveEvent.Direction.Right: m_SaveButton.Focus(); break;
+                }
+                SuppressDefaultNavigation(evt);
+            }, TrickleDown.TrickleDown);
+            row.Add(toggle);
+
+            parent.Add(row);
+            return toggle;
         }
 
         // ----- Field of View slider -----
@@ -897,6 +953,7 @@ namespace Blocks.Gameplay.Core
             m_WindowedDropdown.SetValueWithoutNotify(m_WindowedDropdown.choices[WindowedIndexFromSettings(m_Settings)]);
             m_ShadowsDropdown.SetValueWithoutNotify(m_ShadowsDropdown.choices[ShadowIndexFromSettings(m_Settings)]);
             SetSliderWithoutNotify(m_FieldOfViewSlider, m_Settings.ClampedFieldOfView);
+            m_ShowFpsToggle.SetValueWithoutNotify(m_Settings.ShowFps);
         }
 
         private void SetSliderWithoutNotify(SliderInt slider, int value)

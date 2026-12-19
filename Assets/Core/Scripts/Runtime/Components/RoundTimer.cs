@@ -17,7 +17,8 @@ namespace Blocks.Gameplay.Core
     /// count down side by side. The round ends when the round timer hits 0, or as soon as every player has
     /// reached the end point.
     ///
-    /// FINISHING: a player touching a <see cref="PlayerEndPoint"/> is finished for the round: they earn
+    /// FINISHING: a player who touches a <see cref="PlayerEndPoint"/> is asked "End Round Early?" (2026-12-17, InGameMenu -
+    /// showing <see cref="CurrentFinishBonus"/>); on Yes they're finished for the round: they earn
     /// Bonus Points Per Second (rule, 10 by default) for every whole second left on the bonus timer (what
     /// the HUD shows), fade out (<see cref="PlayerFinishFade"/>), can't move, and can't wager any more.
     ///
@@ -145,6 +146,12 @@ namespace Blocks.Gameplay.Core
 
         /// <summary>Points per whole second left on the bonus timer when reaching the end point.</summary>
         public int BonusPointsPerSecond => Rules.BonusPointsPerSecond;
+
+        /// <summary>
+        /// What reaching the end point would pay right now: whole seconds left on the bonus timer x <see cref="BonusPointsPerSecond"/>
+        /// (exactly what <see cref="ReportFinishedRpc"/> awards) - the "End Round Early?" question shows it (2026-12-17).
+        /// </summary>
+        public int CurrentFinishBonus => Mathf.CeilToInt(BonusTimeRemaining) * BonusPointsPerSecond;
 
         private HostGameRulesData Rules => m_Rules ??= MatchRules.Get(gameRulesConfig);
 

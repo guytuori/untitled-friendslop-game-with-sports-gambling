@@ -11,8 +11,9 @@ namespace Blocks.Gameplay.Core
     /// CHALLENGES (reworked 2026-10-17 - "more points coming into the economy"):
     ///   - Every player can complete every challenge once per round, and any number of players can be in the
     ///     same challenge at the same time. Nobody "owns" a challenge any more.
-    ///   - Completing one is worth a flat amount by size (ChallengeCourse.Points: 150 for a 16, 400 for a 32,
-    ///     since 2026-10-30) - no time or death pars.
+    ///   - Completing one is worth a flat amount by size (ChallengeCourse.Points: 120 for a 16, 300 for a 32 since
+    ///     2026-12-13) plus a point for every second left on the bonus timer (ChallengeCourse.TimeBonusPointsPerSecond) -
+    ///     no death pars.
     ///     Going fast just leaves more time for other challenges. Dying still costs the death penalty, as it
     ///     does anywhere.
     ///   - A run starts by passing through the challenge's start flag and ends at its end flag - see
@@ -49,7 +50,7 @@ namespace Blocks.Gameplay.Core
         public static event Action<ulong, bool> PlayerChallengeStateChanged;
 
         /// <summary>Raised on every client when a player completes a challenge: (player, course index, points awarded).</summary>
-        public static event Action<ulong, int, int> ChallengeCompleted;
+        public static event Action<ulong, int, int, int> ChallengeCompleted; // player, course, total points, of which from the bonus timer
 
         /// <summary>Raised on every client when a player's completion earned the team a challenge's time bonus: (player, course index, seconds).</summary>
         public static event Action<ulong, int, int> TimeBonusAwarded;
@@ -167,11 +168,20 @@ namespace Blocks.Gameplay.Core
             if (!wasRunning) Debug.Log($"[ChallengeManager] Player {player} completed challenge {courseIndex} without a recorded start (master change?) - awarding it anyway.", this);
 
             // The practice score only counts pickups - except Practice Map with "Populate Challenges", which scores them as normal.
-            int points = PracticeMode.IsActive && !PracticeMode.PopulatedChallenges ? 0 : course.Points;
+            bool scores = !(PracticeMode.IsActive && !PracticeMode.PopulatedChallenges);
+            int points = scores ? course.Points : 0;
+            // Plus a point per second left on the bonus timer (2026-12-13), whole seconds as shown on the HUD.
+            int timePoints = scores && RoundTimer.Instance != null
+                ? Mathf.CeilToInt(Mathf.Max(0f, RoundTimer.Instance.BonusTimeRemaining)) * ChallengeCourse.TimeBonusPointsPerSecond
+                : 0;
             PlayerScore score = GetPlayerScore(player);
-            if (score != null) points *= score.PointsMultiplier; // Slippery / Gravity Boots: double
-            if (points != 0) score?.AddScore(points);
-            ChallengeCompletedRpc((int)player, courseIndex, points);
+            if (score != null)
+            {
+                points *= score.PointsMultiplier; // Slippery / Gravity Boots: double
+                timePoints *= score.PointsMultiplier;
+            }
+            if (points + timePoints != 0) score?.AddScore(points + timePoints);
+            ChallengeCompletedRpc((int)player, courseIndex, points, timePoints);
 
             // The time bonus (2026-12-07): the first completion of this challenge by anyone on the team puts time back on
             // the round clock. Decided here, as completions arrive (one at a time), so of two players who ran it together
@@ -217,10 +227,11 @@ namespace Blocks.Gameplay.Core
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void ChallengeCompletedRpc(int playerId, int courseIndex, int points)
+        private void ChallengeCompletedRpc(int playerId, int courseIndex, int points, int timePoints)
         {
-            PointsBreakdown.Add(playerId, PointsSource.Challenges, points); // Game Results' "★ FROM CHALLENGES"
-            ChallengeCompleted?.Invoke((ulong)playerId, courseIndex, points);
+            PointsBreakdown.Add(playerId, PointsSource.Challenges, points);     // Game Results' "★ FROM CHALLENGES"
+            PointsBreakdown.Add(playerId, PointsSource.BonusTime, timePoints);  // ... and "★ FROM BONUS TIME" (the bonus-timer part)
+            ChallengeCompleted?.Invoke((ulong)playerId, courseIndex, points + timePoints, timePoints);
         }
 
         /// <summary>Master client only: whether this player is in the middle of a challenge run.</summary>

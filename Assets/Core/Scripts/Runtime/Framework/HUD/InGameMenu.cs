@@ -33,6 +33,13 @@ namespace Blocks.Gameplay.Core
     /// challenge swaps it in place too (and the practice map, for the other size) - only if that can't be
     /// done does it start a fresh run through the Single Player menu (see <see cref="Restart"/>).
     ///
+    /// END ROUND EARLY? (2026-12-17, rounds only - not practice): touching the end flag (PlayerEndPoint) asks "End Round
+    /// Early?" with the bonus they'd get - "(You'll receive 120 bonus ★)", counting down live with the bonus timer. No is
+    /// focused; Yes is off for its first <see cref="EndRoundYesDelaySeconds"/> second, so nobody ends their round by
+    /// accident (and there's a moment to weigh it up). Yes finishes the player (RoundTimer.ReportLocalPlayerFinished); No,
+    /// B, Esc or Start closes it and they carry on - they're asked again only after stepping away from the flag and coming
+    /// back. It closes by itself if the round ends meanwhile. Gameplay input is blocked while it's up, as for the menu.
+    ///
     /// REPLAY GHOSTS (2026-12-10): finishing a run with a new record asks "New Record! Save Replay Ghost?" - Yes (focused)
     /// saves it (<see cref="ReplayGhosts.SavePending"/>); No asks "Are you sure?" - Do Not Save / Save the Replay Ghost
     /// (focused), both off for <see cref="ConfirmDelaySeconds"/> so mashing can't throw a record away. B / Esc on the first
@@ -41,6 +48,19 @@ namespace Blocks.Gameplay.Core
     public class InGameMenu : MonoBehaviour
     {
         public const float ConfirmDelaySeconds = 2f;
+
+        /// <summary>"End Round Early?": Yes is off for this long (2026-12-17).</summary>
+        public const float EndRoundYesDelaySeconds = 1f;
+
+        /// <summary>"End Round Early?": the No button ignores presses this soon after it opens (see OnEndRoundNo).</summary>
+        private const float EndRoundNoGraceSeconds = 0.4f;
+
+        /// <summary>
+        /// The end flag was touched in a round (PlayerEndPoint): ask "End Round Early?". False if it can't be asked right now
+        /// (the Esc menu, a settings screen or the chat is up, the round's countdown, or it's already showing) - the end
+        /// point tries again while the player is still touching it.
+        /// </summary>
+        public static bool TryAskEndRoundEarly() => s_Instance != null && s_Instance.AskEndRoundEarly();
         private const string MainMenuSceneName = "MainMenu";
         private const string SinglePlayerSceneName = "SinglePlayer";
 
@@ -64,6 +84,7 @@ namespace Blocks.Gameplay.Core
             Suppressed = suppressed;
             if (!suppressed || s_Instance == null || !IsOpen) return;
             if (SettingsOverlay.IsOpen || s_Instance.m_Finished || s_Instance.m_Leaving || s_Instance.m_GhostAsking) return;
+            if (s_Instance.m_EndRoundAsking) { s_Instance.CloseEndRound(); return; }
             if (s_Instance.m_Picker != null && s_Instance.m_Picker.IsOpen) s_Instance.ClosePicker();
             s_Instance.Close();
         }
@@ -119,6 +140,15 @@ namespace Blocks.Gameplay.Core
         private bool m_GhostAsking;
         private bool m_GhostQuestionPending; // a record came in while a settings screen was up
         private bool m_FinishAfterGhost;      // the end point was reached (or "Retry Challenge?" was up) during the question
+
+        // Rounds: "End Round Early?" (2026-12-17).
+        private VisualElement m_EndRoundPanel;
+        private StarLabel m_EndRoundBonusLabel;
+        private Button m_EndRoundYesButton;
+        private Button m_EndRoundNoButton;
+        private bool m_EndRoundAsking;
+        private float m_EndRoundYesAt;
+        private int m_EndRoundShownBonus = -1;
 
         /// <summary>Ignore back presses this soon after opening (the press that opened the menu).</summary>
         private const float OpenGraceSeconds = 0.2f;
@@ -256,6 +286,130 @@ namespace Blocks.Gameplay.Core
             m_Overlay.Add(m_SettingsPanel);
 
             if (m_ChallengeMode) BuildChallengeUI();
+            else BuildEndRoundUI();
+        }
+
+        /// <summary>Rounds: the "End Round Early?" box (2026-12-17).</summary>
+        private void BuildEndRoundUI()
+        {
+            m_EndRoundPanel = MakePanel("End Round Early?");
+            m_EndRoundBonusLabel = new StarLabel("", Justify.Center);
+            m_EndRoundBonusLabel.style.color = new Color(1f, 0.85f, 0.35f);
+            m_EndRoundBonusLabel.style.fontSize = 20;
+            m_EndRoundBonusLabel.style.marginBottom = 14;
+            m_EndRoundBonusLabel.style.flexWrap = Wrap.NoWrap;
+            m_EndRoundPanel.Add(m_EndRoundBonusLabel);
+
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.justifyContent = Justify.Center;
+            m_EndRoundYesButton = MenuUI.MakeButton("Yes", OnEndRoundYes, null, 160f);
+            m_EndRoundNoButton = MenuUI.MakeButton("No", OnEndRoundNo, null, 160f);
+            m_EndRoundYesButton.style.marginRight = 10;
+            m_EndRoundNoButton.style.marginLeft = 10;
+            row.Add(m_EndRoundYesButton);
+            row.Add(m_EndRoundNoButton);
+            m_EndRoundPanel.Add(row);
+            m_EndRoundPanel.style.display = DisplayStyle.None;
+            m_Overlay.Add(m_EndRoundPanel);
+        }
+
+        private bool AskEndRoundEarly()
+        {
+            if (m_EndRoundPanel == null || m_Leaving || IsOpen || m_EndRoundAsking) return false;
+            if (SettingsOverlay.IsOpen || Suppressed || ChatOverlay.CapturesInput) return false;
+            RoundTimer round = RoundTimer.Instance;
+            if (round == null || !round.IsPlaying || round.LocalPlayerFinished) return false;
+
+            m_EndRoundAsking = true;
+            IsOpen = true;
+            m_OpenedTime = Time.unscaledTime;
+            CoreInputHandler.SetGameplayInputBlocked(true);
+            UnityEngine.Cursor.lockState = CursorLockMode.None;
+            UnityEngine.Cursor.visible = true;
+
+            StopYesDelay();
+            m_ConfirmAction = null;
+            m_MenuPanel.style.display = DisplayStyle.None;
+            m_ConfirmPanel.style.display = DisplayStyle.None;
+            m_SettingsPanel.style.display = DisplayStyle.None;
+            m_EndRoundShownBonus = -1;
+            RefreshEndRound();
+            m_EndRoundYesAt = Time.unscaledTime + EndRoundYesDelaySeconds;
+            m_EndRoundYesButton.SetEnabled(false);
+            m_EndRoundYesButton.focusable = false;
+            m_EndRoundYesButton.text = Loc.F("Yes ({0})", Mathf.CeilToInt(EndRoundYesDelaySeconds));
+            m_EndRoundPanel.style.display = DisplayStyle.Flex;
+            m_Overlay.style.display = DisplayStyle.Flex;
+            MenuUI.FocusFirst(m_EndRoundNoButton); // No is the safe default
+            return true;
+        }
+
+        /// <summary>Every frame while it's up: the live bonus, Yes coming on after its second, and closing if the round's over.</summary>
+        private void RefreshEndRound()
+        {
+            RoundTimer round = RoundTimer.Instance;
+            if (round == null || !round.IsPlaying || round.LocalPlayerFinished)
+            {
+                CloseEndRound();
+                return;
+            }
+
+            int bonus = round.CurrentFinishBonus;
+            if (bonus != m_EndRoundShownBonus)
+            {
+                m_EndRoundShownBonus = bonus;
+                m_EndRoundBonusLabel.text = Loc.F("(You'll receive {0} bonus ★)", bonus);
+            }
+
+            if (!m_EndRoundYesButton.enabledSelf)
+            {
+                float left = m_EndRoundYesAt - Time.unscaledTime;
+                if (left > 0f)
+                {
+                    m_EndRoundYesButton.text = Loc.F("Yes ({0})", Mathf.CeilToInt(left));
+                }
+                else
+                {
+                    m_EndRoundYesButton.text = "Yes";
+                    m_EndRoundYesButton.focusable = true;
+                    m_EndRoundYesButton.SetEnabled(true);
+                }
+            }
+        }
+
+        private void OnEndRoundYes()
+        {
+            if (!m_EndRoundAsking || Time.unscaledTime < m_EndRoundYesAt) return;
+            RoundTimer round = RoundTimer.Instance;
+            CloseEndRound();
+            if (round != null) round.ReportLocalPlayerFinished();
+        }
+
+        /// <summary>
+        /// The No button. Not in the box's first <see cref="EndRoundNoGraceSeconds"/>: a player still mashing Jump (Space /
+        /// gamepad A, which also press the focused button) as they reach the flag would otherwise wave it away unseen.
+        /// </summary>
+        private void OnEndRoundNo()
+        {
+            if (Time.unscaledTime - m_OpenedTime < EndRoundNoGraceSeconds) return;
+            CloseEndRound();
+        }
+
+        /// <summary>No (or B / Esc / Start): back to the game. The end point asks again once the player has stepped away and come back.</summary>
+        private void CloseEndRound()
+        {
+            if (!m_EndRoundAsking) return;
+            m_EndRoundAsking = false;
+            m_EndRoundPanel.style.display = DisplayStyle.None;
+            IsOpen = false;
+            m_Overlay.style.display = DisplayStyle.None;
+            m_Overlay.panel?.focusController?.focusedElement?.Blur();
+            CoreInputHandler.SetGameplayInputBlocked(false);
+
+            bool bettingOpen = ChallengeManager.Instance != null && ChallengeManager.Instance.IsBettingWindowActive;
+            UnityEngine.Cursor.lockState = bettingOpen ? CursorLockMode.None : CursorLockMode.Locked;
+            UnityEngine.Cursor.visible = bettingOpen;
         }
 
         /// <summary>Practice Challenges: the "Retry Challenge?" box and the challenge list.</summary>
@@ -346,6 +500,12 @@ namespace Blocks.Gameplay.Core
             if (m_Leaving) return;
             if (ChatOverlay.SwallowsMenu) return; // the chat is open, or that Esc / Start just closed it
             if (Suppressed && !IsOpen) return; // the round's countdown
+            if (m_EndRoundAsking)
+            {
+                // "End Round Early?": Start means No (Esc does too, through the UI's Cancel - see BuildUI / Update).
+                if (!(control is KeyControl escKey && escKey.keyCode == Key.Escape)) CloseEndRound();
+                return;
+            }
             if (m_Finished || m_GhostAsking || (m_Picker != null && m_Picker.IsOpen)) return; // pick something (or B / Esc out of the list)
             if (SettingsOverlay.IsOpen) return; // a settings screen is up - its own Back closes it
 
@@ -374,6 +534,7 @@ namespace Blocks.Gameplay.Core
             m_ConfirmPanel.style.display = DisplayStyle.None;
             m_SettingsPanel.style.display = DisplayStyle.None;
             if (m_MusicPanel != null) m_MusicPanel.style.display = DisplayStyle.None;
+            if (m_EndRoundPanel != null) m_EndRoundPanel.style.display = DisplayStyle.None;
             m_MenuPanel.style.display = DisplayStyle.Flex;
             m_Overlay.style.display = DisplayStyle.Flex;
             MenuUI.FocusFirst(m_FirstButton);
@@ -400,6 +561,8 @@ namespace Blocks.Gameplay.Core
         private void Update()
         {
             if (!IsOpen || m_Leaving) return;
+            if (m_EndRoundAsking) RefreshEndRound();
+            if (!IsOpen) return;
             if (Time.unscaledTime - m_OpenedTime < OpenGraceSeconds) return;
 
             bool back = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
@@ -452,6 +615,11 @@ namespace Blocks.Gameplay.Core
         private void Back()
         {
             if (m_Leaving) return;
+            if (m_EndRoundAsking)
+            {
+                CloseEndRound(); // B / Esc = No
+                return;
+            }
             if (m_GhostAsking)
             {
                 // "Save Replay Ghost?": B / Esc is No (which asks again, with its delay). "Are you sure?" needs an answer.

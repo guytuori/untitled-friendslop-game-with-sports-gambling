@@ -88,7 +88,7 @@ namespace Blocks.Gameplay.Core
         {
             MenuUI.SetupRoot(root);
             root.style.justifyContent = Justify.FlexStart;
-            MenuUI.AddSmallLogo(root, titleImage);
+            // No small logo (2026-12-11): the room goes to the Predictions Market.
 
             NetworkRunner marketRunner = Runner;
             m_MarketMode = MatchProgress.HasResults && MatchProgress.LastPassed
@@ -137,18 +137,31 @@ namespace Blocks.Gameplay.Core
             }
 
             m_Prompt = MakeLabel(m_MarketMode ? Loc.T("Buy a prediction, or choose No Purchase, when you're ready for the next round") : "Press any key to go to the next round", 18, Color.white, bold: false);
-            m_Prompt.style.position = Position.Absolute;
-            m_Prompt.style.bottom = 90;
-            m_Prompt.style.left = 0;
-            m_Prompt.style.right = 0;
-            root.Add(m_Prompt);
-
             m_ReadyLabel = MakeLabel("", 16, new Color(0.8f, 0.8f, 0.8f), bold: false);
-            m_ReadyLabel.style.position = Position.Absolute;
-            m_ReadyLabel.style.bottom = 60;
-            m_ReadyLabel.style.left = 0;
-            m_ReadyLabel.style.right = 0;
-            root.Add(m_ReadyLabel);
+            if (m_MarketMode && m_Market != null)
+            {
+                // Small, under the market's buttons (2026-12-11) - full width at the bottom it ran under the cards.
+                m_Prompt.style.fontSize = 13;
+                m_Prompt.style.whiteSpace = WhiteSpace.Normal;
+                m_Prompt.style.marginTop = 4;
+                m_ReadyLabel.style.fontSize = 13;
+                m_Market.AddFooter(m_Prompt);
+                m_Market.AddFooter(m_ReadyLabel);
+            }
+            else
+            {
+                m_Prompt.style.position = Position.Absolute;
+                m_Prompt.style.bottom = 90;
+                m_Prompt.style.left = 0;
+                m_Prompt.style.right = 0;
+                root.Add(m_Prompt);
+
+                m_ReadyLabel.style.position = Position.Absolute;
+                m_ReadyLabel.style.bottom = 60;
+                m_ReadyLabel.style.left = 0;
+                m_ReadyLabel.style.right = 0;
+                root.Add(m_ReadyLabel);
+            }
 
             RefreshReady();
         }
@@ -163,9 +176,9 @@ namespace Blocks.Gameplay.Core
 
             VisualElement holder = m_Market.Root;
             holder.style.position = Position.Absolute;
-            holder.style.top = Length.Percent(20);
+            holder.style.top = Length.Percent(3);
             holder.style.left = Length.Percent(38);
-            holder.style.right = Length.Percent(18);
+            holder.style.right = MarketPhone.Width + 32f; // clear of the phone (bottom right)
             root.Add(holder);
 
             m_Phone = new MarketPhone(runner.LocalPlayer.PlayerId);

@@ -33,7 +33,7 @@ namespace Blocks.Gameplay.Core
         /// <summary>A balance beam - see <see cref="BalanceBeam"/> and BalanceBeamAbility.</summary>
         BalanceBeam,
 
-        /// <summary>A grindable rail - see <see cref="GrindRail"/> and GrindRailAbility.</summary>
+        /// <summary>A grindable rail - see <see cref="GrindRail"/> and GrindRailAbility. (Energized rails are <see cref="EnergizedRail"/>, at the end.)</summary>
         GrindRail,
 
         /// <summary>A player spawn/respawn marker - see <see cref="PlayerSpawnPoint"/> and GameManager.</summary>
@@ -49,7 +49,10 @@ namespace Blocks.Gameplay.Core
         PlayerEndPoint,
 
         /// <summary>Water - see <see cref="WaterVolume"/>. No collider (you fall in); touching it kills you and you respawn on safe ground near where you went in, like the death plane. Added last so existing values keep their numbers.</summary>
-        Water
+        Water,
+
+        /// <summary>An energized rail - a <see cref="GrindRail"/> built the same way as GrindRail, plus an <see cref="EnergizedRail"/> marker: grinding it fills stamina instead of burning it (GrindRail2Ability). Added last so existing values keep their numbers.</summary>
+        EnergizedRail
     }
 
     /// <summary>

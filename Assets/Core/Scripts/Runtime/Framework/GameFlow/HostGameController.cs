@@ -498,6 +498,12 @@ namespace Blocks.Gameplay.Core
             nameLabel.style.fontSize = 16;
             nameLabel.style.width = LabelWidth;
             nameLabel.style.flexShrink = 0;
+            // The same box either way (2026-12-11): a plain Label has the theme's own margin and padding and the star
+            // name's row holder had none, so the PICKUP row's dropdown sat a few pixels left of the others.
+            nameLabel.style.marginLeft = 0;
+            nameLabel.style.marginRight = 0;
+            nameLabel.style.paddingLeft = 0;
+            nameLabel.style.paddingRight = 0;
             row.Add(nameLabel);
 
             parent.Add(row);

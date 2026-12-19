@@ -690,10 +690,12 @@ namespace Blocks.Gameplay.Core
             {
                 if (!TryPickSpawn(out Transform pick)) return null;
 
-                // Start facing the course (towards the nearest end point), like a spawning player.
+                // Start facing the way a spawning player does: the map's setting (MapSpawnFacing), else towards the
+                // nearest end point.
                 Vector3 spawn = pick.position;
                 float yaw = pick.eulerAngles.y;
-                if (PlayerEndPoint.TryGetNearest(spawn, out Vector3 end))
+                if (MapSpawnFacing.TryGet(spawn, out Quaternion mapFacing)) yaw = mapFacing.eulerAngles.y;
+                else if (PlayerEndPoint.TryGetNearest(spawn, out Vector3 end))
                 {
                     Vector3 to = end - spawn;
                     to.y = 0f;

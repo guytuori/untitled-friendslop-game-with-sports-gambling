@@ -159,6 +159,9 @@ namespace Blocks.Gameplay.Core
         /// </summary>
         public bool Shadows = false;
 
+        /// <summary>SHOW FPS (2026-12-11): a small frames-per-second number in the top-right corner, always (FpsCounter). Off by default.</summary>
+        public bool ShowFps = false;
+
         /// <summary>
         /// LEGACY (2026-11-13): Default Zoom moved to Settings > Gameplay (<see cref="GameplaySettingsData.DefaultZoom"/>).
         /// Still read once so an older settings.json's choice carries over, and kept as it was when Graphics is saved.
@@ -172,7 +175,8 @@ namespace Blocks.Gameplay.Core
     /// The Gameplay Settings screen (Settings > Gameplay, added 2026-10-12). Read at runtime through
     /// <see cref="GameplaySettings"/>.
     ///   - Language: an <see cref="Loc"/> language code ("en", "es", "it", "fr", "de", "pt"). English default.
-    ///   - ShowDisplayNames: moved here from Change Profile - off shows other players as "Player 1", ...
+    ///   - ShowDisplayNames: moved here from Change Profile - off shows other players as "Player 1", ... On screen it's
+    ///     Hide Display Names since 2026-12-11 (ticked = this off), so the default (names shown) is unticked.
     ///   - MatureLanguageFilter: bad words in player names show as *** (NameFilter.Mask). On by default.
     ///   - ArachnophobiaMode / ArachnophiliaMode: never both on. Since 2026-12-01 there are no spiders unless a player opts
     ///     in: ArachnophiliaMode shows every player as Arachne on this player's screen only (CharacterCatalog.

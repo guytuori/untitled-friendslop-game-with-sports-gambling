@@ -183,6 +183,27 @@ namespace Blocks.Gameplay.Core
             return template.IsSeconds ? $"{count / 10}.{count % 10}s / {offer.Target}s" : $"{count} / {offer.Target}";
         }
 
+        /// <summary>
+        /// The market cards' perfect-information line (2026-12-14): "So far: 180 / 600 · On pace for 540" - the team's
+        /// count, the target, and where the team's rate per round so far (per play of the map, for a map's own wager)
+        /// puts it by the end of the game.
+        /// </summary>
+        public static string PaceText(Offer offer)
+        {
+            WagerCatalog.Template template = TemplateOf(offer);
+            if (template == null) return "";
+            int count = TeamCount(template.stat);
+            bool mapOnly = !string.IsNullOrEmpty(template.mapId);
+            int total = TotalRounds(HostGameRules.Current);
+            int played = mapOnly ? TimesPlayed(template.mapId) : MatchStats.Rounds.Count;
+            int plays = Mathf.Max(mapOnly ? MatchLayout.PlannedPlays(template.mapId, total) : total, Mathf.Max(1, played));
+            float pace = played > 0 ? (float)count / played * plays : count;
+            string paceText = template.IsSeconds
+                ? (pace / 10f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "s"
+                : Mathf.RoundToInt(pace).ToString();
+            return Loc.F("So far: {0} · On pace for {1}", ProgressText(offer), paceText);
+        }
+
         /// <summary>A wager someone bought, for the Final Results screen.</summary>
         public struct Settled
         {

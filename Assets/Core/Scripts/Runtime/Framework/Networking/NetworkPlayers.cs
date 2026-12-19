@@ -66,7 +66,7 @@ namespace Blocks.Gameplay.Core
 
         /// <summary>
         /// The player's display name, or "Player N" if they have none (yet) - or if this player has turned
-        /// off Show Display Names on the Change Profile screen (your own name is always shown to you).
+        /// on Hide Display Names in Gameplay Settings (your own name is always shown to you).
         /// </summary>
         public static string GetDisplayName(ulong clientId)
         {
@@ -76,14 +76,12 @@ namespace Blocks.Gameplay.Core
             return Loc.F("Player {0}", GetPlayerNumber(clientId));
         }
 
-        /// <summary>"Player 1: Name", or just "Player 1" when there's no name to show (see <see cref="GetDisplayName"/>).</summary>
-        public static string GetPlayerLabel(ulong clientId)
-        {
-            int number = GetPlayerNumber(clientId);
-            string name = GetDisplayName(clientId);
-            string numbered = Loc.F("Player {0}", number);
-            return name == numbered ? numbered : $"{numbered}: {name}";
-        }
+        /// <summary>
+        /// How a player is labelled in the lobby, the HUD and the results: just their name since 2026-12-11 (it was
+        /// "Player 1: Name") - or "Player 1" when they have none or this player ticked Hide Display Names (see
+        /// <see cref="GetDisplayName"/>).
+        /// </summary>
+        public static string GetPlayerLabel(ulong clientId) => GetDisplayName(clientId);
 
         /// <summary>
         /// 1-based position of the player in the session, in join order - the "N" in "Player N". The same

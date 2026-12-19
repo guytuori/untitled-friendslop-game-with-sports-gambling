@@ -38,6 +38,9 @@ namespace Blocks.Gameplay.Core
         // Cooldown timer to prevent jump spamming and erratic behavior
         private float m_JumpCooldown;
 
+        /// <summary>No jump cooldown running (CoreMovement only starts an ice jump's wind-up when a jump would follow).</summary>
+        public bool Ready => m_JumpCooldown <= 0f;
+
         #endregion
 
         #region Public Methods
@@ -68,9 +71,10 @@ namespace Blocks.Gameplay.Core
             }
 
             // Check if we can jump (grounded and passed landing cooldown)
-            // (Or just off an edge - coyote time, 2026-11-08. A buffered landing jump arrives once grounded.)
-            bool canJump = (m_Motor.IsGrounded || m_Motor.InCoyoteTime() || Time.time < m_Motor.TimeLastGrounded)
-                           && m_Motor.TimeSinceLanded >= landingCooldown;
+            // (Or just off an edge - coyote time, 2026-11-08. A buffered landing jump arrives once grounded. An ice jump
+            // whose wind-up just ended goes even if the player slid off an edge meanwhile - 2026-12-17, IceJumpDue.)
+            bool canJump = (m_Motor.IsGrounded || m_Motor.InCoyoteTime() || Time.time < m_Motor.TimeLastGrounded || m_Motor.IceJumpDue)
+                           && (m_Motor.TimeSinceLanded >= landingCooldown || m_Motor.IceJumpDue);
 
             // Check conditions for performing a jump:
             // 1. A jump has been requested via CoreMovement

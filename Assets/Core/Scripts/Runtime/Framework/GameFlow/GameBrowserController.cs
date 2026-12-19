@@ -213,11 +213,13 @@ namespace Blocks.Gameplay.Core
             words.style.paddingLeft = 0;
             words.style.paddingRight = 0;
             words.style.whiteSpace = WhiteSpace.NoWrap;
+            words.style.fontSize = 15; // set on the label itself, like MakeCell - the theme's label size beats the cell's inherited one (2026-12-13)
             cell.Add(words);
 
             var star = new StarLabel(StarLabel.Token);
             star.style.marginLeft = 3;
             star.style.flexShrink = 0;
+            star.style.fontSize = 15;
             cell.Add(star);
             return cell;
         }
@@ -248,6 +250,13 @@ namespace Blocks.Gameplay.Core
             label.style.marginLeft = 0;
             label.style.marginRight = 4;
             label.style.paddingLeft = 0;
+            // The full row height, text centred in it (2026-12-13): inside a row Button the label came out shorter than
+            // its text and the overflow clip cut the tops off the letters.
+            label.style.height = Length.Percent(100);
+            label.style.marginTop = 0;
+            label.style.marginBottom = 0;
+            label.style.paddingTop = 0;
+            label.style.paddingBottom = 0;
             return label;
         }
 
@@ -340,6 +349,8 @@ namespace Blocks.Gameplay.Core
                 row.style.marginBottom = 1;
                 row.style.paddingLeft = 8;
                 row.style.paddingRight = 8;
+                row.style.paddingTop = 0;
+                row.style.paddingBottom = 0;
 
                 var cells = new List<Label>(Columns.Length);
                 foreach (Column column in Columns)

@@ -169,19 +169,7 @@ namespace Blocks.Gameplay.Core
                 OnBackClicked();
             });
 
-            if (titleImage != null)
-            {
-                var title = new Image { image = titleImage, scaleMode = ScaleMode.ScaleToFit };
-                // Same small top-center logo treatment as ChangeKeybindingsController - see that class's
-                // BuildUI for why this box (rather than the other screens' 99%/99%) is what produces it.
-                title.style.position = Position.Absolute;
-                title.style.top = 20;
-                title.style.left = Length.Percent(50);
-                title.style.translate = new Translate(Length.Percent(-50), 0);
-                title.style.width = Length.Percent(22);
-                title.style.height = Length.Percent(22);
-                root.Add(title);
-            }
+            // No small logo (2026-12-11): it was mostly covered and took room from the settings.
 
             // Slider column, centered in the screen - there's no long list to fit here the way Change
             // Keybindings has, so simple absolute-centering is enough.

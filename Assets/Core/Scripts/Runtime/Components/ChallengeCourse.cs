@@ -57,10 +57,17 @@ namespace Blocks.Gameplay.Core
         public ChallengeDefinition Definition { get; private set; }
 
         /// <summary>Points for completing a 16x16 challenge (any of them - set by size since 2026-10-30).</summary>
-        public const int PointsFor16 = 150; // 100 -> 150 (2026-11-15): more points in the economy
+        public const int PointsFor16 = 120; // 100 -> 150 (2026-11-15) -> 120 (2026-12-13, plus the bonus timer below)
 
         /// <summary>Points for completing a 32x32 challenge.</summary>
-        public const int PointsFor32 = 400; // 250 -> 400 (2026-11-15)
+        public const int PointsFor32 = 300; // 250 -> 400 (2026-11-15) -> 300 (2026-12-13)
+
+        /// <summary>
+        /// On top of <see cref="Points"/> (2026-12-13): this many points for every whole second left on the round's bonus
+        /// timer when the challenge is completed (as shown on the HUD) - so the bonus timer matters all round, not just at
+        /// the end point. 1:25 left on a 16 = 120 + 85.
+        /// </summary>
+        public const int TimeBonusPointsPerSecond = 1;
 
         /// <summary>
         /// Points for completing it: by size - <see cref="PointsFor16"/> or <see cref="PointsFor32"/> - the same
