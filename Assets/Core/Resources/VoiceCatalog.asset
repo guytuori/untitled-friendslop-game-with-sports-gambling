@@ -33,6 +33,8 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 70fddf9a213e6b1469acea9ffab4d3a8, type: 3}
   - id: four
     clip: {fileID: 8300000, guid: bd415f1a591c1854582b93ab6cd733fd, type: 3}
+  - id: game_winner_is
+    clip: {fileID: 8300000, guid: f51f7e84cf134f647a04ee0bf2e83ed3, type: 3}
   - id: invasion_mothership_filter
     clip: {fileID: 8300000, guid: 11c39a26e0eecea499e8ca7d14f5edbd, type: 3}
   - id: last_stop_filter
@@ -45,8 +47,42 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 52325fd944d585541bd723c4d21bf65c, type: 3}
   - id: parkour_predictions_title
     clip: {fileID: 8300000, guid: 0c9ded9aaed94b44292f3db5fcfbdd37, type: 3}
+  - id: player01
+    clip: {fileID: 8300000, guid: e6bc278fc5ebcd042b2bd004650ecd35, type: 3}
+  - id: player02
+    clip: {fileID: 8300000, guid: 50dea6f298a9a4141971e51012ecfaad, type: 3}
+  - id: player03
+    clip: {fileID: 8300000, guid: c715b56e30402da4782b16a6c3a1568c, type: 3}
+  - id: player04
+    clip: {fileID: 8300000, guid: f04b3f60317515747bdd5687ee8b2efe, type: 3}
+  - id: player05
+    clip: {fileID: 8300000, guid: 8305da483c948e5488f030b0221b3a1c, type: 3}
+  - id: player06
+    clip: {fileID: 8300000, guid: 7d58ac1163448f4479e81e904bfd9c51, type: 3}
+  - id: player07
+    clip: {fileID: 8300000, guid: 986f2bfd5405ad64fae1eeddff1a584c, type: 3}
+  - id: player08
+    clip: {fileID: 8300000, guid: 5441b002b684b25498f3f30b88d5b298, type: 3}
+  - id: player09
+    clip: {fileID: 8300000, guid: aa816e0debfe42c45ae05bba54089d3b, type: 3}
+  - id: player10
+    clip: {fileID: 8300000, guid: 5b7c96ddfef69f648a53d32904f369bc, type: 3}
+  - id: player11
+    clip: {fileID: 8300000, guid: c96333bf38445d84b884d49cda68d948, type: 3}
+  - id: player12
+    clip: {fileID: 8300000, guid: cc1e81235d17f7749baf37b075093fb5, type: 3}
+  - id: player13
+    clip: {fileID: 8300000, guid: 030361fc73805fd499f53abce05fce93, type: 3}
+  - id: player14
+    clip: {fileID: 8300000, guid: 82240a5047e194f4db8b4741e9e872e9, type: 3}
+  - id: player15
+    clip: {fileID: 8300000, guid: cdc5dde1cd9afd546a3047f3842413e2, type: 3}
+  - id: player16
+    clip: {fileID: 8300000, guid: 5cb53162fbb5fb74d92b83af3675e6b9, type: 3}
   - id: random_filter
     clip: {fileID: 8300000, guid: f16c13e74a4d9414c9cef4cfb2523aa1, type: 3}
+  - id: round_winner_is
+    clip: {fileID: 8300000, guid: d20407ded5b81a847aa3cdaae78e2a2b, type: 3}
   - id: sea_base_filter
     clip: {fileID: 8300000, guid: 7c5f355662c962b4c9d217efc8e13191, type: 3}
   - id: the_spellevator_filter

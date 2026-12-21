@@ -190,6 +190,9 @@ GameObject:
   - component: {fileID: 7646443965227562787}
   - component: {fileID: 3563004876585452367}
   - component: {fileID: 1727502454434668296}
+  - component: {fileID: 4108771202760102590}
+  - component: {fileID: 4922583992839391225}
+  - component: {fileID: 7884766990006629884}
   m_Layer: 3
   m_Name: CorePlayer
   m_TagString: Player
@@ -310,6 +313,7 @@ MonoBehaviour:
   rotationSmoothTime: 0.1
   speedChangeRate: 25
   forceDecayRate: 5
+  maxSpeedRunMultiples: 5
   gravity: -30
   jumpHeight: 5
   variableJumpHeight: 1
@@ -318,6 +322,8 @@ MonoBehaviour:
   landingJumpWindow: 0.05
   bufferedJumpGrace: 0.08
   coyoteTime: 0.05
+  iceJumpDelay: 0.25
+  iceJumpMaxGrip: 0.5
   groundedOffset: -0.14
   groundedRadius: 0.28
   groundLayers:
@@ -641,6 +647,9 @@ MonoBehaviour:
   - {fileID: 1069646715921968806}
   - {fileID: 4329355585666520379}
   - {fileID: 7646443965227562787}
+  - {fileID: 4108771202760102590}
+  - {fileID: 4922583992839391225}
+  - {fileID: 7884766990006629884}
   - {fileID: 7182270174313902824}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &8341354711323544292
@@ -758,6 +767,101 @@ MonoBehaviour:
   jumpReducedControlSeconds: 0.2
   railTopPushSpeed: 5
   onJumpPressed: {fileID: 11400000, guid: 84375de8d548d4a43a42608cffd89549, type: 2}
+--- !u!114 &4108771202760102590
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1637903110319045308}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df5fd59c59b42e144981367795f14109, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.BalanceBeamAbility
+  beamCarefulSpeed: 1.5
+  tippingStrength: 2.5
+  minGustInterval: 0.15
+  maxGustInterval: 0.35
+  standingDriftFactor: 0.7
+  balanceControlRate: 2.2
+  fallOffPushForce: 3
+  fallOffHop: 2
+  reEntryCooldown: 5
+  barWorldWidth: 1.2
+  barWorldHeight: 0.14
+  indicatorWorldWidth: 0.06
+  headHeightOffset: 2.2
+  barBackgroundColor: {r: 0, g: 0, b: 0, a: 0.55}
+  indicatorSafeColor: {r: 1, g: 1, b: 1, a: 1}
+  indicatorDangerColor: {r: 1, g: 0.25, b: 0.2, a: 1}
+--- !u!114 &4922583992839391225
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1637903110319045308}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab84bcad1277f194ab024c9644366cae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.PoleGrabAbility
+  grabDetectionRange: 1
+  climbSpeedMultiplier: 0.5
+  shimmySpeedMultiplier: 0.5
+  staminaCostPerSecond: 8
+  jumpHeight: 2.2
+  jumpPushForce: 7
+  regrabCooldown: 0.25
+  poleAngleLowerBound: 50
+  poleAngleUpperBound: 125
+  onJumpPressed: {fileID: 11400000, guid: 84375de8d548d4a43a42608cffd89549, type: 2}
+  animationControls: {fileID: 0}
+  characterHeight: 2
+--- !u!114 &7884766990006629884
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1637903110319045308}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3059ff576b05e5442a365c1d1c610564, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.GrindRailAbility
+  maxSpeedMultiplier: 2.5
+  railAcceleration: 4
+  sprintAccelerationBonus: 4
+  minSpeedMultiplier: 0.5
+  entrySpeedMultiplier: 0.6
+  slopeSpeedInfluence: 6
+  rotateToSurfaceSpeed: 5
+  ambientTippingStrength: 1.2
+  minGustInterval: 0.2
+  maxGustInterval: 0.45
+  turnLeanStrength: 0.05
+  balanceControlRate: 2.5
+  fallOffPushForce: 3
+  fallOffHop: 2
+  sameRailReentryGuard: 0.2
+  snapDetectionRadius: 0.9
+  jumpOffHeightMultiplier: 1
+  launchOffSpeedMultiplier: 1
+  bonusMultiplierPerSecond: 0.2
+  momentumDecayDelay: 0.35
+  airborneMomentumDecayPerSecond: 1.2
+  onJumpPressed: {fileID: 11400000, guid: 84375de8d548d4a43a42608cffd89549, type: 2}
+  barWorldWidth: 1.2
+  barWorldHeight: 0.14
+  indicatorWorldWidth: 0.06
+  headHeightOffset: 2.2
+  barBackgroundColor: {r: 0, g: 0, b: 0, a: 0.55}
+  indicatorSafeColor: {r: 1, g: 1, b: 1, a: 1}
+  indicatorDangerColor: {r: 1, g: 0.25, b: 0.2, a: 1}
+  animationControls: {fileID: 0}
+  currentWaypoint: 0
 --- !u!1 &1735581466166165262
 GameObject:
   m_ObjectHideFlags: 0

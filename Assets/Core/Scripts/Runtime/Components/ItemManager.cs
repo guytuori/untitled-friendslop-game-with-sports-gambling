@@ -243,7 +243,9 @@ namespace Blocks.Gameplay.Core
             if (index < 0 || index >= MaxBoxes || IsBitSet(index)) return; // someone beat them to it
             if (!ChallengeManager.IsRoundOpenFor(player)) return;
 
-            ItemId item = RollHyperMode() ? ItemId.HyperMode : ItemCatalog.RollBox(m_Rng);
+            // Competitive (2026-12-20): no points items and no Hyper Mode - less luck; the rest roll as usual.
+            ItemId item = MatchRules.IsCompetitive ? ItemCatalog.RollCompetitiveBox(m_Rng)
+                : RollHyperMode() ? ItemId.HyperMode : ItemCatalog.RollBox(m_Rng);
             if (item == ItemId.None) return;
 
             SetBit(index, true);

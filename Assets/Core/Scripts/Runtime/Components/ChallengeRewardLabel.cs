@@ -11,7 +11,9 @@ namespace Blocks.Gameplay.Core
         /// challenge is and why to do it:
         ///     (star) +150         (points: 150 for a 16, 400 for a 32 - <see cref="Points"/>)
         ///     (stopwatch) +10     (the time bonus: 10 s for a 16, 20 s for a 32 - <see cref="TimeBonusSeconds"/>)
-        /// The stopwatch line goes once anyone on the team has earned the bonus (<see cref="MarkTimeBonusClaimed"/>),
+        /// In Competitive games (2026-12-20) the second line is the first-completion points instead:
+        ///     (gold "1st" medal) +10  (for the first to complete it: 10 for a 16, 20 for a 32 - <see cref="FirstBonusPoints"/>)
+        /// The second line goes once anyone has earned it (<see cref="MarkTimeBonusClaimed"/>),
         /// leaving just the stars. The label is part of the start flag, so it goes with it: a player who has completed
         /// the challenge (or is in it) doesn't see it.
         ///
@@ -26,6 +28,7 @@ namespace Blocks.Gameplay.Core
         private sealed class RewardLabel
         {
             public const string StopwatchTexturePath = "Icons/Stopwatch";
+            public const string FirstPlaceTexturePath = "Icons/FirstPlace";
 
             /// <summary>Height of one line (icon and number), metres, by challenge size.</summary>
             private const float LineHeight16 = 4.5f; // 3.5 -> 4.5 (2026-12-07, the user's mockup: the label fills most of the opening)
@@ -45,6 +48,8 @@ namespace Blocks.Gameplay.Core
 
             private static Texture2D s_Stopwatch;
             private static bool s_TriedStopwatch;
+            private static Texture2D s_FirstPlace;
+            private static bool s_TriedFirstPlace;
             private static readonly Dictionary<Texture2D, Sprite> s_Sprites = new Dictionary<Texture2D, Sprite>();
 
             private readonly ChallengeCourse m_Course;
@@ -71,7 +76,8 @@ namespace Blocks.Gameplay.Core
             public static RewardLabel Build(ChallengeCourse course)
             {
                 if (course == null || course.m_StartGate == null || course.m_StartGate.Flag == null) return null;
-                if (!PointsApply && !TimeBonusesApply) return null; // Practice Challenges: nothing to earn
+                bool firstBonus = FirstBonusesApply;
+                if (!PointsApply && !TimeBonusesApply && !firstBonus) return null; // Practice Challenges: nothing to earn
 
                 Bounds flag = course.m_StartFlagBounds;
                 float openingTop = flag.max.y - BannerHeight;
@@ -86,7 +92,8 @@ namespace Blocks.Gameplay.Core
 
                 var label = new RewardLabel(course, root.transform, course.Size >= 32 ? LineHeight32 : LineHeight16);
                 if (PointsApply) label.m_StarLine = label.MakeLine("Stars", StarLabel.StarTexture, "+" + course.Points);
-                if (TimeBonusesApply) label.m_TimeLine = label.MakeLine("Time Bonus", StopwatchTexture, "+" + course.TimeBonusSeconds);
+                if (firstBonus) label.m_TimeLine = label.MakeLine("First Bonus", FirstPlaceTexture, "+" + course.FirstBonusPoints);
+                else if (TimeBonusesApply) label.m_TimeLine = label.MakeLine("Time Bonus", StopwatchTexture, "+" + course.TimeBonusSeconds);
                 label.Refresh();
                 return label;
             }
@@ -184,6 +191,21 @@ namespace Blocks.Gameplay.Core
                 sprite.name = texture.name;
                 s_Sprites[texture] = sprite;
                 return sprite;
+            }
+
+            /// <summary>Resources/Icons/FirstPlace.png - the gold "1st" medal (null, with one warning, if it's missing - the line then has no icon).</summary>
+            private static Texture2D FirstPlaceTexture
+            {
+                get
+                {
+                    if (s_FirstPlace == null && !s_TriedFirstPlace)
+                    {
+                        s_TriedFirstPlace = true;
+                        s_FirstPlace = Resources.Load<Texture2D>(FirstPlaceTexturePath);
+                        if (s_FirstPlace == null) Debug.LogWarning($"[ChallengeCourse] Couldn't find Resources/{FirstPlaceTexturePath}.png - the first-completion line has no medal.");
+                    }
+                    return s_FirstPlace;
+                }
             }
 
             /// <summary>Resources/Icons/Stopwatch.png (null, with one warning, if it's missing - the line then has no icon).</summary>

@@ -22,6 +22,12 @@ namespace Blocks.Gameplay.Core
             public string Name;
             public int Score;
 
+            /// <summary>The "N" in "Player N" at the end of the round (2026-12-20 - which playerNN voice clip names them).</summary>
+            public int PlayerNumber;
+
+            /// <summary>Round seconds when they got to <see cref="Score"/> (PlayerScore.ScoreReachedAt) - a tie on score goes to whoever got there first.</summary>
+            public float ScoreReachedAt;
+
             /// <summary>Indexed by WagerStat; seconds stats are in tenths of a second.</summary>
             public readonly int[] Values = new int[WagerStats.StatCount];
         }
@@ -89,6 +95,8 @@ namespace Blocks.Gameplay.Core
                     PlayerId = playerId,
                     Name = NetworkPlayers.GetPlayerLabel(id),
                     Score = score.Score,
+                    PlayerNumber = NetworkPlayers.GetPlayerNumber(id),
+                    ScoreReachedAt = score.ScoreReachedAt,
                 };
                 for (int i = 0; i < WagerStats.StatCount; i++) line.Values[i] = WagerStats.Get(playerId, (WagerStat)i);
                 round.Players.Add(line);

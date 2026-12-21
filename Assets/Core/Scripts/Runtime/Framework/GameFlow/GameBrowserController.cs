@@ -55,14 +55,16 @@ namespace Blocks.Gameplay.Core
 
         private static readonly Column[] Columns =
         {
-            new Column { Header = "GAME", Weight = 2.2f, Value = s => s.SessionName },
-            new Column { Header = "MAP", Weight = 1.8f, Value = s => s.Rules.MapName },
+            new Column { Header = "GAME", Weight = 2.0f, Value = s => s.SessionName },
+            new Column { Header = "GAME TYPE", Weight = 1.3f, Value = s => GameRulesFormat.GameType(s.Rules.GameType) }, // 2026-12-20
+            new Column { Header = "MAP", Weight = 1.7f, Value = s => s.Rules.MapName },
             new Column { Header = "PLAYERS", Weight = 0.9f, Value = s => $"{s.PlayerCount}/{s.Rules.MaxPlayers}" },
             new Column { Header = "ROUND", Weight = 0.8f, Value = s => GameRulesFormat.Time(s.Rules.RoundTimeSeconds) },
             new Column { Header = "BONUS", Weight = 0.8f, Value = s => GameRulesFormat.Time(s.Rules.BonusTimeSeconds) },
             new Column { Header = "ROUNDS", Weight = 0.9f, Value = s => GameRulesFormat.MaxRounds(s.Rules.MaxRounds) }, // max rounds, 2026-11-13
             new Column { Header = "LIVES", Weight = 1.0f, Value = s => GameRulesFormat.Lives(s.Rules.Lives) },
-            new Column { Header = "START PTS", Weight = 1.0f, Value = s => s.Rules.StartingPoints.ToString(CultureInfo.InvariantCulture) },
+            // Competitive games have no Starting Points (everyone starts each round at 0): "-".
+            new Column { Header = "START PTS", Weight = 1.0f, Value = s => s.Rules.IsCompetitive ? "-" : s.Rules.StartingPoints.ToString(CultureInfo.InvariantCulture) },
             new Column { Header = "PENALTY", Weight = 0.9f, Value = s => GameRulesFormat.DeathPenalty(s.Rules.DeathPenalty) },
             // PAYOUT removed 2026-11-17: a winning prediction share always pays 100.
             new Column { Header = "ITEMS", Weight = 0.7f, Value = s => GameRulesFormat.OnOff(s.Rules.ItemsEnabled) },
@@ -206,6 +208,13 @@ namespace Blocks.Gameplay.Core
             cell.style.overflow = Overflow.Hidden;
             cell.style.marginRight = 4;
             cell.style.fontSize = 15;
+            // The full row height, like a plain cell (2026-12-20: "PICKUP" sat a few pixels lower than the other
+            // headers - the words were a theme-styled Label centred by its own height, not text centred in the row).
+            cell.style.height = Length.Percent(100);
+            cell.style.marginTop = 0;
+            cell.style.marginBottom = 0;
+            cell.style.paddingTop = 0;
+            cell.style.paddingBottom = 0;
 
             var words = new Label(text.Substring(0, text.IndexOf(StarLabel.Token, StringComparison.Ordinal)).Trim());
             words.style.marginLeft = 0;
@@ -214,6 +223,14 @@ namespace Blocks.Gameplay.Core
             words.style.paddingRight = 0;
             words.style.whiteSpace = WhiteSpace.NoWrap;
             words.style.fontSize = 15; // set on the label itself, like MakeCell - the theme's label size beats the cell's inherited one (2026-12-13)
+            // Laid out exactly like MakeCell's label, so the words line up with the other headers.
+            words.style.unityTextAlign = TextAnchor.MiddleLeft;
+            words.style.height = Length.Percent(100);
+            words.style.marginTop = 0;
+            words.style.marginBottom = 0;
+            words.style.paddingTop = 0;
+            words.style.paddingBottom = 0;
+            words.style.flexShrink = 0;
             cell.Add(words);
 
             var star = new StarLabel(StarLabel.Token);

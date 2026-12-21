@@ -26,6 +26,9 @@ namespace Blocks.Gameplay.Core
     /// MAKE PUBLIC (added 2026-11-05): in a private game the host also gets Make Public, to the left of Start
     /// Match - e.g. open an 8-player game privately, share the code with a few friends, then let the public fill
     /// the rest. One way: once pressed the game is public for good and the button goes away.
+    ///
+    /// GAME TYPE (2026-12-20): a badge above the room code - COOPERATIVE GAME (blue) or COMPETITIVE GAME (orange) - with the
+    /// type's flavor line under it, so a player who quick joined knows what kind of game they're in.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public class GameLobbyController : MonoBehaviour
@@ -40,6 +43,8 @@ namespace Blocks.Gameplay.Core
         [SerializeField] private AudioClip cancelSound;
 
         private FusionSessionService m_Service;
+        private Label m_GameTypeLabel;
+        private Label m_GameTypeFlavorLabel;
         private Label m_CodeLabel;
         private Label m_VisibilityLabel;
         private Label m_CountLabel;
@@ -78,6 +83,23 @@ namespace Blocks.Gameplay.Core
             center.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
             center.style.alignItems = Align.Center;
             root.Add(center);
+
+            // Game type (2026-12-20): a coloured badge, and what it means.
+            m_GameTypeLabel = MakeLabel("", 26, Color.white);
+            m_GameTypeLabel.style.paddingLeft = m_GameTypeLabel.style.paddingRight = 18;
+            m_GameTypeLabel.style.paddingTop = m_GameTypeLabel.style.paddingBottom = 4;
+            m_GameTypeLabel.style.borderTopLeftRadius = m_GameTypeLabel.style.borderTopRightRadius = 8;
+            m_GameTypeLabel.style.borderBottomLeftRadius = m_GameTypeLabel.style.borderBottomRightRadius = 8;
+            m_GameTypeLabel.style.borderTopWidth = m_GameTypeLabel.style.borderBottomWidth = 2;
+            m_GameTypeLabel.style.borderLeftWidth = m_GameTypeLabel.style.borderRightWidth = 2;
+            m_GameTypeLabel.style.display = DisplayStyle.None;
+            center.Add(m_GameTypeLabel);
+            m_GameTypeFlavorLabel = MakeLabel("", 15, new Color(0.8f, 0.8f, 0.8f));
+            m_GameTypeFlavorLabel.style.whiteSpace = WhiteSpace.Normal;
+            m_GameTypeFlavorLabel.style.maxWidth = 640;
+            m_GameTypeFlavorLabel.style.marginTop = 6;
+            m_GameTypeFlavorLabel.style.marginBottom = 22;
+            center.Add(m_GameTypeFlavorLabel);
 
             center.Add(MakeLabel("ROOM CODE", 18, new Color(0.8f, 0.8f, 0.8f)));
             m_CodeLabel = MakeLabel("", 64, Color.white);
@@ -156,6 +178,7 @@ namespace Blocks.Gameplay.Core
             if (m_Ended) return;
 
             m_CodeLabel.text = m_Service.RoomCode;
+            RefreshGameType();
             m_VisibilityLabel.text = m_Service.IsPublic ? "PUBLIC GAME" : "PRIVATE GAME - share the code to invite players";
 
             int count = m_Service.Players.Count;
@@ -185,6 +208,21 @@ namespace Blocks.Gameplay.Core
                     : enoughPlayers ? "Start the match whenever you're ready."
                     : "Waiting for at least one more player to join.";
             }
+        }
+
+        /// <summary>The game type badge and flavor line, from the session's rules.</summary>
+        private void RefreshGameType()
+        {
+            GameType type = m_Service.SessionRules.GameType;
+            bool competitive = type == GameType.Competitive;
+            Color color = competitive ? new Color(1f, 0.55f, 0.2f) : new Color(0.4f, 0.75f, 1f);
+            m_GameTypeLabel.text = Loc.T(competitive ? "COMPETITIVE GAME" : "COOPERATIVE GAME");
+            m_GameTypeLabel.style.color = color;
+            m_GameTypeLabel.style.borderTopColor = m_GameTypeLabel.style.borderBottomColor = color;
+            m_GameTypeLabel.style.borderLeftColor = m_GameTypeLabel.style.borderRightColor = color;
+            m_GameTypeLabel.style.backgroundColor = new Color(color.r, color.g, color.b, 0.15f);
+            m_GameTypeLabel.style.display = DisplayStyle.Flex;
+            m_GameTypeFlavorLabel.text = HostGameController.GameTypeFlavor(type);
         }
 
         private void OnMakePublic()

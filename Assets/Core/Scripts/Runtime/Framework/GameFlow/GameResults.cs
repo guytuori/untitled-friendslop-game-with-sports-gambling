@@ -70,7 +70,7 @@ namespace Blocks.Gameplay.Core
         private static readonly Color MissedColor = new Color(1f, 0.5f, 0.45f);
 
         private enum Kind { Count, Seconds }
-        private enum Needs { Nothing, Pickups, Items, Dinosaurs, Water, Pumps, Cannons, Doors }
+        private enum Needs { Nothing, Pickups, Items, Dinosaurs, Water, Pumps, Cannons, Doors, Predictions }
 
         private readonly struct Column
         {
@@ -143,8 +143,8 @@ namespace Blocks.Gameplay.Core
             new PointsColumn("★ FROM PICKUPS", PointsKind.Pickups, Needs.Pickups),
             new PointsColumn("★ FROM ITEMS", PointsKind.Items, Needs.Items),
             new PointsColumn("★ FROM BONUS TIME", PointsKind.BonusTime),
-            new PointsColumn("★ FROM PREDICTIONS", PointsKind.PredictionsWon),
-            new PointsColumn("★ SPENT ON PREDICTIONS", PointsKind.PredictionsSpent),
+            new PointsColumn("★ FROM PREDICTIONS", PointsKind.PredictionsWon, Needs.Predictions),
+            new PointsColumn("★ SPENT ON PREDICTIONS", PointsKind.PredictionsSpent, Needs.Predictions),
         };
 
         /// <summary>A player's points from one source in one round (PointsBreakdown; item points come with their stats).</summary>
@@ -175,6 +175,7 @@ namespace Blocks.Gameplay.Core
                 case Needs.Pumps: return view.Pumps;
                 case Needs.Cannons: return view.Cannons;
                 case Needs.Doors: return view.Doors;
+                case Needs.Predictions: return !MatchRules.IsCompetitive; // Competitive has no predictions (2026-12-20)
                 default: return true;
             }
         }
@@ -621,7 +622,27 @@ namespace Blocks.Gameplay.Core
             m_ViewIndex = ((index % count) + count) % count;
             View view = m_Views.Count > 0 ? m_Views[m_ViewIndex] : new View();
 
-            if (view.Round == null)
+            if (MatchRules.IsCompetitive)
+            {
+                // Competitive (2026-12-20): no targets - who won the round, or the game.
+                if (view.Round == null)
+                {
+                    m_ViewTitle.text = Loc.T("ALL ROUNDS");
+                    m_InfoLabel.text = Loc.F("Rounds played: {0}", MatchStats.Rounds.Count);
+                    List<CompetitiveStandings.Standing> standings = CompetitiveStandings.Totals();
+                    m_ResultLabel.text = standings.Count > 0 ? Loc.F("WINNER: {0}", standings[0].Name) : "";
+                }
+                else
+                {
+                    m_ViewTitle.text = Loc.F("ROUND {0}", view.Round.RoundNumber);
+                    m_InfoLabel.text = MapName(view.Round.MapId);
+                    MatchStats.PlayerLine winner = CompetitiveStandings.RoundWinner(view.Round);
+                    m_ResultLabel.text = winner != null ? Loc.F("Round winner: {0}", winner.Name) : "";
+                }
+                m_ResultLabel.style.color = Gold;
+                m_ResultLabel.style.display = string.IsNullOrEmpty(m_ResultLabel.text) ? DisplayStyle.None : DisplayStyle.Flex;
+            }
+            else if (view.Round == null)
             {
                 m_ViewTitle.text = Loc.T("ALL ROUNDS");
                 int cleared = 0;
@@ -672,7 +693,9 @@ namespace Blocks.Gameplay.Core
             {
                 if (Shows(PointsColumns[i].Needs, view)) pointsColumns.Add(i);
             }
-            float width = ScoreWidth + (pointsColumns.Count + PredictionHeaders.Length + columns.Count) * CellWidth;
+            bool predictions = !MatchRules.IsCompetitive; // Competitive has no predictions (2026-12-20)
+            int predictionColumns = predictions ? PredictionHeaders.Length : 0;
+            float width = ScoreWidth + (pointsColumns.Count + predictionColumns + columns.Count) * CellWidth;
 
             // Header row (the "PLAYER" corner is fixed, outside it).
             m_HeaderRow.style.width = width;
@@ -681,7 +704,7 @@ namespace Blocks.Gameplay.Core
             scoreHeader.style.backgroundColor = GoldTint;
             m_HeaderRow.Add(scoreHeader);
             foreach (int i in pointsColumns) m_HeaderRow.Add(StarHeader(Loc.T(PointsColumns[i].Header), CellWidth, HeaderHeight, 12));
-            foreach (string header in PredictionHeaders) m_HeaderRow.Add(Cell(Loc.T(header), CellWidth, HeaderHeight, 12));
+            if (predictions) foreach (string header in PredictionHeaders) m_HeaderRow.Add(Cell(Loc.T(header), CellWidth, HeaderHeight, 12));
             foreach (Column column in columns) m_HeaderRow.Add(Cell(Loc.T(column.Header), CellWidth, HeaderHeight, 12));
 
             if (view.Rows.Count == 0)
@@ -729,13 +752,16 @@ namespace Blocks.Gameplay.Core
 
                 foreach (int i in pointsColumns) bodyRow.Add(Cell(row.Points[i].ToString(), CellWidth, RowHeight, 17));
 
-                bodyRow.Add(Cell((row.Correct + row.Incorrect).ToString(), CellWidth, RowHeight, 17));
-                Label correct = Cell(row.Correct.ToString(), CellWidth, RowHeight, 17);
-                if (row.Correct > 0) correct.style.color = PassedColor;
-                bodyRow.Add(correct);
-                Label incorrect = Cell(row.Incorrect.ToString(), CellWidth, RowHeight, 17);
-                if (row.Incorrect > 0) incorrect.style.color = MissedColor;
-                bodyRow.Add(incorrect);
+                if (predictions)
+                {
+                    bodyRow.Add(Cell((row.Correct + row.Incorrect).ToString(), CellWidth, RowHeight, 17));
+                    Label correct = Cell(row.Correct.ToString(), CellWidth, RowHeight, 17);
+                    if (row.Correct > 0) correct.style.color = PassedColor;
+                    bodyRow.Add(correct);
+                    Label incorrect = Cell(row.Incorrect.ToString(), CellWidth, RowHeight, 17);
+                    if (row.Incorrect > 0) incorrect.style.color = MissedColor;
+                    bodyRow.Add(incorrect);
+                }
 
                 foreach (Column column in columns)
                 {

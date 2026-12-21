@@ -289,7 +289,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 4008314780
+  SortKey: 918094746
   SendPriority: 1
   EnableInterpolation: 1
   Flags: 131074
@@ -356,7 +356,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1642037029
+  SortKey: 2846784291
   SendPriority: 1
   EnableInterpolation: 1
   Flags: 131074
@@ -423,7 +423,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2470799460
+  SortKey: 3675546722
   SendPriority: 1
   EnableInterpolation: 1
   Flags: 131074
@@ -507,7 +507,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2070955443
+  SortKey: 3275702705
   SendPriority: 1
   EnableInterpolation: 1
   Flags: 131074
@@ -808,12 +808,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7941b351d1df401a8fe87425816aa466, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.WagerManager
-  minSpawnInterval: 3.5
-  maxSpawnInterval: 3.5
-  firstWagerDelay: 5
-  idleWagerInterval: 7
-  triggerMemorySeconds: 3
+  wagerTickSeconds: 15
+  firstTickSeconds: 15
+  playerTypeCooldownSeconds: 35
   bettingWindowSeconds: 30
+  windowEndMargin: 5
 --- !u!114 &1417190284
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -826,7 +825,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3463360868
+  SortKey: 373140834
   SendPriority: 1
   EnableInterpolation: 1
   Flags: 131074
@@ -879,7 +878,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   serializedBakingSet: {fileID: 11400000, guid: 954024a17bf324b8c8abf1a3669e263a, type: 2}
-  sceneGUID: 5492879da6a8a4759a6862bcc1e31e6e
+  sceneGUID: ae9aa67714de28d40bfa3e189b772ed9
   obsoleteAsset: {fileID: 0}
   obsoleteCellSharedDataAsset: {fileID: 0}
   obsoleteCellSupportDataAsset: {fileID: 0}
@@ -989,7 +988,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 410050636
+  SortKey: 1614797898
   SendPriority: 1
   EnableInterpolation: 1
   Flags: 131074
@@ -1042,7 +1041,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1905336700
+  SortKey: 3110083962
   SendPriority: 1
   EnableInterpolation: 1
   Flags: 131074

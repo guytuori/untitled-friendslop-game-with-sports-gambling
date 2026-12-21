@@ -24,6 +24,10 @@ namespace Blocks.Gameplay.Core
     /// what this player starts the next round with (Starting Points + the carry-over share); it settles on the Final
     /// Results screen. Choosing YES, NO or NO PURCHASE is what marks the player ready (instead of any key). The phone in
     /// the corner lists this player's purchases so far and how the team is doing on them.
+    ///
+    /// COMPETITIVE (2026-12-20): no team score and no market - <see cref="CompetitiveRoundResults"/> names the round's winner
+    /// (with the announcer and, on the winner's screen, confetti) and lists everyone's round and game totals. Any key gets
+    /// the player ready, as before the market.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public class RoundResultsController : MonoBehaviour
@@ -54,6 +58,7 @@ namespace Blocks.Gameplay.Core
         private int m_MarketRound;
         private float m_NextOfferRequest;
         private float m_GiveUpAt;
+        private CompetitiveRoundResults m_Competitive;
 
         private const float OfferRequestInterval = 2f;
         private const float OfferWaitSeconds = 20f;
@@ -91,8 +96,21 @@ namespace Blocks.Gameplay.Core
             // No small logo (2026-12-11): the room goes to the Predictions Market.
 
             NetworkRunner marketRunner = Runner;
-            m_MarketMode = MatchProgress.HasResults && MatchProgress.LastPassed
+            bool competitive = MatchRules.IsCompetitive;
+            m_MarketMode = !competitive && MatchProgress.HasResults && MatchProgress.LastPassed
                            && marketRunner != null && marketRunner.IsRunning;
+
+            if (competitive)
+            {
+                int lastRound = MatchProgress.HasResults ? MatchProgress.LastRoundNumber : Mathf.Max(1, MatchProgress.RoundNumber - 1);
+                HostGameRulesData competitiveRules = MatchRules.Get(null);
+                bool nextIsFinal = competitiveRules.HasRoundLimit && MatchProgress.RoundNumber >= competitiveRules.MaxRounds;
+                int localId = marketRunner != null && marketRunner.IsRunning ? marketRunner.LocalPlayer.PlayerId : 0;
+                m_Competitive = new CompetitiveRoundResults(this);
+                m_Competitive.Build(root, lastRound, localId, nextIsFinal);
+                BuildPrompt(root, competitive: true);
+                return;
+            }
 
             var column = new VisualElement();
             column.style.position = Position.Absolute;
@@ -136,6 +154,12 @@ namespace Blocks.Gameplay.Core
                 column.Add(finalRound);
             }
 
+            BuildPrompt(root, competitive: false);
+        }
+
+        /// <summary>The "Press any key" / market prompt and the "k / n ready" line.</summary>
+        private void BuildPrompt(VisualElement root, bool competitive)
+        {
             m_Prompt = MakeLabel(m_MarketMode ? Loc.T("Buy a prediction, or choose No Purchase, when you're ready for the next round") : "Press any key to go to the next round", 18, Color.white, bold: false);
             m_ReadyLabel = MakeLabel("", 16, new Color(0.8f, 0.8f, 0.8f), bold: false);
             if (m_MarketMode && m_Market != null)
@@ -151,13 +175,13 @@ namespace Blocks.Gameplay.Core
             else
             {
                 m_Prompt.style.position = Position.Absolute;
-                m_Prompt.style.bottom = 90;
+                m_Prompt.style.bottom = competitive ? 64 : 90;
                 m_Prompt.style.left = 0;
                 m_Prompt.style.right = 0;
                 root.Add(m_Prompt);
 
                 m_ReadyLabel.style.position = Position.Absolute;
-                m_ReadyLabel.style.bottom = 60;
+                m_ReadyLabel.style.bottom = competitive ? 36 : 60;
                 m_ReadyLabel.style.left = 0;
                 m_ReadyLabel.style.right = 0;
                 root.Add(m_ReadyLabel);
@@ -285,6 +309,7 @@ namespace Blocks.Gameplay.Core
         {
             NetworkRunner runner = Runner;
 
+            m_Competitive?.Update(Time.unscaledDeltaTime);
             UpdateMarket(runner);
 
             // With the market open, choosing YES, NO or No Purchase is what gets the player ready.

@@ -12,6 +12,8 @@ namespace Blocks.Gameplay.Core
         public int PlayerId;
         public string Name;
         public int Score;
+        public int PlayerNumber; // the "N" in "Player N" (2026-12-20, for the round winner's voice clip)
+        public float ScoreReachedAt; // round seconds when they got to Score - on a tie, earlier is ahead (PlayerScore.ScoreReachedAt)
     }
 
     /// <summary>

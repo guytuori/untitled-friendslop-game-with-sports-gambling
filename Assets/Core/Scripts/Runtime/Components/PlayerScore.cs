@@ -40,6 +40,14 @@ namespace Blocks.Gameplay.Core
         [Networked] private int NetLives { get; set; }
         [Networked] private NetworkBool NetDeathShield { get; set; }
         [Networked] private int NetPointsMultiplier { get; set; } // 0 (unset) = 1
+        [Networked] private float NetScoreReachedAt { get; set; } // RoundTimer.ElapsedSeconds when NetScore last changed (2026-12-20)
+
+        /// <summary>
+        /// When this player got to their current score: the round's played seconds (RoundTimer.ElapsedSeconds) at the moment it
+        /// last changed. Competitive ties (2026-12-20): of two players on the same score, the one who got there first is ahead -
+        /// player 2 reaching 2000 before player 1 stays ahead until player 1 gets past 2000.
+        /// </summary>
+        public float ScoreReachedAt => IsSpawned ? NetScoreReachedAt : 0f;
 
         /// <summary>
         /// Challenge and pickup points are multiplied by this (Slippery / Gravity Boots: 2). Set by the owner,
@@ -86,7 +94,7 @@ namespace Blocks.Gameplay.Core
         {
             if (IsOwner)
             {
-                NetScore = GetStartingScore();
+                WriteScore(GetStartingScore());
                 NetLives = PracticeMode.IsActive ? -1 : MatchRules.Get(gameRulesConfig).Lives; // every round starts fresh
                 if (NetLives == 0) NetLives = -1;
                 NetDeathShield = false;
@@ -116,7 +124,7 @@ namespace Blocks.Gameplay.Core
 
             if (IsOwner)
             {
-                NetScore = newScore;
+                WriteScore(newScore);
                 DetectChanges();
             }
             else
@@ -136,7 +144,7 @@ namespace Blocks.Gameplay.Core
 
             if (IsOwner)
             {
-                NetScore += amount;
+                WriteScore(NetScore + amount);
                 DetectChanges();
             }
             else
@@ -181,7 +189,7 @@ namespace Blocks.Gameplay.Core
             {
                 int penalty = MatchRules.Get(gameRulesConfig).DeathPenalty;
                 if (penalty < 0) penalty = Mathf.Max(0, NetScore); // All
-                if (penalty > 0) NetScore -= penalty;
+                if (penalty > 0) WriteScore(NetScore - penalty);
             }
 
             bool outOfLives = false;
@@ -201,14 +209,14 @@ namespace Blocks.Gameplay.Core
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void SetScoreRpc(int newScore)
         {
-            NetScore = newScore;
+            WriteScore(newScore);
             DetectChanges();
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void AddScoreRpc(int amount)
         {
-            NetScore += amount;
+            WriteScore(NetScore + amount);
             DetectChanges();
         }
 
@@ -216,11 +224,27 @@ namespace Blocks.Gameplay.Core
 
         #region Private Methods
 
+        /// <summary>Owner (state authority) only: the new score, stamped with when it was reached (see <see cref="ScoreReachedAt"/>).</summary>
+        private void WriteScore(int value)
+        {
+            if (value == NetScore) return;
+            NetScore = value;
+            RoundTimer round = RoundTimer.Instance;
+            NetScoreReachedAt = round != null ? round.ElapsedSeconds : 0f;
+        }
+
         private int GetStartingScore()
         {
             if (PracticeMode.IsActive) return 0; // practice: the score only counts pickups
 
-            int startingPoints = MatchRules.Get(gameRulesConfig).StartingPoints;
+            HostGameRulesData rules = MatchRules.Get(gameRulesConfig);
+            if (rules.IsCompetitive)
+            {
+                MatchProgress.TakeShopSpend(); // (nothing to spend it on - no market)
+                return 0; // Competitive (2026-12-20): everyone starts every round at 0
+            }
+
+            int startingPoints = rules.StartingPoints;
             // Minus whatever this player spent in the between-rounds item shop (never below 0).
             return Mathf.Max(0, startingPoints + MatchProgress.LocalCarryOverPoints - MatchProgress.TakeShopSpend());
         }

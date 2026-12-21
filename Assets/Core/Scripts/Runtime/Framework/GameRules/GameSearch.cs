@@ -17,6 +17,13 @@ namespace Blocks.Gameplay.Core
         /// <summary>The value each non-All rule must match. IsPublic is unused - only public games are listed.</summary>
         public HostGameRulesData Values = new HostGameRulesData();
 
+        /// <summary>
+        /// Only games of <see cref="HostGameRulesData.GameType"/> in <see cref="Values"/> (2026-12-20). Off on a new filter, so
+        /// Browse Games and Quick Join see both kinds; the Filter Results screen always turns it on (its GAME TYPE row has no
+        /// All box - the other rows depend on the type).
+        /// </summary>
+        public bool FilterGameType;
+
         public bool AllMaps = true;
         public bool AllMaxPlayers = true;
         public bool AllRoundTimes = true;
@@ -38,6 +45,7 @@ namespace Blocks.Gameplay.Core
             // Not on any search screen - it applies to every search, Quick Join and Browse Games alike.
             if (GameplaySettings.Current.MessageBuilderChatOnly && !game.MessageBuilderOnly) return false;
 
+            if (FilterGameType && game.GameType != Values.GameType) return false;
             if (!AllMaps && game.MapName != Values.MapName) return false;
             if (!AllMaxPlayers && game.MaxPlayers != Values.MaxPlayers) return false;
             if (!AllRoundTimes && game.RoundTimeSeconds != Values.RoundTimeSeconds) return false;
@@ -45,7 +53,8 @@ namespace Blocks.Gameplay.Core
 
             if (!AllLives && game.Lives != Values.Lives) return false;
 
-            if (!AllStartingPoints && game.StartingPoints != Values.StartingPoints) return false;
+            // Competitive games have no Starting Points (everyone starts each round at 0) - not a filter there.
+            if (!AllStartingPoints && !Values.IsCompetitive && game.StartingPoints != Values.StartingPoints) return false;
             if (!AllDeathPenalties && game.DeathPenalty != Values.DeathPenalty) return false;
             // Wager Payout isn't a rule any more (2026-11-17: a winning share always pays 100), so it's never filtered on.
             if (!AllItems && game.ItemsEnabled != Values.ItemsEnabled) return false;
@@ -65,6 +74,7 @@ namespace Blocks.Gameplay.Core
         public void CopyFrom(GameSearchFilter other)
         {
             Values.CopyFrom(other.Values);
+            FilterGameType = other.FilterGameType;
             AllMaps = other.AllMaps;
             AllMaxPlayers = other.AllMaxPlayers;
             AllRoundTimes = other.AllRoundTimes;
@@ -228,11 +238,17 @@ namespace Blocks.Gameplay.Core
                 rules.BonusTimeSeconds = BonusTimeChoices[random.Next(BonusTimeChoices.Length)];
                 rules.MaxRounds = MaxRoundsChoices[random.Next(MaxRoundsChoices.Length)];
                 rules.WagerPayout = WagerPayoutChoices[random.Next(WagerPayoutChoices.Length)];
+                if (random.Next(3) == 0)
+                {
+                    rules.GameType = GameType.Competitive; // about a third (2026-12-20)
+                    rules.StartingPoints = 0;
+                    if (rules.MaxRounds < 0) rules.MaxRounds = HostGameRulesData.DefaultMaxRounds;
+                }
 
                 if (random.NextDouble() > 0.7)
                 {
                     rules.Lives = LivesChoices[random.Next(LivesChoices.Length)];
-                    rules.StartingPoints = StartingPointsChoices[random.Next(StartingPointsChoices.Length)];
+                    if (!rules.IsCompetitive) rules.StartingPoints = StartingPointsChoices[random.Next(StartingPointsChoices.Length)];
                     rules.DeathPenalty = DeathPenaltyChoices[random.Next(DeathPenaltyChoices.Length)];
                     rules.ItemsEnabled = random.Next(2) == 0;
                     rules.PickupsEnabled = random.Next(2) == 0;
@@ -260,5 +276,6 @@ namespace Blocks.Gameplay.Core
         public static string Payout(float payout) => payout.ToString("0.#", CultureInfo.InvariantCulture);
         public static string OnOff(bool on) => Loc.T(on ? "On" : "Off");
         public static string MaxRounds(int rounds) => rounds > 0 ? rounds.ToString(CultureInfo.InvariantCulture) : Loc.T("Unlimited");
+        public static string GameType(GameType type) => Loc.T(type == Blocks.Gameplay.Core.GameType.Competitive ? "Competitive" : "Cooperative");
     }
 }

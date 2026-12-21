@@ -38,6 +38,11 @@ namespace Blocks.Gameplay.Core
     /// The platform moves first each frame (<see cref="MovingPlatformRunner"/>), before any player.
     /// Not carried: rotation (platforms don't turn), and a platform moving sideways into a player who isn't
     /// on it doesn't push them.
+    ///
+    /// Driven from outside (2026-12-21, <see cref="AddDriven"/>): something else moves the part each frame - the ski lift
+    /// chairs (<see cref="SkiLift"/>), which also turn - and reports it with <see cref="BeginDrivenMove"/> /
+    /// <see cref="EndDrivenMove"/>. Riders are carried by how the point under their feet moved (<see cref="DeltaAt"/>), so a
+    /// turning chair takes them round with it.
     /// </summary>
     [DisallowMultipleComponent]
     public class MovingPlatform : MonoBehaviour
@@ -74,6 +79,12 @@ namespace Blocks.Gameplay.Core
 
         private static readonly List<MovingPlatform> s_Active = new List<MovingPlatform>();
         private bool m_Snap = true;
+
+        // Driven from outside (SkiLift): the part's pose before and after this frame's move.
+        private bool m_Driven;
+        private Matrix4x4 m_PoseBefore = Matrix4x4.identity;
+        private Matrix4x4 m_FrameMotion = Matrix4x4.identity; // after * inverse(before); identity = no turn
+        private bool m_FrameTurned;
 
         /// <summary>Every enabled platform.</summary>
         public static IReadOnlyList<MovingPlatform> Active => s_Active;
@@ -163,6 +174,61 @@ namespace Blocks.Gameplay.Core
             easeInOut = ease;
         }
 
+        /// <summary>
+        /// Makes <paramref name="movingPart"/> a platform that something else moves (a ski lift chair): riders are carried with
+        /// it, nothing here moves it. Gives it a kinematic Rigidbody like any platform. Call <see cref="BeginDrivenMove"/> and
+        /// <see cref="EndDrivenMove"/> around each frame's move, before the players move (DefaultExecutionOrder below -200).
+        /// </summary>
+        public static MovingPlatform AddDriven(Transform movingPart)
+        {
+            MovingPlatform mover = movingPart.GetComponent<MovingPlatform>();
+            if (mover == null) mover = movingPart.gameObject.AddComponent<MovingPlatform>();
+            mover.m_Driven = true;
+            mover.platform = movingPart;
+            if (!movingPart.TryGetComponent(out Rigidbody body)) body = movingPart.gameObject.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            body.interpolation = RigidbodyInterpolation.None;
+            mover.m_Snap = true;
+            return mover;
+        }
+
+        /// <summary>Driven platforms: call just before moving the part this frame.</summary>
+        public void BeginDrivenMove()
+        {
+            if (platform != null) m_PoseBefore = platform.localToWorldMatrix;
+        }
+
+        /// <summary>Driven platforms: call just after moving it. <paramref name="snap"/>: it jumped into place (nothing to carry).</summary>
+        public void EndDrivenMove(float deltaTime, bool snap = false)
+        {
+            if (platform == null) return;
+            if (snap || m_Snap)
+            {
+                m_Snap = false;
+                FrameDelta = Vector3.zero;
+                Velocity = Vector3.zero;
+                m_FrameMotion = Matrix4x4.identity;
+                m_FrameTurned = false;
+                return;
+            }
+            FrameDelta = platform.position - (Vector3)m_PoseBefore.GetColumn(3);
+            Velocity = deltaTime > 0f ? FrameDelta / deltaTime : Vector3.zero;
+            m_FrameMotion = platform.localToWorldMatrix * m_PoseBefore.inverse;
+            m_FrameTurned = true;
+        }
+
+        /// <summary>
+        /// How far the platform moved the point <paramref name="worldPoint"/> this frame - <see cref="FrameDelta"/> for platforms
+        /// that only slide; for a driven one that turned, the movement of that very point (a rider's feet).
+        /// </summary>
+        public Vector3 DeltaAt(Vector3 worldPoint)
+        {
+            if (!m_FrameTurned) return FrameDelta;
+            Vector3 moved = m_FrameMotion.MultiplyPoint3x4(worldPoint) - worldPoint;
+            return float.IsNaN(moved.x) || float.IsNaN(moved.y) || float.IsNaN(moved.z) ? FrameDelta : moved;
+        }
+
         private void Awake()
         {
             // A moving collider wants a kinematic Rigidbody (otherwise PhysX treats it as static scenery being
@@ -218,6 +284,7 @@ namespace Blocks.Gameplay.Core
         /// <summary>Moves Platform to where it is at <paramref name="time"/>.</summary>
         internal void Step(double time, float deltaTime)
         {
+            if (m_Driven) return; // moved (and its motion reported) by whatever drives it
             if (platform == null || nodeA == null || nodeB == null)
             {
                 FrameDelta = Vector3.zero;

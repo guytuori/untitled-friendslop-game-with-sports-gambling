@@ -29,6 +29,13 @@ namespace Blocks.Gameplay.Core
     ///      <see cref="GameResults.OpenEmbedded"/>, which has Leave Game).
     /// On pages 1 and 2 a click, A (the pad's own confirm) or Enter / Space finishes the animation playing and starts the
     /// next one. When the rows reach the bottom, the ones on screen slide off to the left to make room.
+    ///
+    /// COMPETITIVE (2026-12-20) - two pages instead:
+    ///   1. ROUND WINNERS - Round / Winner / Score, the same slide-and-pop as the rounds page, confetti on every winner.
+    ///   2. FINAL STANDINGS - Place / Player / each round's points / Total, every player's line revealed from last place up
+    ///      (the rounds pop in one by one, then the total counts up), then "THE WINNER IS..." as the announcer says
+    ///      game_winner_is and the winner's number (player01 - player16), the winner's name slams in, and the screen fills
+    ///      with confetti (and applause). The winner stands in the middle of the platform. -> SEE FULL RESULTS.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public class FinalResultsController : MonoBehaviour
@@ -95,6 +102,14 @@ namespace Blocks.Gameplay.Core
         }
 
         private readonly List<RoundLine> m_Rounds = new List<RoundLine>();
+
+        // Competitive (2026-12-20).
+        private bool m_Competitive;
+        private List<CompetitiveStandings.Standing> m_Standings = new List<CompetitiveStandings.Standing>();
+        private readonly List<int> m_PlayedRounds = new List<int>();
+        private float m_NextShower = -1f;
+        private int m_ShowersLeft;
+        private VisualElement m_WinnerBand;
         private List<PredictionMarket.Settled> m_Market;
         private int m_FinalTarget;
         private int m_MarketPayout;
@@ -112,7 +127,7 @@ namespace Blocks.Gameplay.Core
         private Button m_NextButton;
         private Action m_NextAction;
         private float m_ButtonReadyAt = -1f;
-        private readonly Confetti m_Confetti = new Confetti();
+        private readonly UIConfetti m_Confetti = new UIConfetti();
 
         // ------------------------------------------------------------------------------ steps
 
@@ -147,6 +162,7 @@ namespace Blocks.Gameplay.Core
             UnityEngine.Cursor.lockState = CursorLockMode.None;
             UnityEngine.Cursor.visible = true;
 
+            m_Competitive = MatchRules.IsCompetitive;
             GatherResults();
             BuildWorld();
 
@@ -176,6 +192,12 @@ namespace Blocks.Gameplay.Core
         {
             float dt = Time.unscaledDeltaTime;
             m_Confetti.Update(dt);
+            if (m_ShowersLeft > 0 && Time.unscaledTime >= m_NextShower && m_Root != null)
+            {
+                m_ShowersLeft--;
+                m_NextShower = Time.unscaledTime + 0.7f;
+                m_Confetti.Shower(m_Root.worldBound, 70);
+            }
 
             if (m_FullResultsOpen) return;
             if (!m_FullResultsOpen && UnityEngine.Cursor.lockState != CursorLockMode.None)
@@ -260,6 +282,14 @@ namespace Blocks.Gameplay.Core
                 m_Rounds.Add(line);
             }
 
+            if (m_Competitive)
+            {
+                m_Standings = CompetitiveStandings.Totals();
+                foreach (MatchStats.Round round in MatchStats.Rounds) m_PlayedRounds.Add(round.RoundNumber);
+                string winner = m_Standings.Count > 0 ? $"{m_Standings[0].Name} ({m_Standings[0].Total})" : "nobody";
+                Debug.Log($"[FinalResults] Competitive: {m_PlayedRounds.Count} round(s), {m_Standings.Count} player(s), winner {winner}.");
+            }
+
             float growth = rules != null ? rules.TargetScoreGrowth : 1f;
             m_FinalTarget = (int)Math.Round(targetSum * (double)growth, MidpointRounding.AwayFromZero);
             m_Market = PredictionMarket.SettleAll();
@@ -334,13 +364,16 @@ namespace Blocks.Gameplay.Core
             var spots = new List<Vector3>();
             var random = new System.Random();
             Quaternion facing = Quaternion.Euler(0f, facingYaw, 0f);
+            // Competitive (2026-12-20): the winner takes the middle of the platform, everyone else around them.
+            int winnerId = m_Competitive && m_Standings.Count > 0 ? m_Standings[0].PlayerId : -1;
+            if (winnerId >= 0 && ids.Remove(winnerId)) ids.Insert(0, winnerId);
             foreach (int id in ids)
             {
                 string picked = SessionProfiles.TryGet(id, out SessionProfile profile) ? profile.CharacterId : string.Empty;
                 CharacterCatalog.Entry entry = catalog.ResolveForViewer(picked, settings.ArachnophobiaMode, settings.ArachnophiliaMode) ?? fallback;
                 if (entry == null || entry.model == null) continue;
 
-                Vector3 spot = PickSpot(spots, random);
+                Vector3 spot = id == winnerId ? platformCenter : PickSpot(spots, random);
                 spots.Add(spot);
                 GameObject character = Instantiate(entry.model, spot, facing * entry.model.transform.rotation);
                 character.name = "Clapping " + entry.id;
@@ -575,8 +608,8 @@ namespace Blocks.Gameplay.Core
 
             switch (page)
             {
-                case 1: BuildRoundsPage(); break;
-                case 2: BuildMarketPage(); break;
+                case 1: if (m_Competitive) BuildRoundWinnersPage(); else BuildRoundsPage(); break;
+                case 2: if (m_Competitive) BuildStandingsPage(); else BuildMarketPage(); break;
                 default: BuildFinalPage(); break;
             }
             if (m_Steps.Count == 0) PageDone();
@@ -636,6 +669,243 @@ namespace Blocks.Gameplay.Core
                     begin: () => { if (line.Played && line.Passed) m_Confetti.Burst(Center(score), 40, 380f); },
                     tick: k => Pop(score, k));
             }
+        }
+
+        // =====================================================================================
+        // Competitive page 1 - round winners (2026-12-20)
+        // =====================================================================================
+
+        private static readonly float[] WinnerColumns = { 40f, 36f, 24f };
+
+        private void BuildRoundWinnersPage()
+        {
+            m_Title.text = Loc.T("ROUND WINNERS");
+            SetHeader(("Round", WinnerColumns[0]), ("Winner", WinnerColumns[1]), ("Score", WinnerColumns[2]));
+            SetButton("Final Standings", () => m_PendingPage = 2);
+            StartSkippable();
+
+            int capacity = Capacity(RoundRowHeight);
+            int filled = 0;
+            int i = 0;
+            foreach (MatchStats.Round round in MatchStats.Rounds)
+            {
+                MatchStats.PlayerLine winner = CompetitiveStandings.RoundWinner(round);
+                VisualElement row = null;
+                Label name = null;
+                Label who = null;
+                StarLabel score = null;
+                float delay = i == 0 ? 0.4f : Gap;
+                i++;
+                if (filled >= capacity) { AddClear(delay); delay = 0.1f; filled = 0; }
+                filled++;
+
+                string roundText = Loc.F("Round {0}", round.RoundNumber) + ": " + MapName(round.MapId);
+                Add(delay, SlideSeconds,
+                    begin: () =>
+                    {
+                        row = MakeRow(RoundRowHeight);
+                        name = MakeCell(roundText, WinnerColumns[0], 22, Color.white, TextAnchor.MiddleLeft);
+                        who = MakeCell(winner != null ? winner.Name : "-", WinnerColumns[1], 24, Gold, TextAnchor.MiddleCenter);
+                        who.style.whiteSpace = WhiteSpace.NoWrap;
+                        who.style.overflow = Overflow.Hidden;
+                        who.style.textOverflow = TextOverflow.Ellipsis;
+                        score = MakeStarCell(StarLabel.Amount(winner != null ? winner.Score : 0), WinnerColumns[2], 24, PassedColor);
+                        row.Add(name);
+                        row.Add(who);
+                        row.Add(score);
+                        Hide(who);
+                        Hide(score);
+                        AddRow(row);
+                    },
+                    tick: k => name.style.translate = new Translate(Length.Percent(-160f * (1f - EaseOut(k))), 0f));
+
+                Add(Gap, PopSeconds,
+                    begin: () => { if (winner != null) m_Confetti.Burst(Center(who), 40, 380f); },
+                    tick: k => Pop(who, k));
+                Add(Gap * 0.6f, PopSeconds, tick: k => Pop(score, k));
+            }
+
+            if (i == 0)
+            {
+                Label none = MakeCell(Loc.T("No results"), 100f, 22, DimColor, TextAnchor.MiddleCenter);
+                none.style.marginTop = 30;
+                Add(0.3f, PopSeconds, begin: () => m_Rows.Add(none), tick: k => Pop(none, k));
+            }
+        }
+
+        // =====================================================================================
+        // Competitive page 2 - final standings and the winner (2026-12-20)
+        // =====================================================================================
+
+        private void BuildStandingsPage()
+        {
+            m_Title.text = Loc.T("FINAL STANDINGS");
+            int rounds = m_PlayedRounds.Count;
+            float roundShare = rounds > 0 ? 44f / rounds : 0f;
+            var columns = new List<(string, float)> { ("Place", 9f), ("Player", rounds > 0 ? 29f : 73f) };
+            for (int r = 0; r < rounds; r++) columns.Add((Loc.F("R{0}", m_PlayedRounds[r]), roundShare));
+            columns.Add(("Total", 18f));
+            SetHeader(columns.ToArray());
+            SetButton("See Full Results", OpenFullResults);
+            StartSkippable();
+
+            int count = m_Standings.Count;
+            if (count == 0)
+            {
+                Label none = MakeCell(Loc.T("No results"), 100f, 22, DimColor, TextAnchor.MiddleCenter);
+                none.style.marginTop = 30;
+                Add(0.3f, PopSeconds, begin: () => m_Rows.Add(none), tick: k => Pop(none, k));
+                return;
+            }
+
+            // Every line fits on one page: rows shrink (down to 26 px) for a full game.
+            float space = m_Rows.layout.height;
+            float rowHeight = Mathf.Clamp(float.IsNaN(space) ? 46f : space / count, 26f, 52f);
+            int nameSize = Mathf.RoundToInt(Mathf.Lerp(15f, 24f, (rowHeight - 26f) / 26f));
+            int numberSize = Mathf.Max(13, nameSize - 2);
+            int roundSize = rounds > 6 ? Mathf.Max(12, numberSize - 4) : numberSize;
+
+            var rows = new VisualElement[count];
+            var roundCells = new List<StarLabel>[count];
+            var totals = new StarLabel[count];
+            for (int p = 0; p < count; p++)
+            {
+                CompetitiveStandings.Standing s = m_Standings[p];
+                bool first = s.Place == 1;
+                VisualElement row = MakeRow(rowHeight);
+                if (s.PlayerId == (int)NetworkPlayers.LocalClientId || IsLocalPlayer(s.PlayerId)) row.style.backgroundColor = new Color(0.35f, 0.6f, 1f, 0.2f);
+                row.Add(MakeCell(Ordinal(s.Place), 9f, nameSize, first ? Gold : Color.white, TextAnchor.MiddleCenter));
+                Label who = MakeCell(s.Name, rounds > 0 ? 29f : 73f, nameSize, first ? Gold : Color.white, TextAnchor.MiddleLeft);
+                who.style.whiteSpace = WhiteSpace.NoWrap;
+                who.style.overflow = Overflow.Hidden;
+                who.style.textOverflow = TextOverflow.Ellipsis;
+                row.Add(who);
+                roundCells[p] = new List<StarLabel>();
+                foreach (int number in m_PlayedRounds)
+                {
+                    int points = s.ByRound.TryGetValue(number, out int v) ? v : 0;
+                    StarLabel cell = MakeStarCell(s.ByRound.ContainsKey(number) ? StarLabel.Amount(points) : "-", roundShare, roundSize, Color.white);
+                    cell.style.flexWrap = Wrap.NoWrap;
+                    Hide(cell);
+                    row.Add(cell);
+                    roundCells[p].Add(cell);
+                }
+                totals[p] = MakeStarCell(StarLabel.Amount(0), 18f, numberSize + 2, first ? Gold : PassedColor);
+                totals[p].style.flexWrap = Wrap.NoWrap;
+                Hide(totals[p]);
+                row.Add(totals[p]);
+                Hide(row);
+                rows[p] = row;
+                m_Rows.Add(row);
+            }
+
+            // Last place first, up to the winner.
+            float delay = 0.4f;
+            for (int p = count - 1; p >= 0; p--)
+            {
+                int index = p;
+                CompetitiveStandings.Standing s = m_Standings[index];
+                VisualElement row = rows[index];
+                Add(delay, 0.6f, tick: k =>
+                {
+                    row.style.opacity = Mathf.Clamp01(k * 2f);
+                    row.style.translate = new Translate(Length.Percent(-110f * (1f - EaseOut(k))), 0f);
+                });
+                foreach (StarLabel cell in roundCells[index])
+                {
+                    StarLabel c = cell;
+                    Add(0.12f, 0.25f, tick: k => Pop(c, k));
+                }
+                StarLabel total = totals[index];
+                int target = s.Total;
+                Add(0.15f, 0.7f,
+                    begin: () => total.style.opacity = 1f,
+                    tick: k =>
+                    {
+                        total.text = StarLabel.Amount(Mathf.RoundToInt(Mathf.Lerp(0f, target, EaseOut(k))));
+                        total.style.scale = new Scale(Vector3.one * (1f + 0.35f * Mathf.Sin(k * Mathf.PI)));
+                    },
+                    end: () => m_Confetti.Burst(Center(total), index == 0 ? 30 : 14, 300f));
+                delay = index > 3 ? 0.35f : 0.8f; // the top places take their time
+            }
+
+            AddWinnerReveal(rows[0], m_Standings[0]);
+        }
+
+        /// <summary>"THE WINNER IS..." with the announcer, then the winner's name slams in over a sea of confetti.</summary>
+        private void AddWinnerReveal(VisualElement winnerRow, CompetitiveStandings.Standing winner)
+        {
+            var band = new VisualElement { pickingMode = PickingMode.Ignore };
+            band.style.position = Position.Absolute;
+            band.style.left = 0;
+            band.style.right = 0;
+            band.style.bottom = Length.Percent(16);
+            band.style.height = 190;
+            band.style.alignItems = Align.Center;
+            band.style.justifyContent = Justify.Center;
+            band.style.backgroundColor = new Color(0f, 0f, 0f, 0.72f);
+            band.style.borderTopWidth = band.style.borderBottomWidth = 3;
+            band.style.borderTopColor = band.style.borderBottomColor = Gold;
+            band.style.opacity = 0f;
+            m_WinnerBand = band;
+
+            Label caption = PlainLabel(Loc.T("THE WINNER IS..."), 30, Color.white);
+            band.Add(caption);
+            Label name = PlainLabel(winner.Name, 72, Gold);
+            name.style.unityFontStyleAndWeight = FontStyle.Bold;
+            name.style.textShadow = new TextShadow { offset = new Vector2(4f, 4f), blurRadius = 6f, color = new Color(0f, 0f, 0f, 0.85f) };
+            name.style.opacity = 0f;
+            band.Add(name);
+            StarLabel score = PlainStar(StarLabel.Amount(winner.Total), 32, Color.white);
+            score.style.opacity = 0f;
+            band.Add(score);
+
+            float sayName = Mathf.Max(1.1f, AnnouncerLines.LengthOf("game_winner_is"));
+            Add(1.0f, 0.5f,
+                begin: () =>
+                {
+                    m_Root.Insert(m_Root.IndexOf(m_ConfettiLayer), band);
+                    AnnouncerLines.Play(this, 0.15f, new[] { "game_winner_is", CompetitiveStandings.PlayerVoiceId(winner.PlayerNumber) });
+                },
+                tick: k =>
+                {
+                    band.style.opacity = k;
+                    band.style.scale = new Scale(new Vector3(1f, Mathf.Lerp(0.2f, 1f, EaseOut(k)), 1f));
+                });
+            Add(sayName - 0.35f, 0.55f,
+                begin: () =>
+                {
+                    Rect r = m_Root.worldBound;
+                    m_Confetti.Burst(new Vector2(r.xMin + 40f, r.yMax), 220, 1000f, -60f);
+                    m_Confetti.Burst(new Vector2(r.xMax - 40f, r.yMax), 220, 1000f, -120f);
+                    m_Confetti.Burst(Center(band), 180, 700f);
+                    m_ShowersLeft = 12;
+                    m_NextShower = Time.unscaledTime + 0.3f;
+                    MenuUI.PlaySound(applause);
+                    if (winnerRow != null) winnerRow.style.backgroundColor = new Color(1f, 0.8f, 0.25f, 0.3f);
+                },
+                tick: k =>
+                {
+                    name.style.opacity = Mathf.Clamp01(k * 3f);
+                    float s = k < 0.6f ? Mathf.Lerp(3.2f, 0.9f, EaseOut(k / 0.6f)) : Mathf.Lerp(0.9f, 1f, (k - 0.6f) / 0.4f);
+                    name.style.scale = new Scale(Vector3.one * s);
+                });
+            Add(0.2f, 0.4f, tick: k => Pop(score, k));
+        }
+
+        private static bool IsLocalPlayer(int playerId)
+        {
+            if (!FusionSessionService.HasInstance) return false;
+            Fusion.NetworkRunner runner = FusionSessionService.Instance.GameRunner;
+            return runner != null && runner.IsRunning && runner.LocalPlayer.PlayerId == playerId;
+        }
+
+        /// <summary>"1st", "2nd", "3rd", "4th"... (translated by pattern; the numbers stay digits).</summary>
+        private static string Ordinal(int place)
+        {
+            int tens = place % 100;
+            string key = tens >= 11 && tens <= 13 ? "{0}th" : (place % 10) switch { 1 => "{0}st", 2 => "{0}nd", 3 => "{0}rd", _ => "{0}th" };
+            return Loc.F(key, place);
         }
 
         // =====================================================================================
@@ -839,6 +1109,8 @@ namespace Blocks.Gameplay.Core
             if (m_FullResultsOpen) return;
             m_FullResultsOpen = true;
             m_Panel.style.display = DisplayStyle.None;
+            if (m_WinnerBand != null) m_WinnerBand.style.display = DisplayStyle.None;
+            m_ShowersLeft = 0;
             GameResults.OpenEmbedded(gameObject, m_MaxRounds);
         }
 
@@ -969,85 +1241,6 @@ namespace Blocks.Gameplay.Core
             m_Exiting = true;
             Debug.Log($"[FinalResults] {message} Returning to {exitSceneName}.");
             SceneManager.LoadScene(exitSceneName);
-        }
-
-        // =====================================================================================
-        // Confetti
-        // =====================================================================================
-
-        /// <summary>Little coloured rectangles thrown up from a point that tumble and fall (UI, panel pixels).</summary>
-        private sealed class Confetti
-        {
-            private static readonly Color[] Colors =
-            {
-                new Color(1f, 0.82f, 0.3f), new Color(0.35f, 0.8f, 1f), new Color(1f, 0.4f, 0.55f),
-                new Color(0.5f, 1f, 0.45f), new Color(0.8f, 0.5f, 1f), Color.white,
-            };
-
-            private struct Piece
-            {
-                public VisualElement Element;
-                public Vector2 Position, Velocity;
-                public float Angle, Spin, Life, Flutter;
-            }
-
-            public VisualElement Layer;
-            private readonly List<Piece> m_Pieces = new List<Piece>();
-            private readonly System.Random m_Random = new System.Random();
-
-            /// <summary><paramref name="aimDegrees"/>: -90 = straight up (panel y goes down); the spread is ±40°.</summary>
-            public void Burst(Vector2 from, int count, float speed, float aimDegrees = -90f)
-            {
-                if (Layer == null || float.IsNaN(from.x) || float.IsNaN(from.y)) return;
-                for (int i = 0; i < count; i++)
-                {
-                    float angle = (aimDegrees + Range(-40f, 40f)) * Mathf.Deg2Rad;
-                    float v = speed * Range(0.45f, 1f);
-                    var element = new VisualElement { pickingMode = PickingMode.Ignore };
-                    element.style.position = Position.Absolute;
-                    element.style.width = Range(6f, 10f);
-                    element.style.height = Range(10f, 16f);
-                    element.style.backgroundColor = Colors[m_Random.Next(Colors.Length)];
-                    Layer.Add(element);
-                    m_Pieces.Add(new Piece
-                    {
-                        Element = element,
-                        Position = from,
-                        Velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * v,
-                        Angle = Range(0f, 360f),
-                        Spin = Range(-540f, 540f),
-                        Life = Range(2.2f, 3.4f),
-                        Flutter = Range(0f, 6.28f),
-                    });
-                }
-            }
-
-            public void Update(float dt)
-            {
-                for (int i = m_Pieces.Count - 1; i >= 0; i--)
-                {
-                    Piece p = m_Pieces[i];
-                    p.Life -= dt;
-                    if (p.Life <= 0f)
-                    {
-                        p.Element.RemoveFromHierarchy();
-                        m_Pieces.RemoveAt(i);
-                        continue;
-                    }
-                    p.Velocity.y += 900f * dt;                       // gravity
-                    p.Velocity *= Mathf.Pow(0.35f, dt);              // air
-                    p.Flutter += dt * 7f;
-                    p.Position += (p.Velocity + new Vector2(Mathf.Sin(p.Flutter) * 40f, 0f)) * dt;
-                    p.Angle += p.Spin * dt;
-                    p.Element.style.left = p.Position.x;
-                    p.Element.style.top = p.Position.y;
-                    p.Element.style.rotate = new Rotate(p.Angle);
-                    p.Element.style.opacity = Mathf.Clamp01(p.Life / 0.6f);
-                    m_Pieces[i] = p;
-                }
-            }
-
-            private float Range(float min, float max) => min + (float)m_Random.NextDouble() * (max - min);
         }
     }
 

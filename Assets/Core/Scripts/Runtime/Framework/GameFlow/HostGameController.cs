@@ -23,6 +23,12 @@ namespace Blocks.Gameplay.Core
     /// The Normal / Hard / Very Hard presets row was removed 2026-12-08, along with the presets themselves; the
     /// option lists were changed at the same time (see the option lists below; defaults in HostGameRulesData).
     ///
+    /// GAME TYPE (2026-12-20): Cooperative / Competitive, between Visibility and Map when hosting and the first row of the
+    /// filter screen (no All box there - searching from it always picks a type), with a line of flavor text under it.
+    /// Competitive has no Average Target Score, Target Score Growth or Starting Points rows, and no Unlimited Max Rounds;
+    /// switching type puts that type's defaults on Round / Bonus Time (2:00 / 3:00) and Death Penalty (0 / 25) and rebuilds
+    /// the screen (HostGameRulesData.SwitchGameType, ApplyPendingGameType).
+    ///
     /// Rows, top to bottom: Visibility (host only), Map (2x5 grid of
     /// thumbnails - see <see cref="maps"/> - with the hovered/selected map's name to the right and flavor
     /// text underneath; unselected maps grayed out), Max Players, Round Time, Bonus Time, Max Rounds, Average Target
@@ -107,6 +113,7 @@ namespace Blocks.Gameplay.Core
         private static readonly int[] RoundTimeOptions = { 60, 90, 120, 150, 180, 210, 240, 270, 300 }; // 1:00-5:00, default 2:00
         private static readonly int[] BonusTimeOptions = RoundTimeOptions; // the same choices as Round Time (2026-11-15)
         private static readonly int[] MaxRoundsOptions = { 1, 2, 3, 4, 5, 6, 7, 8, 9, -1 }; // -1 = Unlimited, default 3
+        private static readonly int[] CompetitiveMaxRoundsOptions = { 1, 2, 3, 4, 5, 6, 7, 8, 9 }; // no Unlimited - there's no target to miss (2026-12-20)
         private static readonly int[] AverageTargetScoreOptions = { 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500 }; // default 1500
         private static readonly float[] TargetScoreGrowthOptions = { 1.0f, 1.1f, 1.2f, 1.3f, 1.4f }; // default x1.2
         private static readonly int[] LivesOptions = BuildLivesOptions(); // 1-20, then -1 (Unlimited)
@@ -114,6 +121,7 @@ namespace Blocks.Gameplay.Core
         private static readonly int[] DeathPenaltyOptions = { 0, 25, 50, 75, 100, -1 }; // -1 = All, default 0
 
         private const int DefaultRoundTimeIndex = 2;
+        private const int CompetitiveDefaultRoundTimeIndex = 4; // 3:00
         private const int DefaultMaxRoundsIndex = 2;
         private const int DefaultAverageTargetScoreIndex = 4;
         private const int DefaultTargetScoreGrowthIndex = 2;
@@ -121,6 +129,22 @@ namespace Blocks.Gameplay.Core
         private const int DefaultDeathPenaltyIndex = 0;
 
         private static readonly List<string> VisibilityChoices = new List<string> { "Public Game", "Private Game" };
+        // In GameType order (2026-12-20).
+        private static readonly List<string> GameTypeChoices = new List<string> { "Cooperative", "Competitive" };
+
+        /// <summary>The line under GAME TYPE describing each type (LocStrings keys), in GameType order.</summary>
+        private static readonly string[] GameTypeFlavorText =
+        {
+            "Collect points as a team through parkour challenges and buying options in a predictions market!",
+            "Compete against other players for the most points in parkour challenges!",
+        };
+
+        /// <summary>The flavor line for <paramref name="type"/>, translated (the Host and Filter screens, and the lobby).</summary>
+        public static string GameTypeFlavor(GameType type) =>
+            Loc.T(GameTypeFlavorText[Mathf.Clamp((int)type, 0, GameTypeFlavorText.Length - 1)]);
+
+        /// <summary>Height of the game type's flavor line: room for 2 lines at font size 15 (some translations need them).</summary>
+        private const float GameTypeFlavorHeight = 44f;
         private static readonly List<string> ItemsChoices = new List<string> { "Items On", "Items Off" };
         // Renamed with the row (2026-12-08). The ★ is drawn as the star icon - see AddDropdownRow.
         private static readonly List<string> PickupsChoices = new List<string> { "Pickup " + StarLabel.Token + " On", "Pickup " + StarLabel.Token + " Off" };
@@ -239,6 +263,22 @@ namespace Blocks.Gameplay.Core
         /// <summary>True while Host Game is creating the session - buttons and Back are ignored meanwhile.</summary>
         private bool m_Busy;
 
+        /// <summary>The GAME TYPE dropdown, and its flavor line (2026-12-20).</summary>
+        private DropdownField m_GameTypeDropdown;
+        private Label m_GameTypeFlavorLabel;
+
+        /// <summary>
+        /// The game type picked on the dropdown but not applied yet: changing the type rebuilds the screen (the rows differ),
+        /// so it happens once the choice is kept - A / Enter in edit mode, or picking it with the mouse - not while the
+        /// edit-mode Up / Down are going through the choices (just the flavor line follows them).
+        /// </summary>
+        private GameType m_PendingGameType;
+
+        private VisualElement m_Root;
+        private bool m_RebuildScheduled;
+
+        private bool IsCompetitive => m_Rules.IsCompetitive;
+
         private void Awake()
         {
             // Same gamepad Submit/Cancel fix every GameFlow screen with an EventSystem applies - see
@@ -251,21 +291,22 @@ namespace Blocks.Gameplay.Core
                 // here leaves the browser's filter as it was.
                 m_Filter = GameSearch.CustomFilter;
                 m_Rules = m_Filter.Values;
+                // GAME TYPE has no All box (the other rows depend on it): searching from here always picks one (2026-12-20).
+                m_Filter.FilterGameType = true;
+                if (m_Rules.IsCompetitive && !m_Rules.HasRoundLimit) m_Rules.MaxRounds = HostGameRulesData.DefaultMaxRounds;
             }
             else
             {
                 m_Rules = HostGameRules.Current;
             }
+            m_PendingGameType = m_Rules.GameType;
 
             VisualElement root = GetComponent<UIDocument>().rootVisualElement;
-            BuildUI(root);
-        }
-
-        private void BuildUI(VisualElement root)
-        {
+            m_Root = root;
             root.style.flexGrow = 1;
             root.style.backgroundColor = Color.black;
 
+            // Registered once here, not in BuildUI - the screen is rebuilt when the game type changes.
             // B (gamepad Cancel) / Esc outside edit mode = Back. Every editable's own Cancel handler runs in
             // the capture phase and stops propagation while it's being edited, so this bubble-phase handler
             // on the root only ever sees a Cancel that nothing else consumed - i.e. one pressed while not
@@ -277,6 +318,20 @@ namespace Blocks.Gameplay.Core
                 PlaySound(cancelSound);
                 OnBackClicked();
             });
+            // See FitColumnToScreen - fires on the first layout pass and on every resize/resolution change.
+            root.RegisterCallback<GeometryChangedEvent>(_ => FitColumnToScreen(root));
+
+            BuildUI(root);
+            FocusInitial();
+        }
+
+        /// <summary>
+        /// Builds every row for the current game type (2026-12-20: Competitive has no target score rows and no Starting Points,
+        /// and its Max Rounds has no Unlimited). Called again, from scratch, when the game type changes - see
+        /// <see cref="ApplyPendingGameType"/>.
+        /// </summary>
+        private void BuildUI(VisualElement root)
+        {
 
             m_Column = new VisualElement();
             m_Column.style.position = Position.Absolute;
@@ -290,8 +345,6 @@ namespace Blocks.Gameplay.Core
             root.Add(m_Column);
             VisualElement column = m_Column;
 
-            // See FitColumnToScreen - fires on the first layout pass and on every resize/resolution change.
-            root.RegisterCallback<GeometryChangedEvent>(_ => FitColumnToScreen(root));
             m_Column.RegisterCallback<GeometryChangedEvent>(_ => FitColumnToScreen(root));
 
             // Visibility (hosting only - searches only ever list public games)
@@ -303,6 +356,15 @@ namespace Blocks.Gameplay.Core
                     null);
             }
 
+            // Game Type (2026-12-20): between Visibility and Map when hosting, the first row on the filter screen. No All
+            // box - the rows below depend on it. Its flavor line sits under it.
+            m_GameTypeDropdown = AddDropdownRow(column, "GAME TYPE", GameTypeChoices,
+                () => (int)m_Rules.GameType,
+                i => OnGameTypeChanged((GameType)i),
+                null);
+            m_GameTypeFlavorLabel = AddFlavorRow(column, GameTypeFlavorHeight);
+            UpdateGameTypeFlavor();
+
             // Map
             BuildMapRows(column);
 
@@ -313,27 +375,29 @@ namespace Blocks.Gameplay.Core
                 i => m_Rules.MaxPlayers = MaxPlayerOptions[i],
                 Flag(() => m_Filter.AllMaxPlayers, v => m_Filter.AllMaxPlayers = v));
 
+            int defaultTimeIndex = IsCompetitive ? CompetitiveDefaultRoundTimeIndex : DefaultRoundTimeIndex;
             AddSliderRow(column, "ROUND TIME", RoundTimeOptions.Length,
-                () => IndexOf(RoundTimeOptions, m_Rules.RoundTimeSeconds, DefaultRoundTimeIndex),
+                () => IndexOf(RoundTimeOptions, m_Rules.RoundTimeSeconds, defaultTimeIndex),
                 i => GameRulesFormat.Time(RoundTimeOptions[i]),
                 i => m_Rules.RoundTimeSeconds = RoundTimeOptions[i],
                 Flag(() => m_Filter.AllRoundTimes, v => m_Filter.AllRoundTimes = v));
 
             AddSliderRow(column, "BONUS TIME", BonusTimeOptions.Length,
-                () => IndexOf(BonusTimeOptions, m_Rules.BonusTimeSeconds, DefaultRoundTimeIndex),
+                () => IndexOf(BonusTimeOptions, m_Rules.BonusTimeSeconds, defaultTimeIndex),
                 i => GameRulesFormat.Time(BonusTimeOptions[i]),
                 i => m_Rules.BonusTimeSeconds = BonusTimeOptions[i],
                 Flag(() => m_Filter.AllBonusTimes, v => m_Filter.AllBonusTimes = v));
 
-            // Max Rounds (2026-11-13).
-            AddSliderRow(column, "MAX ROUNDS", MaxRoundsOptions.Length,
-                () => IndexOf(MaxRoundsOptions, m_Rules.MaxRounds, DefaultMaxRoundsIndex),
-                i => GameRulesFormat.MaxRounds(MaxRoundsOptions[i]),
-                i => m_Rules.MaxRounds = MaxRoundsOptions[i],
+            // Max Rounds (2026-11-13). Competitive has no Unlimited (2026-12-20).
+            int[] maxRoundsOptions = IsCompetitive ? CompetitiveMaxRoundsOptions : MaxRoundsOptions;
+            AddSliderRow(column, "MAX ROUNDS", maxRoundsOptions.Length,
+                () => IndexOf(maxRoundsOptions, m_Rules.MaxRounds, DefaultMaxRoundsIndex),
+                i => GameRulesFormat.MaxRounds(maxRoundsOptions[i]),
+                i => m_Rules.MaxRounds = maxRoundsOptions[i],
                 Flag(() => m_Filter.AllMaxRounds, v => m_Filter.AllMaxRounds = v));
 
-            // Host only - the target score isn't something games are searched by.
-            if (!IsFilterMode)
+            // Host only - the target score isn't something games are searched by. Cooperative only (Competitive has no target).
+            if (!IsFilterMode && !IsCompetitive)
             {
                 AddSliderRow(column, "AVERAGE TARGET SCORE", AverageTargetScoreOptions.Length,
                     () => IndexOf(AverageTargetScoreOptions, m_Rules.AverageTargetScore, DefaultAverageTargetScoreIndex),
@@ -354,14 +418,18 @@ namespace Blocks.Gameplay.Core
                 i => m_Rules.Lives = LivesOptions[i],
                 Flag(() => m_Filter.AllLives, v => m_Filter.AllLives = v));
 
-            AddSliderRow(column, "STARTING POINTS", StartingPointsOptions.Length,
-                () => IndexOf(StartingPointsOptions, m_Rules.StartingPoints, DefaultStartingPointsIndex),
-                i => StartingPointsOptions[i].ToString(CultureInfo.InvariantCulture),
-                i => m_Rules.StartingPoints = StartingPointsOptions[i],
-                Flag(() => m_Filter.AllStartingPoints, v => m_Filter.AllStartingPoints = v));
+            // Cooperative only: in Competitive everyone starts every round at 0.
+            if (!IsCompetitive)
+            {
+                AddSliderRow(column, "STARTING POINTS", StartingPointsOptions.Length,
+                    () => IndexOf(StartingPointsOptions, m_Rules.StartingPoints, DefaultStartingPointsIndex),
+                    i => StartingPointsOptions[i].ToString(CultureInfo.InvariantCulture),
+                    i => m_Rules.StartingPoints = StartingPointsOptions[i],
+                    Flag(() => m_Filter.AllStartingPoints, v => m_Filter.AllStartingPoints = v));
+            }
 
             AddSliderRow(column, "DEATH PENALTY", DeathPenaltyOptions.Length,
-                () => IndexOf(DeathPenaltyOptions, m_Rules.DeathPenalty, DefaultDeathPenaltyIndex),
+                () => IndexOf(DeathPenaltyOptions, m_Rules.DeathPenalty, IsCompetitive ? 1 : DefaultDeathPenaltyIndex),
                 i => GameRulesFormat.DeathPenalty(DeathPenaltyOptions[i]),
                 i => m_Rules.DeathPenalty = DeathPenaltyOptions[i],
                 Flag(() => m_Filter.AllDeathPenalties, v => m_Filter.AllDeathPenalties = v));
@@ -404,9 +472,91 @@ namespace Blocks.Gameplay.Core
             m_StatusLabel.style.fontSize = 16;
             root.Add(m_StatusLabel);
 
-            // Nothing is focused by default, and gamepad navigation needs a starting point - start on the
-            // first row's control (Visibility when hosting, the map grid on the filter screen).
-            FocusInitial();
+            // Nothing is focused by default, and gamepad navigation needs a starting point - Awake starts on the
+            // first row's control (Visibility when hosting, Game Type on the filter screen).
+        }
+
+        // ----- game type (2026-12-20) -----
+
+        /// <summary>The dropdown's value changed (the mouse, or edit-mode Up / Down): the flavor line follows at once; the rows change once it's kept.</summary>
+        private void OnGameTypeChanged(GameType type)
+        {
+            m_PendingGameType = type;
+            UpdateGameTypeFlavor();
+            if (m_Editing == null) ScheduleGameTypeApply(); // picked with the mouse
+        }
+
+        private void UpdateGameTypeFlavor()
+        {
+            if (m_GameTypeFlavorLabel == null) return;
+            int index = Mathf.Clamp((int)m_PendingGameType, 0, GameTypeFlavorText.Length - 1);
+            m_GameTypeFlavorLabel.text = Loc.T(GameTypeFlavorText[index]);
+        }
+
+        private void ScheduleGameTypeApply()
+        {
+            if (m_RebuildScheduled || m_Root == null) return;
+            m_RebuildScheduled = true;
+            // After the event that changed it has finished - the dropdown is about to be thrown away.
+            m_Root.schedule.Execute(() =>
+            {
+                m_RebuildScheduled = false;
+                ApplyPendingGameType();
+            });
+        }
+
+        /// <summary>
+        /// The game type picked is now the rules' (with its own defaults on the rows that differ - HostGameRulesData.SwitchGameType)
+        /// and the screen is rebuilt for it, focus back on GAME TYPE.
+        /// </summary>
+        private void ApplyPendingGameType()
+        {
+            if (m_PendingGameType == m_Rules.GameType || m_Root == null) return;
+            m_Rules.SwitchGameType(m_PendingGameType);
+            Debug.Log($"[HostGame] Game type: {m_Rules.GameType}.");
+
+            m_Editing = null;
+            m_FilterBeforeEdit = null;
+            m_Editables.Clear();
+            m_AllToggles.Clear();
+            m_NavRows.Clear();
+            m_RowEntryColumn.Clear();
+            m_NavPositions.Clear();
+            m_MapCells.Clear();
+            m_RefreshFromRules.Clear();
+            m_HoveredMapIndex = -1;
+            m_Root.Clear();
+
+            BuildUI(m_Root);
+            if (m_GameTypeDropdown != null)
+            {
+                m_GameTypeDropdown.Focus();
+                SetFocusedVisual(m_GameTypeDropdown, true);
+            }
+        }
+
+        /// <summary>A line of grey text under a row, lined up with the controls column (the map's flavor text, the game type's).</summary>
+        private Label AddFlavorRow(VisualElement parent, float height)
+        {
+            var flavorRow = new VisualElement();
+            flavorRow.style.flexDirection = FlexDirection.Row;
+            flavorRow.style.marginBottom = RowSpacing + 6;
+
+            var spacer = new VisualElement();
+            spacer.style.width = (IsFilterMode ? AllToggleWidth : 0f) + LabelWidth;
+            spacer.style.flexShrink = 0;
+            flavorRow.Add(spacer);
+
+            var label = new Label("");
+            label.style.color = new Color(0.8f, 0.8f, 0.8f);
+            label.style.fontSize = 15;
+            label.style.width = ControlWidth + ValueWidth;
+            label.style.whiteSpace = WhiteSpace.Normal;
+            label.style.height = height;
+            label.style.flexShrink = 0;
+            flavorRow.Add(label);
+            parent.Add(flavorRow);
+            return label;
         }
 
         private void FocusInitial()
@@ -603,7 +753,7 @@ namespace Blocks.Gameplay.Core
             FinishControlRow(slider, allToggle, flag);
         }
 
-        private void AddDropdownRow(VisualElement parent, string label, List<string> choices, Func<int> readIndex,
+        private DropdownField AddDropdownRow(VisualElement parent, string label, List<string> choices, Func<int> readIndex,
             Action<int> onChanged, (Func<bool> Get, Action<bool> Set)? flag)
         {
             VisualElement row = MakeRow(parent, label, out Toggle allToggle, flag.HasValue);
@@ -673,6 +823,7 @@ namespace Blocks.Gameplay.Core
             });
 
             FinishControlRow(dropdown, allToggle, flag);
+            return dropdown;
         }
 
         /// <summary>"Pickup ★ On" -> "Pickup On", for places that can only show plain text.</summary>
@@ -1057,6 +1208,17 @@ namespace Blocks.Gameplay.Core
             }
 
             m_FilterBeforeEdit = null;
+
+            // GAME TYPE (2026-12-20): kept - the screen changes to the new type; cancelled - back to the old one's flavor line.
+            if (element == m_GameTypeDropdown)
+            {
+                if (commit) ScheduleGameTypeApply();
+                else
+                {
+                    m_PendingGameType = m_Rules.GameType;
+                    UpdateGameTypeFlavor();
+                }
+            }
         }
 
         /// <summary>

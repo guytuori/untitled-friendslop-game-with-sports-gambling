@@ -86,11 +86,31 @@ namespace Blocks.Gameplay.Core
         /// </summary>
         public int TimeBonusSeconds => Size >= 32 ? TimeBonusFor32 : TimeBonusFor16;
 
-        /// <summary>Someone on the team has already earned this challenge's time bonus this round (every machine is told).</summary>
+        /// <summary>
+        /// Someone has already earned this challenge's first-completion reward this round (every machine is told): the time
+        /// bonus in Cooperative, the first-completion points in Competitive.
+        /// </summary>
         public bool TimeBonusClaimed { get; private set; }
 
-        /// <summary>Time bonuses only exist with a round clock - not in practice, which has no time limit.</summary>
-        public static bool TimeBonusesApply => !PracticeMode.IsActive;
+        /// <summary>
+        /// Time bonuses only exist with a round clock - not in practice, which has no time limit - and only in Cooperative
+        /// games (Competitive pays <see cref="FirstBonusPoints"/> instead, 2026-12-20).
+        /// </summary>
+        public static bool TimeBonusesApply => !PracticeMode.IsActive && !MatchRules.IsCompetitive;
+
+        /// <summary>Points for the first player to complete a 16x16 challenge in a Competitive game (2026-12-20).</summary>
+        public const int FirstBonusFor16 = 10;
+        /// <summary>The same for a 32x32 challenge.</summary>
+        public const int FirstBonusFor32 = 20;
+
+        /// <summary>
+        /// Competitive (2026-12-20): the first player to complete this challenge gets these points on top (instead of the
+        /// Cooperative time bonus) - shown on the start flag where the time bonus is, so everyone can see it's still there.
+        /// </summary>
+        public int FirstBonusPoints => Size >= 32 ? FirstBonusFor32 : FirstBonusFor16;
+
+        /// <summary>First-completion points exist in Competitive games only (never in practice).</summary>
+        public static bool FirstBonusesApply => MatchRules.IsCompetitive;
 
         /// <summary>Completing a challenge scores here (no points in practice, except Practice Map with Populate Challenges).</summary>
         public static bool PointsApply => !PracticeMode.IsActive || PracticeMode.PopulatedChallenges;
@@ -493,8 +513,8 @@ namespace Blocks.Gameplay.Core
         }
 
         /// <summary>
-        /// Someone on the team earned this challenge's time bonus (ChallengeManager, on every machine): the stopwatch line
-        /// comes off the start flag's label - only the stars are left to earn.
+        /// Someone earned this challenge's time bonus - or, in Competitive, its first-completion points (ChallengeManager, on
+        /// every machine): that line comes off the start flag's label - only the stars are left to earn.
         /// </summary>
         public void MarkTimeBonusClaimed()
         {

@@ -134,9 +134,9 @@ namespace Blocks.Gameplay.Core
         [SerializeField] private float coyoteTime = 0.05f;
 
         [Header("Ice Jump")]
-        [Tooltip("Jumping off ice waits this long (seconds), with the player crouched, before they leave the ground - so hopping isn't a way round slippery floors. 0.1 = 6 frames at 60 fps. 0 = off. Slippery Boots make every floor ice; Magnet Boots make none of them.")]
-        [Range(0f, 0.5f)]
-        [SerializeField] private float iceJumpDelay = 0.1f;
+        [Tooltip("Jumping off ice waits this long (seconds), with the player crouched, before they leave the ground - so hopping isn't a way round slippery floors. 0.25 = 15 frames at 60 fps (2026-12-21: 0.1 was too short to feel). 0 = off. Slippery Boots make every floor ice; Magnet Boots make none of them.")]
+        [Range(0f, 1f)]
+        [SerializeField] private float iceJumpDelay = 0.25f;
 
         [Tooltip("Floors with less grip than this count as ice for the Ice Jump Delay (1 = normal ground; PM_Ice is 0.01). It's the grip after items, so Slippery / Magnet Boots count.")]
         [Range(0f, 1f)]
@@ -461,8 +461,8 @@ namespace Blocks.Gameplay.Core
                 m_IceJumpAt = -1f; // frozen (countdown, menus): no jump left waiting to go off afterwards
 
                 // If movement is disabled, we still want to apply gravity and ground checks to prevent floating.
+                CarryWithPlatform(); // before the ground check - see the other branch
                 GroundedCheck();
-                CarryWithPlatform();
                 if (m_VerticalVelocity < m_TerminalVelocity)
                 {
                     m_VerticalVelocity += gravity * GravityMultiplier * Time.deltaTime;
@@ -480,8 +480,12 @@ namespace Blocks.Gameplay.Core
                 return;
             }
 
-            GroundedCheck();
+            // Carried first, by what we were standing on last frame (2026-12-21): the platform has already moved this frame, so
+            // checking the ground first lost a fast-sinking one (a ski lift chair going down the mountain drops further than the
+            // ground check reaches in a frame) and the rider fell off; and a rising one pushed up into the feet before they
+            // were carried, a jitter.
             CarryWithPlatform();
+            GroundedCheck();
             TakeBufferedJump();
             TakeIceJump();
             ProcessAbilities();
@@ -489,14 +493,15 @@ namespace Blocks.Gameplay.Core
 
         /// <summary>
         /// Standing on a moving platform: move with it. The platforms have already moved this frame
-        /// (MovingPlatformRunner runs first), so this is exactly how far the floor under the feet went.
+        /// (MovingPlatformRunner runs first), so this is exactly how far the floor under the feet went - at the feet, so a
+        /// platform that turns (a ski lift chair going round, 2026-12-21) carries the rider round with it.
         /// </summary>
         private void CarryWithPlatform()
         {
             if (!IsGrounded || GroundPlatform == null || MovementAbilityActive()) return;
             if (m_CharacterController == null || !m_CharacterController.enabled) return;
 
-            Vector3 delta = GroundPlatform.FrameDelta;
+            Vector3 delta = GroundPlatform.DeltaAt(transform.position);
             if (delta.sqrMagnitude < 1e-10f || float.IsNaN(delta.x) || float.IsNaN(delta.y) || float.IsNaN(delta.z)) return;
             m_CharacterController.Move(delta);
         }
@@ -1084,11 +1089,13 @@ namespace Blocks.Gameplay.Core
 
             // Read grip from whatever we're standing on. Defaults to 1 (normal) if ungrounded or the
             // ground collider has no PhysicMaterial - so surfaces that were never set up keep behaving
-            // exactly as before.
+            // exactly as before. Which collider that is: see GroundUnderFeet (2026-12-21 - it used to be
+            // whichever the overlap happened to list first, which could be the player's own CharacterController).
             SurfaceGrip = 1f;
             if (IsGrounded)
             {
-                PhysicsMaterial groundMaterial = s_GroundedHits[0].sharedMaterial;
+                Collider ground = GroundUnderFeet(hitCount, spherePosition);
+                PhysicsMaterial groundMaterial = ground != null ? ground.sharedMaterial : null;
                 if (groundMaterial != null)
                 {
                     SurfaceGrip = Mathf.Clamp01(groundMaterial.dynamicFriction);
@@ -1115,6 +1122,59 @@ namespace Blocks.Gameplay.Core
                 }
             }
         }
+
+        private static readonly RaycastHit[] s_GroundRayHits = new RaycastHit[8];
+
+        /// <summary>
+        /// The collider the player is standing on, for its grip (2026-12-21). The ground sphere's overlap list isn't
+        /// it: the list comes in no particular order and includes the player's own CharacterController (the Player
+        /// layer is in groundLayers and the sphere reaches up into the capsule), which has no PhysicMaterial - so on ice,
+        /// whenever that or a neighbouring tile's collider (ice and the rest of a map are separate MeshColliders) came
+        /// first, the player had full grip for a frame, snapping to the stick: worst on ramps and landings.
+        /// Now: the nearest walkable surface straight down the middle of the feet; failing that (standing over an
+        /// edge), the nearest one the ground sphere swept down meets; failing that, the first overlap that isn't the
+        /// player. The player's own colliders never count.
+        /// </summary>
+        private Collider GroundUnderFeet(int overlapCount, Vector3 sphere)
+        {
+            Vector3 start = sphere + Vector3.up * (groundedRadius + 0.6f);
+            float distance = 0.6f + groundedRadius * 2f;
+
+            Collider ground = NearestWalkable(Physics.RaycastNonAlloc(start, Vector3.down, s_GroundRayHits,
+                distance + groundedRadius, groundLayers, QueryTriggerInteraction.Ignore));
+            if (ground != null) return ground;
+
+            ground = NearestWalkable(Physics.SphereCastNonAlloc(start, groundedRadius * 0.9f, Vector3.down, s_GroundRayHits,
+                distance, groundLayers, QueryTriggerInteraction.Ignore));
+            if (ground != null) return ground;
+
+            for (int i = 0; i < overlapCount; i++)
+            {
+                Collider c = s_GroundedHits[i];
+                if (c != null && !IsOwnCollider(c)) return c;
+            }
+            return null;
+        }
+
+        /// <summary>The nearest of the first <paramref name="count"/> hits in s_GroundRayHits that's walkable and not the player.</summary>
+        private Collider NearestWalkable(int count)
+        {
+            Collider best = null;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = s_GroundRayHits[i];
+                if (hit.collider == null || IsOwnCollider(hit.collider) || !IsWalkable(hit.normal)) continue;
+                if (hit.distance < bestDistance)
+                {
+                    bestDistance = hit.distance;
+                    best = hit.collider;
+                }
+            }
+            return best;
+        }
+
+        private bool IsOwnCollider(Collider c) => c.transform == transform || c.transform.IsChildOf(transform);
 
         /// <summary>
         /// Landing jump buffer (2026-11-08, reworked the same day): a Jump pressed up to this long (seconds) before

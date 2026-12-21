@@ -262,6 +262,14 @@ namespace Blocks.Gameplay.Core
             return ItemId.None;
         }
 
+        /// <summary>
+        /// An item box in a Competitive game (2026-12-20): an item-box roll by the box chances, but never the points items (an
+        /// item that hands out a game-winning number of points defeats the point of Competitive) or Hyper Mode (it's for a
+        /// team behind its target). The same items as a prediction's reward for now; kept separate so Competitive can leave
+        /// out more later (the Jetpack is under review).
+        /// </summary>
+        public static ItemId RollCompetitiveBox(System.Random rng) => RollReward(rng);
+
         private static bool IsRewardable(ItemDefinition item) =>
             item != null && item.id != ItemId.None && item.boxChance > 0f &&
             item.id != ItemId.SmallPoints && item.id != ItemId.MediumPoints && item.id != ItemId.BigPoints &&

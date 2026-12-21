@@ -47,6 +47,10 @@ namespace Blocks.Gameplay.Core
 
         [Tooltip("Percent of a player's final score kept (on top of the starting score) going into the next round.")]
         public int carryOverPercent = 5;
+
+        [Header("Game Type")]
+        [Tooltip("Cooperative (team target, predictions) or Competitive (everyone for themselves) - for playing the scene directly. Real games use the Host Game screen's choice.")]
+        public GameType gameType = GameType.Cooperative;
     }
 
     /// <summary>
@@ -56,6 +60,37 @@ namespace Blocks.Gameplay.Core
     /// </summary>
     public static class MatchRules
     {
+        // The game type of a scene played directly (no Host Game rules): the last GameRulesConfig seen (RoundTimer reads
+        // its own first), so the places that read the rules without a config agree with it.
+        private static GameType s_DirectPlayGameType = GameType.Cooperative;
+
+        private static int s_CompetitiveFrame = -1;
+        private static bool s_Competitive;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            s_DirectPlayGameType = GameType.Cooperative;
+            s_CompetitiveFrame = -1;
+        }
+
+        /// <summary>
+        /// This game is Competitive (2026-12-20): no predictions, no team target, everyone for themselves. Never in practice.
+        /// Worked out once a frame (reading the session's rules parses them).
+        /// </summary>
+        public static bool IsCompetitive
+        {
+            get
+            {
+                if (s_CompetitiveFrame != Time.frameCount)
+                {
+                    s_CompetitiveFrame = Time.frameCount;
+                    s_Competitive = !PracticeMode.IsActive && Get(null).IsCompetitive;
+                }
+                return s_Competitive;
+            }
+        }
+
         public static HostGameRulesData Get(GameRulesConfig fallback)
         {
             if (FusionSessionService.HasInstance && FusionSessionService.Instance.InGame && !FusionSessionService.Instance.IsDevSession)
@@ -73,7 +108,9 @@ namespace Blocks.Gameplay.Core
                 rules.TargetScoreGrowth = fallback.targetScoreGrowth;
                 rules.BonusPointsPerSecond = fallback.bonusPointsPerSecond;
                 rules.CarryOverPercent = fallback.carryOverPercent;
+                s_DirectPlayGameType = fallback.gameType;
             }
+            rules.GameType = s_DirectPlayGameType;
             return rules;
         }
     }

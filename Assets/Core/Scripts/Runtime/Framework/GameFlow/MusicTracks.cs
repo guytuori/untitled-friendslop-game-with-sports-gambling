@@ -49,10 +49,11 @@ namespace Blocks.Gameplay.Core
         {
             switch (mapId)
             {
+                case "Airship": return "Airship_Descent";
                 case "DinosaurZoo": return "Dinosaur_Country";
                 case "NinjaPirateTower": return "Of_Ninjas_and_Pirates";
                 case "LastStop": return "Last_Stop";
-                case "SeaBase": return "Twenty_Thousand_Inches_Over_the_Sea"; // the map isn't built yet
+                case "SeaBase": return "Twenty_Thousand_Centimeters_Over_the_Sea"; // the map isn't built yet
                 default: return null;
             }
         }

@@ -899,7 +899,8 @@ namespace Blocks.Gameplay.Core
                 rules.BonusPointsPerSecond,
                 rules.CarryOverPercent,
                 rules.MessageBuilderOnly ? 1 : 0, // 2026-11-10
-                rules.MaxRounds); // 2026-11-13, -1 = No Limit
+                rules.MaxRounds, // 2026-11-13, -1 = No Limit
+                (int)rules.GameType); // 2026-12-20, 0 = Cooperative, 1 = Competitive
         }
 
         /// <summary>Reads PackRules' string back. Missing or unreadable values keep their current (default) value.</summary>
@@ -924,6 +925,7 @@ namespace Blocks.Gameplay.Core
             rules.CarryOverPercent = Get(11, rules.CarryOverPercent);
             rules.MessageBuilderOnly = Get(12, rules.MessageBuilderOnly ? 1 : 0) != 0;
             rules.MaxRounds = Get(13, -1); // a session from before Max Rounds existed has no limit
+            rules.GameType = Get(14, 0) == (int)GameType.Competitive ? GameType.Competitive : GameType.Cooperative; // before 2026-12-20: Cooperative
         }
 
         // =====================================================================================

@@ -23,6 +23,8 @@ namespace Blocks.Gameplay.Core
     ///     wagers) and who has completed what, awards the points, and tells everyone
     ///     (<see cref="PlayerChallengeStateChanged"/>, <see cref="ChallengeCompleted"/>).
     ///   - Practice sessions give no points for challenges (the practice score only counts pickups).
+    ///   - Competitive games (2026-12-20): no time bonus; instead the first player to complete each challenge gets
+    ///     ChallengeCourse.FirstBonusPoints on top (+10 for a 16, +20 for a 32) - 120 + 30 s left + 10 = 160.
     ///
     /// Courses are identified over the network by their index in a list sorted by hierarchy path, the same
     /// on every client (MatchLayout builds every challenge with the same names in the same places). If the
@@ -50,7 +52,7 @@ namespace Blocks.Gameplay.Core
         public static event Action<ulong, bool> PlayerChallengeStateChanged;
 
         /// <summary>Raised on every client when a player completes a challenge: (player, course index, points awarded).</summary>
-        public static event Action<ulong, int, int, int> ChallengeCompleted; // player, course, total points, of which from the bonus timer
+        public static event Action<ulong, int, int, int, int> ChallengeCompleted; // player, course, total points, of which from the bonus timer, of which for being first (Competitive)
 
         /// <summary>Raised on every client when a player's completion earned the team a challenge's time bonus: (player, course index, seconds).</summary>
         public static event Action<ulong, int, int> TimeBonusAwarded;
@@ -180,8 +182,17 @@ namespace Blocks.Gameplay.Core
                 points *= score.PointsMultiplier; // Slippery / Gravity Boots: double
                 timePoints *= score.PointsMultiplier;
             }
-            if (points + timePoints != 0) score?.AddScore(points + timePoints);
-            ChallengeCompletedRpc((int)player, courseIndex, points, timePoints);
+            // Competitive (2026-12-20): the first player to complete this challenge gets its first-completion points on top
+            // (+10 for a 16, +20 for a 32) - decided here as completions arrive, one at a time, like the time bonus below.
+            int firstPoints = 0;
+            if (scores && ChallengeCourse.FirstBonusesApply && !course.TimeBonusClaimed)
+            {
+                course.MarkTimeBonusClaimed(); // (the same flag: the label's second line comes off)
+                firstPoints = course.FirstBonusPoints * (score != null ? score.PointsMultiplier : 1);
+            }
+
+            if (points + timePoints + firstPoints != 0) score?.AddScore(points + timePoints + firstPoints);
+            ChallengeCompletedRpc((int)player, courseIndex, points, timePoints, firstPoints);
 
             // The time bonus (2026-12-07): the first completion of this challenge by anyone on the team puts time back on
             // the round clock. Decided here, as completions arrive (one at a time), so of two players who ran it together
@@ -227,11 +238,16 @@ namespace Blocks.Gameplay.Core
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void ChallengeCompletedRpc(int playerId, int courseIndex, int points, int timePoints)
+        private void ChallengeCompletedRpc(int playerId, int courseIndex, int points, int timePoints, int firstPoints)
         {
-            PointsBreakdown.Add(playerId, PointsSource.Challenges, points);     // Game Results' "★ FROM CHALLENGES"
+            if (firstPoints > 0)
+            {
+                ChallengeCourse course = GetCourse(courseIndex);
+                if (course != null) course.MarkTimeBonusClaimed(); // the "1st +10" line comes off its start flag
+            }
+            PointsBreakdown.Add(playerId, PointsSource.Challenges, points + firstPoints); // Game Results' "★ FROM CHALLENGES" (first-completion points too)
             PointsBreakdown.Add(playerId, PointsSource.BonusTime, timePoints);  // ... and "★ FROM BONUS TIME" (the bonus-timer part)
-            ChallengeCompleted?.Invoke((ulong)playerId, courseIndex, points + timePoints, timePoints);
+            ChallengeCompleted?.Invoke((ulong)playerId, courseIndex, points + timePoints + firstPoints, timePoints, firstPoints);
         }
 
         /// <summary>Master client only: whether this player is in the middle of a challenge run.</summary>

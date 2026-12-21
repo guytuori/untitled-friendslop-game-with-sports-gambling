@@ -252,6 +252,7 @@ namespace Blocks.Gameplay.Core
         {
             if (!IsOwner) return;
             if (PracticeMode.IsActive) return; // no wagers in practice
+            if (MatchRules.IsCompetitive) return; // nor in Competitive games (2026-12-20)
             float now = Runner.SimulationTime;
 
             if (!m_SpawnClockStarted)

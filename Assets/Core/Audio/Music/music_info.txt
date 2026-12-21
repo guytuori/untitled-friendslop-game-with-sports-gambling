@@ -27,12 +27,12 @@ Of_Ninjas_and_Pirates.mp3
 loop point: 0.000s
 
 08 - Airship Descent
-Airship_Descent.mp3 //not implemented yet
-loop point: N/A
+Airship_Descent.mp3
+loop point: 36.382s
 
-09 - Twenty Thousand Inches Over the Sea
-Twenty_Thousand_Inches_Over_the_Sea.mp3
-loop point: 25.826s
+09 - Twenty Thousand Centimeters Over the Sea
+Twenty_Thousand_Centimeters_Over_the_Sea.mp3
+loop point: 25.870s
 
 10 - Red Rock Rock
 Red_Rock_Rock.mp3 //not implemented yet
@@ -56,7 +56,7 @@ loop point 0.209s
 
 15 - Parkour Part Ways
 Parkour_Part_Ways.mp3
-loop point: 15.375s
+loop point: 15.380s
 
 16 - Credits
 Credits.mp3

@@ -208,8 +208,9 @@ namespace Blocks.Gameplay.Core
                 m_InGameMenu = gameObject.AddComponent<InGameMenu>();
                 m_InGameMenu.Initialize(m_UIDocument.rootVisualElement);
 
-                // Wager ticker (top) and this player's phone of active bets (bottom right) - not in practice.
-                if (!PracticeMode.IsActive)
+                // Wager ticker (top) and this player's phone of active bets (bottom right) - not in practice, nor in
+                // Competitive games, which have no predictions (2026-12-20).
+                if (!PracticeMode.IsActive && !MatchRules.IsCompetitive)
                 {
                     m_WagerHUD = gameObject.AddComponent<WagerHUD>();
                     m_WagerHUD.Initialize(m_UIDocument.rootVisualElement, AddNotification);
@@ -958,8 +959,10 @@ namespace Blocks.Gameplay.Core
             ClearScoreboardRows();
 
             // Semi-cooperative: the team's total (and the target it's chasing) sit above everyone's own score.
-            // Practice has no target - just the player's own (pickup) score.
-            if (!PracticeMode.IsActive)
+            // Practice has no target - just the player's own (pickup) score. Competitive (2026-12-20) has no team score:
+            // just the players, best first (see SortCompetitiveScoreboard).
+            bool competitive = MatchRules.IsCompetitive;
+            if (!PracticeMode.IsActive && !competitive)
             {
                 m_TotalScoreLabel = AddTeamRow("TOTAL", "scoreboard-total-score");
                 m_TargetScoreLabel = AddTeamRow("TARGET", "scoreboard-target-score");
@@ -1003,9 +1006,43 @@ namespace Blocks.Gameplay.Core
                 m_ScoreboardRows[clientId] = scoreboardRow;
             }
 
+            m_CompetitiveOrderKey = 0;
             UpdateTeamRows();
             ApplyScoreboardSize();
             SetScoreboardCursor(m_ScoreboardCursor);
+        }
+
+        private int m_CompetitiveOrderKey;
+
+        /// <summary>
+        /// Competitive (2026-12-20): the scoreboard is a race - rows in order of score, best at the top (ties by player number),
+        /// re-ordered whenever a score changes the order.
+        /// </summary>
+        private void SortCompetitiveScoreboard()
+        {
+            if (m_ScoreboardContainer == null || m_ScoreboardRows.Count < 2) return;
+            var ids = new List<ulong>(m_ScoreboardRows.Keys);
+            ids.Sort((a, b) =>
+            {
+                PlayerScore pa = m_ScoreboardRows[a].PlayerScoreComponent, pb = m_ScoreboardRows[b].PlayerScoreComponent;
+                // Level on points: whoever got there first stays ahead (2026-12-20).
+                return CompetitiveStandings.CompareRound(
+                    pa != null ? pa.Score : 0, pa != null ? pa.ScoreReachedAt : 0f, NetworkPlayers.GetPlayerNumber(a),
+                    pb != null ? pb.Score : 0, pb != null ? pb.ScoreReachedAt : 0f, NetworkPlayers.GetPlayerNumber(b));
+            });
+
+            int key = 17;
+            unchecked { foreach (ulong id in ids) key = key * 31 + (int)id; }
+            if (key == m_CompetitiveOrderKey) return;
+            m_CompetitiveOrderKey = key;
+
+            foreach (ulong id in ids)
+            {
+                VisualElement element = m_ScoreboardRows[id].Element;
+                if (element != null && element.parent == m_ScoreboardContainer) element.BringToFront();
+            }
+            m_ScoreboardOrder.Clear();
+            m_ScoreboardOrder.AddRange(ids);
         }
 
         /// <summary>
@@ -1186,6 +1223,8 @@ namespace Blocks.Gameplay.Core
         /// <summary>Re-adds everyone's score into TOTAL and refreshes TARGET (green once the team has reached it).</summary>
         private void UpdateTeamRows()
         {
+            if (!PracticeMode.IsActive && MatchRules.IsCompetitive) { SortCompetitiveScoreboard(); return; } // no team rows (2026-12-20)
+
             int total = RoundTimer.ComputeTeamTotal();
             int target = RoundTimer.Instance != null ? RoundTimer.Instance.TeamTarget : 0;
 
@@ -1334,7 +1373,7 @@ namespace Blocks.Gameplay.Core
         }
 
         /// <summary>Someone completed a challenge (ChallengeManager): a notification, worded for this player or another.</summary>
-        private void HandleChallengeCompleted(ulong playerId, int courseIndex, int points, int timePoints)
+        private void HandleChallengeCompleted(ulong playerId, int courseIndex, int points, int timePoints, int firstPoints)
         {
             if (this == null)
             {
@@ -1345,9 +1384,13 @@ namespace Blocks.Gameplay.Core
 
             if (playerId == OwnerClientId)
             {
-                // "+205★ (120 + 85 time bonus)" when the bonus timer added some (2026-12-13).
+                // "+205★ (120 + 85 time bonus)" when the bonus timer added some (2026-12-13); Competitive's first-completion
+                // points too: "+160★ (120 + 30 time bonus + 10 for being first)" (2026-12-20).
+                int basePoints = points - timePoints - firstPoints;
                 AddNotification(points <= 0 ? Loc.T("Challenge complete!")
-                    : timePoints > 0 ? Loc.F("Challenge complete! +{0} ({1} + {2} time bonus)", StarLabel.Amount(points), points - timePoints, timePoints)
+                    : firstPoints > 0 && timePoints > 0 ? Loc.F("Challenge complete! +{0} ({1} + {2} time bonus + {3} for being first)", StarLabel.Amount(points), basePoints, timePoints, firstPoints)
+                    : firstPoints > 0 ? Loc.F("Challenge complete! +{0} ({1} + {2} for being first)", StarLabel.Amount(points), basePoints, firstPoints)
+                    : timePoints > 0 ? Loc.F("Challenge complete! +{0} ({1} + {2} time bonus)", StarLabel.Amount(points), basePoints, timePoints)
                     : Loc.F("Challenge complete! +{0}", StarLabel.Amount(points)));
                 AudioVolumeService.PlayOneShot(GameSounds.ChallengeSuccess, AudioCategory.SoundEffects, Vector3.zero);
 
@@ -1362,7 +1405,9 @@ namespace Blocks.Gameplay.Core
             }
             else
             {
-                AddNotification(points > 0
+                AddNotification(firstPoints > 0
+                    ? Loc.F("{0} was the first to complete a challenge! +{1}", GetPlayerName(playerId), StarLabel.Amount(points))
+                    : points > 0
                     ? Loc.F("{0} completed a challenge! +{1}", GetPlayerName(playerId), StarLabel.Amount(points))
                     : Loc.F("{0} completed a challenge!", GetPlayerName(playerId)));
             }
@@ -1521,12 +1566,46 @@ namespace Blocks.Gameplay.Core
                     break;
 
                 case RoundTimer.RoundPhase.Ended:
+                    if (m_SubscribedRoundTimer.IsCompetitive)
+                    {
+                        // Competitive (2026-12-20): no target - who won the round.
+                        ShowCompetitiveRoundWinner();
+                        break;
+                    }
                     bool reached = m_SubscribedRoundTimer.TargetReached;
                     string score = Loc.F("Team scored {0} of {1}", StarLabel.Amount(m_SubscribedRoundTimer.FinalTeamTotal), StarLabel.Amount(m_SubscribedRoundTimer.TeamTarget));
                     ShowBanner(reached ? "TARGET REACHED!" : "TARGET MISSED", score, reached, 0f);
                     UpdateTeamRows();
                     break;
             }
+        }
+
+        /// <summary>Competitive round over: "ROUND WINNER" with the best score this round (a tie goes to whoever got there first) - green when it's this player.</summary>
+        private void ShowCompetitiveRoundWinner()
+        {
+            ulong best = 0;
+            int bestScore = int.MinValue, bestNumber = int.MaxValue;
+            float bestReached = float.MaxValue;
+            foreach (ulong id in NetworkPlayers.Ids)
+            {
+                if (!NetworkPlayers.TryGetComponent(id, out PlayerScore score)) continue;
+                int number = NetworkPlayers.GetPlayerNumber(id);
+                if (best == 0 || CompetitiveStandings.CompareRound(score.Score, score.ScoreReachedAt, number, bestScore, bestReached, bestNumber) < 0)
+                {
+                    best = id;
+                    bestScore = score.Score;
+                    bestReached = score.ScoreReachedAt;
+                    bestNumber = number;
+                }
+            }
+            if (best == 0)
+            {
+                ShowBanner(Loc.T("ROUND OVER"), "", null, 0f);
+                return;
+            }
+            bool mine = best == OwnerClientId;
+            ShowBanner(mine ? Loc.T("YOU WON THE ROUND!") : Loc.T("ROUND WINNER"),
+                       GetPlayerName(best) + " - " + StarLabel.Amount(bestScore), mine ? true : (bool?)null, 0f);
         }
 
         /// <summary>Shows the upper-middle banner; hides it again after <paramref name="hideAfterSeconds"/> (0 = keep it).</summary>

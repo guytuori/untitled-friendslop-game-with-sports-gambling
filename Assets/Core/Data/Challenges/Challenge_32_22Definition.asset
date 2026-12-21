@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 82c179f0c83740299304c6547f1799e8, type: 3}
   m_Name: Challenge_32_22Definition
   m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.ChallengeDefinition
-  challengeName: Mr. Bones Wild Ride
+  challengeName: Mr. Bone's Wild Ride
   basePoints: 250

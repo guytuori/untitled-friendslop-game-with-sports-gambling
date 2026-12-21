@@ -192,6 +192,7 @@ GameObject:
   - component: {fileID: 8341354711323544292}
   - component: {fileID: 7646443965227562787}
   - component: {fileID: 1684766169788175845}
+  - component: {fileID: 6284877878945849574}
   m_Layer: 3
   m_Name: Player_prefab
   m_TagString: Player
@@ -312,13 +313,23 @@ MonoBehaviour:
   rotationSmoothTime: 0.1
   speedChangeRate: 25
   forceDecayRate: 5
+  maxSpeedRunMultiples: 5
   gravity: -30
   jumpHeight: 5
+  variableJumpHeight: 1
+  tapJumpHeightFraction: 0.3
+  jumpHoldWindowFraction: 0.5
+  landingJumpWindow: 0.12
+  bufferedJumpGrace: 0.08
+  coyoteTime: 0.05
+  iceJumpDelay: 0.25
+  iceJumpMaxGrip: 0.5
   groundedOffset: -0.14
   groundedRadius: 0.1
   groundLayers:
     serializedVersion: 2
     m_Bits: 1271
+  walkableSlopeLimit: 55.74
   slopeForce: 5
   slopeForceRayLength: 1.5
   isMovementEnabled: 1
@@ -435,6 +446,7 @@ MonoBehaviour:
   airControl: 1
   airRotationSpeed: 999
   conserveMomentum: 1
+  airSteeringNeedsGrab: 0
   minIceTurnGrip: 0.1
   loseControlThreshold: 0
 --- !u!114 &1665020148906035432
@@ -624,22 +636,26 @@ MonoBehaviour:
   minPressInto: 0.4
   climbSpeedMultiplier: 1
   shimmySpeedMultiplier: 1
+  cameraRelativeShimmy: 1
   slideSpeedMultiplier: 1
   staminaCostPerSecond: 0
   stickForce: 5
   wallJumpHeight: 2.2
-  wallJumpPushForce: 50
+  wallJumpOutSpeed: 8
+  wallJumpPushOffSeconds: 0.3
   regrabCooldown: 0.25
   onJumpPressed: {fileID: 11400000, guid: 84375de8d548d4a43a42608cffd89549, type: 2}
   onGrabPressed: {fileID: 11400000, guid: 87f393b1f11a6d248835e1af7c403761, type: 2}
   onGrabReleased: {fileID: 11400000, guid: 13c5794a2c1524644a2467dac99c665c, type: 2}
-  canTapToExit: 0
   animationControls: {fileID: 0}
   topCheckOffsetY: 1
   wallLayer:
     serializedVersion: 2
     m_Bits: 0
-  angleToconsiderJumpControlled: 100
+  mantleMaxHeight: 2.5
+  mantleClearance: 0.35
+  mantleForwardSpeed: 3.5
+  mantleForwardSeconds: 0.35
 --- !u!114 &1069646715921968806
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -803,6 +819,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.PoleSwing2Ability
   grabRange: 1
+  grabLowHeight: 0.5
+  grabHighHeight: 2.4
   hangDistance: 2
   minApproachAngle: 45
   regrabCooldown: 0.4
@@ -816,6 +834,33 @@ MonoBehaviour:
   verticalLaunchScale: 1
   horizontalLaunchScale: 4
   launchUpBonus: 3
+  uprightLaunchMultiplier: 1.1
+  showJumpLine: 1
+  jumpLineStepSeconds: 0.05
+  jumpLineSteps: 5
+  onJumpPressed: {fileID: 11400000, guid: 84375de8d548d4a43a42608cffd89549, type: 2}
+--- !u!114 &6284877878945849574
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1637903110319045308}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8818aaa7e4e49559d0f276f615e63b1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.GrindRail2Ability
+  snapRange: 0.9
+  snapCooldown: 0.3
+  grindSpeedMultiplier: 1
+  fullTankBlocks: 8
+  topSpeedJumpBlocks: 12
+  speedCapMultiplier: 3
+  jumpHeightMultiplier: 1
+  jumpAirControlScale: 0.5
+  jumpReducedControlSeconds: 0.2
+  railTopPushSpeed: 5
   onJumpPressed: {fileID: 11400000, guid: 84375de8d548d4a43a42608cffd89549, type: 2}
 --- !u!1 &1735581466166165262
 GameObject:

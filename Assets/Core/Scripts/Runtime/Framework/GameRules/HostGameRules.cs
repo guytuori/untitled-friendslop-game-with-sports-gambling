@@ -3,6 +3,18 @@ using System;
 namespace Blocks.Gameplay.Core
 {
     /// <summary>
+    /// The kind of game (2026-12-20). Cooperative: the team chases a target score each round, with in-round predictions
+    /// and the between-rounds Predictions Market. Competitive: every player for themselves - no predictions, no team score,
+    /// everyone starts each round at 0, challenges pay a bonus to the first to complete them instead of time, and the
+    /// player with the most points over all the rounds wins. Stored by number in the session (never renumber).
+    /// </summary>
+    public enum GameType
+    {
+        Cooperative = 0,
+        Competitive = 1
+    }
+
+    /// <summary>
     /// The rule set chosen on the Host Game screen (see HostGameController). Stored as concrete values
     /// rather than slider/dropdown indices, the same convention as GraphicsSettingsData, so whatever
     /// eventually starts the hosted session (the Fusion 2 host flow, not wired up yet) can read these
@@ -19,6 +31,10 @@ namespace Blocks.Gameplay.Core
     public class HostGameRulesData
     {
         public bool IsPublic = true;
+
+        /// <summary>Cooperative or Competitive (2026-12-20) - Host Game's GAME TYPE row, the first Filter Results row.</summary>
+        public GameType GameType = GameType.Cooperative;
+
         public string MapName = "Random";
         public int MaxPlayers = 8;
         public int RoundTimeSeconds = 120;
@@ -74,12 +90,47 @@ namespace Blocks.Gameplay.Core
         /// <summary>True when <see cref="MaxRounds"/> limits the game (anything above 0).</summary>
         public bool HasRoundLimit => MaxRounds > 0;
 
+        /// <summary>A Competitive game (2026-12-20).</summary>
+        public bool IsCompetitive => GameType == GameType.Competitive;
+
+        // ----- defaults by game type (2026-12-20) -----
+        // The rows a game type has in common (Visibility, Map, Max Players, Lives, Items, Pickup) keep their values when
+        // the type changes; these are the ones whose defaults differ.
+
+        public const int CooperativeRoundTimeSeconds = 120;
+        public const int CooperativeBonusTimeSeconds = 120;
+        public const int CooperativeDeathPenalty = 0;
+        public const int CompetitiveRoundTimeSeconds = 180;
+        public const int CompetitiveBonusTimeSeconds = 180;
+        public const int CompetitiveDeathPenalty = 25;
+        public const int DefaultMaxRounds = 3;
+
+        /// <summary>
+        /// Switches to <paramref name="type"/> and puts its own defaults on the rows that differ between the types:
+        /// Round Time and Bonus Time (2:00 / 3:00), Death Penalty (0 / 25), and Max Rounds (back to 3 if it was Unlimited,
+        /// which Competitive doesn't have). Competitive also has no Starting Points (everyone starts every round at 0).
+        /// Nothing changes if it's already that type.
+        /// </summary>
+        public void SwitchGameType(GameType type)
+        {
+            if (GameType == type) return;
+            GameType = type;
+            bool competitive = type == GameType.Competitive;
+            RoundTimeSeconds = competitive ? CompetitiveRoundTimeSeconds : CooperativeRoundTimeSeconds;
+            BonusTimeSeconds = competitive ? CompetitiveBonusTimeSeconds : CooperativeBonusTimeSeconds;
+            DeathPenalty = competitive ? CompetitiveDeathPenalty : CooperativeDeathPenalty;
+            if (!HasRoundLimit) MaxRounds = DefaultMaxRounds;
+            if (competitive) StartingPoints = 0;
+            else if (StartingPoints == 0) StartingPoints = new HostGameRulesData().StartingPoints;
+        }
+
         public HostGameRulesData Clone() => (HostGameRulesData)MemberwiseClone();
 
         /// <summary>Copies every rule from <paramref name="preset"/> (not MapPrefab or MessageBuilderOnly).</summary>
         public void CopyFrom(HostGameRulesData preset)
         {
             IsPublic = preset.IsPublic;
+            GameType = preset.GameType;
             MapName = preset.MapName;
             MaxPlayers = preset.MaxPlayers;
             RoundTimeSeconds = preset.RoundTimeSeconds;

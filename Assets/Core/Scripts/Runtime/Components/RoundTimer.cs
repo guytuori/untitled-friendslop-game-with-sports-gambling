@@ -43,6 +43,10 @@ namespace Blocks.Gameplay.Core
     /// the master switches to GameOver and every client opens the Game Results screen over this scene
     /// (<see cref="GameResults"/>, 2026-11-09 - it used to load the Final Score scene). The same happens after
     /// the last round of a game with Max Rounds set (2026-11-13), target hit or not.
+    ///
+    /// COMPETITIVE (2026-12-20, <see cref="IsCompetitive"/>): there's no team target (it's 0) and no failing - every round
+    /// "passes", so the game always goes on to the next round (Round Results names the round's winner) until Max Rounds,
+    /// then the Final Results scene crowns whoever has the most points over all the rounds. No Predictions Market.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public class RoundTimer : CoreNetworkBehaviour, ISceneSingleton
@@ -97,6 +101,7 @@ namespace Blocks.Gameplay.Core
         [Networked] private int NetOutCount { get; set; }
         [Networked, Capacity(MaxPlayers)] private NetworkArray<int> NetIntroReadyIds => default;
         [Networked] private int NetIntroReadyCount { get; set; }
+        [Networked] private float NetElapsed { get; set; } // seconds of Playing so far (2026-12-20)
 
         private HostGameRulesData m_Rules;
         private float m_LastTimeRemaining = -1f;
@@ -111,6 +116,13 @@ namespace Blocks.Gameplay.Core
 
         /// <summary>Seconds left in the round (0 until spawned).</summary>
         public float TimeRemaining => IsSpawned ? NetTimeRemaining : 0f;
+
+        /// <summary>
+        /// Seconds the round has been played (only counts while Playing; 0 until spawned). Competitive ties (2026-12-20):
+        /// PlayerScore stamps each new score with this, so of two players on the same score, the one who got there first
+        /// is ahead.
+        /// </summary>
+        public float ElapsedSeconds => IsSpawned ? NetElapsed : 0f;
 
         /// <summary>Seconds left on the bonus timer (0 until spawned).</summary>
         public float BonusTimeRemaining => IsSpawned ? NetBonusRemaining : 0f;
@@ -154,6 +166,9 @@ namespace Blocks.Gameplay.Core
         public int CurrentFinishBonus => Mathf.CeilToInt(BonusTimeRemaining) * BonusPointsPerSecond;
 
         private HostGameRulesData Rules => m_Rules ??= MatchRules.Get(gameRulesConfig);
+
+        /// <summary>A Competitive game (2026-12-20): no team target, every round goes on to the next.</summary>
+        public bool IsCompetitive => !PracticeMode.IsActive && Rules.IsCompetitive;
 
         /// <summary>The game's Max Rounds (2026-11-13): it ends after this round even when the target is hit. 0 or less = No Limit.</summary>
         public int MaxRounds => Rules.MaxRounds;
@@ -206,13 +221,14 @@ namespace Blocks.Gameplay.Core
                 NetTimeRemaining = Mathf.Max(1, m_Rules.RoundTimeSeconds);
                 NetBonusRemaining = Mathf.Max(0, m_Rules.BonusTimeSeconds);
                 NetRoundNumber = round;
-                NetPerPlayerTarget = MatchProgress.PerPlayerTarget(m_Rules, round);
+                NetPerPlayerTarget = m_Rules.IsCompetitive ? 0 : MatchProgress.PerPlayerTarget(m_Rules, round); // Competitive: no target
                 RoundPhase start = PracticeMode.IsActive ? RoundPhase.Playing : playIntro ? RoundPhase.Intro : RoundPhase.Countdown;
                 NetPhase = (int)start;
                 if (start == RoundPhase.Countdown) NetPhaseTimer = TickTimer.CreateFromSeconds(Runner, CountdownSeconds);
                 NetFinishedCount = 0;
                 NetOutCount = 0;
                 NetIntroReadyCount = 0;
+                NetElapsed = 0f;
                 NetInitialized = true;
             }
 
@@ -250,6 +266,7 @@ namespace Blocks.Gameplay.Core
                     break;
 
                 case RoundPhase.Playing:
+                    NetElapsed += Runner.DeltaTime;
                     NetTimeRemaining = Mathf.Max(0f, NetTimeRemaining - Runner.DeltaTime);
                     NetBonusRemaining = Mathf.Max(0f, NetBonusRemaining - Runner.DeltaTime);
                     if (NetTimeRemaining <= 0f || EveryoneFinished())
@@ -266,10 +283,12 @@ namespace Blocks.Gameplay.Core
                         int target = NetPerPlayerTarget * Mathf.Max(1, CountPlayers());
                         NetFinalTeamTotal = total;
                         NetFinalTeamTarget = target;
-                        NetPassed = total >= target;
+                        NetPassed = IsCompetitive || total >= target; // Competitive: no failing - on to the next round
                         NetPhase = (int)RoundPhase.Ended;
                         NetPhaseTimer = TickTimer.CreateFromSeconds(Runner, resultSeconds);
-                        Debug.Log($"[Round] Round {NetRoundNumber} over: team scored {total} of {target} - {(NetPassed ? "target reached" : "target missed")}.", this);
+                        Debug.Log(IsCompetitive
+                            ? $"[Round] Round {NetRoundNumber} over (competitive)."
+                            : $"[Round] Round {NetRoundNumber} over: team scored {total} of {target} - {(NetPassed ? "target reached" : "target missed")}.", this);
                     }
                     break;
 
@@ -651,7 +670,9 @@ namespace Blocks.Gameplay.Core
                 {
                     PlayerId = (int)id,
                     Name = NetworkPlayers.GetPlayerLabel(id),
-                    Score = score.Score
+                    Score = score.Score,
+                    PlayerNumber = NetworkPlayers.GetPlayerNumber(id),
+                    ScoreReachedAt = score.ScoreReachedAt
                 });
             }
 
@@ -663,15 +684,17 @@ namespace Blocks.Gameplay.Core
 
             int round = Mathf.Max(1, NetRoundNumber);
             int players = Mathf.Max(1, CountPlayers());
-            int nextTarget = MatchProgress.PerPlayerTarget(Rules, round + 1) * players;
+            bool competitive = IsCompetitive;
+            int nextTarget = competitive ? 0 : MatchProgress.PerPlayerTarget(Rules, round + 1) * players;
 
             MatchStats.Capture(round, NetPassed, NetFinalTeamTotal, NetFinalTeamTarget); // for the Game Results screen
+            // Competitive: nothing carries over - everyone starts every round at 0.
             MatchProgress.RecordRoundEnd(round, NetPassed, NetFinalTeamTotal, NetFinalTeamTarget, nextTarget,
-                results, localScore, MatchProgress.CarryOverPercentFor(Rules)); // the growth's percent (2026-12-11)
+                results, localScore, competitive ? 0 : MatchProgress.CarryOverPercentFor(Rules)); // the growth's percent (2026-12-11)
 
-            // The Predictions Market's three wagers for the Round Results screen (master client; the game goes on).
+            // The Predictions Market's three wagers for the Round Results screen (master client; the game goes on). Not in Competitive.
             bool lastRound = Rules.HasRoundLimit && round >= Rules.MaxRounds;
-            if (NetPassed && !lastRound) PredictionMarket.OfferAfterRound(round, Rules, players);
+            if (NetPassed && !lastRound && !competitive) PredictionMarket.OfferAfterRound(round, Rules, players);
         }
 
         #endregion
