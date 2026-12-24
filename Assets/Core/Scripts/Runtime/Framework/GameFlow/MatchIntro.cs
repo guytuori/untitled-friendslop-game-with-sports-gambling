@@ -31,6 +31,7 @@ namespace Blocks.Gameplay.Core
     ///   - Dinosaur Zoo: <see cref="FinishToSpawn"/> - starts on the finish, then backs away towards the
     ///     player spawn while turning (the dome comes into view first), arriving with a half turn done, and
     ///     keeps turning there;
+    ///   - Ninja Pirate Tower, Last Stop and Airship: <see cref="KeyframedFlyover"/> paths (see their methods);
     ///   - every other map, for now: the placeholder <see cref="SpinAtSpawn"/> (sit at a spawn point, turn slowly).
     /// </summary>
     public class MatchIntro : MonoBehaviour
@@ -418,6 +419,8 @@ namespace Blocks.Gameplay.Core
                     return NinjaPirateTower(layout.MapInstance.transform);
                 case "LastStop":
                     return LastStop(layout.MapInstance.transform);
+                case "Airship":
+                    return Airship(layout.MapInstance.transform);
                 default:
                     return SpinAtSpawn.Create();
             }
@@ -495,6 +498,57 @@ namespace Blocks.Gameplay.Core
                 new KeyframedFlyover.Key( 32.5f, new Vector3(x, 40f, spawn + 16f),   180f,  52.0f), // looking down at it
                 new KeyframedFlyover.Key( 36.0f, new Vector3(x, 21f, spawn + 8f),    180f,  38.0f), // closer
                 new KeyframedFlyover.Key( 39.5f, new Vector3(x, 14f, spawn + 1f),    180f,  -5.0f), // over the pad, looking up
+            });
+        }
+
+        /// <summary>
+        /// Airship (2026-12-21), in the map prefab's own space: the glbs sit at the prefab origin, so a Total Editor
+        /// position (x, y, z) is (-x, y, z) here. The end flag is in the lodge's octagonal side room (TE 380, 16, 460),
+        /// the fireplace beyond it to the west, the room's doorway from the main hall in its east wall (TE x 392)
+        /// and a window in each of its north and south tips (TE x 378..382, z 448..450 and 470..472). The ski lift's
+        /// cables run at TE x 347 / 351 from its base (z 413) up 45 degrees to z 232, then flat at y 201; the
+        /// up chairs hang outboard on the x 351 side. The player spawn is in the gondola (TE 219, 284, 82), whose
+        /// back opening (TE x 214..226, y 284..290) faces -z at z 70 and whose cockpit is at its +z end (z 102..116).
+        ///
+        /// In the doorway looking at the flag and fireplace; into the room and round the flag counterclockwise
+        /// (seen from above), still facing it, to the -z window; back out through the window (it passes
+        /// through the glass), turning left to show the lodge's front door; keep backing away and turning until
+        /// lined up behind the lift's base, looking at it; climb level-headed alongside the up chairs (4.6 m out
+        /// from them, 2.5 m over the cable line); near the top of the slope pull up clear of the cable, tilt up
+        /// at the airship and fly straight in to just off the cockpit's side (crossing the cables 10 m above the
+        /// chairs, under the clouds by the lift's top); level out facing the cockpit, pan back along the gondola
+        /// to just past the back opening, swing round behind it, line up with the spawn and fly in; then turn.
+        /// Checked against airship.te3 and the cloud placements: inside the room it keeps 2.2 m from the walls
+        /// and passes the window's frame 2 m clear; from the lodge to the airship nothing comes within 2.5 m
+        /// (the ground), the chairs within 3 m or a cloud within 5.5 m.
+        /// </summary>
+        private static IFlyover Airship(Transform map)
+        {
+            return new KeyframedFlyover(map, spinDegreesPerSecond: 10f, new[]
+            {
+                //                            time   position (map space = -x of Total Editor)     yaw  pitch (+ = down)
+                new KeyframedFlyover.Key(   0.0f, new Vector3(  -393.0f,   18.0f,  460.0f),    90.0f,   2.0f), // in the doorway, flag + fireplace ahead
+                new KeyframedFlyover.Key(   2.5f, new Vector3(  -385.5f,   18.2f,  460.0f),    90.0f,   3.0f), // into the room
+                new KeyframedFlyover.Key(   4.2f, new Vector3( -384.33f,   18.5f,  457.5f),    60.0f,   3.0f), // swinging round the flag (counterclockwise from above)
+                new KeyframedFlyover.Key(   5.9f, new Vector3(  -382.5f,   18.5f, 455.67f),    30.0f,   3.0f),
+                new KeyframedFlyover.Key(   7.6f, new Vector3(  -380.0f,   18.5f,  455.0f),     0.0f,   3.0f), // round to the window side, back to the window
+                new KeyframedFlyover.Key(   9.6f, new Vector3(  -380.0f,   18.0f,  449.0f),    -5.0f,   2.0f), // backing out through the window
+                new KeyframedFlyover.Key(  11.6f, new Vector3(  -380.0f,   18.5f,  440.0f),   -25.0f,   2.0f),
+                new KeyframedFlyover.Key(  14.0f, new Vector3(  -378.5f,   19.5f,  431.0f),   -70.0f,   2.0f), // lodge door in view
+                new KeyframedFlyover.Key(  16.6f, new Vector3(  -369.0f,   21.0f,  434.5f),  -130.0f,   3.0f),
+                new KeyframedFlyover.Key(  19.5f, new Vector3(  -357.0f,   23.0f,  450.0f),  -192.0f,   6.0f), // lined up behind the lift base, looking at it
+                new KeyframedFlyover.Key(  23.0f, new Vector3(  -357.0f,   35.6f,  400.0f),  -180.0f,   0.0f), // on the diagonal, 2.5 m over the cable line, 4.6 m outboard of the up chairs
+                new KeyframedFlyover.Key(  27.0f, new Vector3(  -357.0f,   72.4f,  363.2f),  -180.0f,   0.0f),
+                new KeyframedFlyover.Key(  31.0f, new Vector3(  -357.0f,  109.2f,  326.4f),  -180.0f,   0.0f),
+                new KeyframedFlyover.Key(  35.0f, new Vector3(  -357.0f,  146.0f,  289.6f),  -180.0f,   0.0f),
+                new KeyframedFlyover.Key(  38.0f, new Vector3(  -357.0f,  183.0f,  262.0f),  -180.0f,   0.0f), // near the top of the angled part (pulling up above the cable)
+                new KeyframedFlyover.Key(  41.0f, new Vector3(  -357.0f,  185.0f,  262.0f),  -216.5f, -28.0f), // tilt up and face the airship
+                new KeyframedFlyover.Key(  54.0f, new Vector3(  -242.0f,  287.0f,  108.0f),  -216.5f, -28.0f), // straight in to just outside the cockpit
+                new KeyframedFlyover.Key(  56.5f, new Vector3(  -242.0f,  287.0f,  108.0f),  -270.0f,   0.0f), // level, facing the cockpit side
+                new KeyframedFlyover.Key(  62.0f, new Vector3(  -238.0f,  287.0f,   62.0f),  -240.0f,   0.0f), // panning along the side to just past the back opening
+                new KeyframedFlyover.Key(  65.5f, new Vector3(  -227.0f,  286.8f,   50.0f),  -320.0f,   0.0f), // swinging round behind
+                new KeyframedFlyover.Key(  68.0f, new Vector3(  -219.0f,  286.5f,   46.0f),  -360.0f,   0.0f), // centred on the opening, lined up with the spawn
+                new KeyframedFlyover.Key(  72.0f, new Vector3(  -219.0f,  285.7f,   82.0f),  -360.0f,   0.0f), // on the spawn point
             });
         }
 

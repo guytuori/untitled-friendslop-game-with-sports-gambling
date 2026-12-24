@@ -282,7 +282,7 @@ MonoBehaviour:
     thumbnail: {fileID: 2800000, guid: 57648e5059fe347489b745cd5f5ee085, type: 3}
     flavorText: A prestigious school attached to a space elevator.  Be careful not
       to fall off!
-    mapPrefab: 
+    mapPrefab: TheSpellevator
   - displayName: Invasion Mothership
     thumbnail: {fileID: 2800000, guid: fe84e1183a21c8640a38c1c38c41e25b, type: 3}
     flavorText: The mothership of the alien invaders.  Artificial gravity can turn

@@ -21,20 +21,23 @@ namespace Blocks.Gameplay.Core
     ///     and carries on through the Game Results screen (GameOver); target reached: silence until Round Results -
     ///     or, on the last of the Max Rounds, MusicTracks.GameWon (also Parkour Part Ways) on the Game Results screen.
     ///
-    /// LOOPING: a song jumps from the end of its music back to its loop point with no gap. Two AudioSources take
-    /// turns: each plays one pass (start->end, then loopStart->end, ...) scheduled on the audio clock with
-    /// PlayScheduled / SetScheduledEndTime, so the hand-over is sample-exact rather than frame-timed. Positions
-    /// skip the MP3's encoder silence (see MusicCatalog.Entry.LeadSamples), so the song also starts right on its
-    /// first note. A song with no loop point (N/A) plays once, then silence.
+    /// LOOPING (reworked 2026-12-21): a song jumps from the end of its music back to its loop point with no gap. Each
+    /// song is ONE AudioSource playing a stream clip that the voice fills itself (AudioClip.Create + PCMReaderCallback,
+    /// on the audio thread): first note -> end, then loop point -> end, forever. The jump back is just where the copy
+    /// reads from, the way loop points work in FMOD Studio / Wwise. (Until 2026-12-21 two AudioSources took turns,
+    /// each pass scheduled with PlayScheduled; in a busy editor the new pass could come in late and skip a note.)
+    /// Positions skip the MP3's encoder silence (see MusicCatalog.Entry.LeadSamples), so the song also starts right
+    /// on its first note. A song with no loop point (N/A) plays once, then silence.
     ///
     /// SOUND TEST (Single Player > Sound Test, see <see cref="SoundTest"/>): <see cref="Pause"/> / <see cref="Resume"/>
     /// (resume re-schedules from the paused sample, loops intact), <see cref="TryGetProgress"/>, and
     /// <see cref="HoldThroughMenus"/> - a song picked there keeps playing through menu scene loads until something
     /// else plays or stops music.
     ///
-    /// Clips are loaded when needed (their imports have Preload Audio Data off) - songs coming up are loaded
-    /// early (the map's song during the flyover) so starting them never hitches - and unloaded again once they
-    /// stop, unless still wanted.
+    /// Clips are loaded when needed (their imports have Preload Audio Data off and must be Decompress On Load), copied
+    /// into a 16-bit buffer the stream reads from, and the clip's own audio unloaded again. Songs coming up are
+    /// unpacked early (the map's song during the flyover) so starting them never hitches; the buffer is dropped once
+    /// the song stops, unless still wanted.
     /// </summary>
     public class MusicPlayer : MonoBehaviour
     {
@@ -47,7 +50,6 @@ namespace Blocks.Gameplay.Core
         private const string FinalScoreScene = "FinalScore";
         private const string FinalResultsScene = "FinalResults"; // 2026-12-11: the game's end (FinalResultsController)
 
-        private const double ScheduleAhead = 0.06;  // seconds between asking for a song and its first sample
         private const float DefaultFadeOut = 0.6f;
 
         private static MusicPlayer s_Instance;
@@ -186,7 +188,7 @@ namespace Blocks.Gameplay.Core
             MusicCatalog.Entry entry = MusicCatalog.Get(id);
             if (entry == null || entry.clip == null) return;
             Instance.m_Wanted.Add(entry.clip);
-            if (entry.clip.loadState == AudioDataLoadState.Unloaded) entry.clip.LoadAudioData();
+            Instance.TryGetPcm(entry.clip, out _); // unpacked now, so starting it later doesn't hitch
         }
 
         // ----- scene rules -----
@@ -375,7 +377,6 @@ namespace Blocks.Gameplay.Core
 
             foreach (Voice voice in m_Voices) voice.FadeOut(fadeOutOthers);
             m_CurrentId = entry.id;
-            if (entry.clip.loadState == AudioDataLoadState.Unloaded) entry.clip.LoadAudioData();
             m_Voices.Add(new Voice(this, entry, alwaysLoop));
         }
 
@@ -418,7 +419,81 @@ namespace Blocks.Gameplay.Core
             {
                 if (voice.Entry.clip == clip) return;
             }
+            m_Pcm.Remove(clip);
             if (clip.loadState == AudioDataLoadState.Loaded) clip.UnloadAudioData();
+        }
+
+        // ----- the songs' audio, unpacked (2026-12-21) -----
+
+        /// <summary>A song's whole audio as 16-bit samples, interleaved by channel. Read by the audio thread; never changed once made.</summary>
+        private sealed class Pcm
+        {
+            public short[] Data;
+            public int Channels;
+            public int Rate;
+            public int Frames;
+        }
+
+        // Each song's unpacked audio while it's playing or wanted (preloaded). The clip's own copy is unloaded once this
+        // is made - this is what plays.
+        private readonly Dictionary<AudioClip, Pcm> m_Pcm = new Dictionary<AudioClip, Pcm>();
+
+        /// <summary>
+        /// The song's audio, unpacked from its clip the first time (the clip is loaded for it, copied, and unloaded again).
+        /// False while the clip is still loading; true with null if it can't be read.
+        /// </summary>
+        private bool TryGetPcm(AudioClip clip, out Pcm pcm)
+        {
+            pcm = null;
+            if (clip == null) return true;
+            if (m_Pcm.TryGetValue(clip, out pcm)) return true;
+            if (clip.loadState == AudioDataLoadState.Failed) return true;
+            if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
+            if (clip.loadState == AudioDataLoadState.Loading) return false;
+            if (clip.loadState != AudioDataLoadState.Loaded) return true;
+
+            pcm = Unpack(clip);
+            if (pcm == null)
+            {
+                Debug.LogWarning($"[Music] Couldn't read the audio of \"{clip.name}\" - its import needs Load Type: Decompress On Load.");
+                return true;
+            }
+            m_Pcm[clip] = pcm;
+            clip.UnloadAudioData();
+            return true;
+        }
+
+        private const int UnpackChunkFrames = 65536;
+
+        private static Pcm Unpack(AudioClip clip)
+        {
+            int channels = Mathf.Max(1, clip.channels);
+            int frames = clip.samples;
+            if (frames <= 0) return null;
+            var pcm = new Pcm
+            {
+                Channels = channels,
+                Rate = Mathf.Max(1, clip.frequency),
+                Frames = frames,
+                Data = new short[frames * channels]
+            };
+
+            float[] chunk = new float[UnpackChunkFrames * channels];
+            short[] data = pcm.Data;
+            for (int frame = 0; frame < frames; frame += UnpackChunkFrames)
+            {
+                int count = Mathf.Min(UnpackChunkFrames, frames - frame);
+                if (count < UnpackChunkFrames) chunk = new float[count * channels]; // the last, shorter piece
+                if (!clip.GetData(chunk, frame)) return null;
+                int at = frame * channels;
+                int length = count * channels;
+                for (int i = 0; i < length; i++)
+                {
+                    int v = (int)(chunk[i] * 32767f + (chunk[i] >= 0f ? 0.5f : -0.5f));
+                    data[at + i] = (short)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
+                }
+            }
+            return pcm;
         }
 
         private AudioSource TakeSource()
@@ -430,12 +505,12 @@ namespace Blocks.Gameplay.Core
                 go.transform.SetParent(transform, false);
                 source = go.AddComponent<AudioSource>();
                 source.playOnAwake = false;
-                source.loop = false;
                 source.spatialBlend = 0f;
                 source.priority = 0;
                 source.bypassReverbZones = true;
                 source.ignoreListenerPause = true;
             }
+            source.loop = false;
             return source;
         }
 
@@ -444,31 +519,39 @@ namespace Blocks.Gameplay.Core
             if (source == null) return;
             source.Stop();
             source.clip = null;
+            source.loop = false;
             m_FreeSources.Push(source);
         }
 
-        /// <summary>One song playing: its two AudioSources taking turns, its fade, and pause.</summary>
+        /// <summary>
+        /// One song playing: ONE AudioSource, never restarted, whose clip is a stream this voice writes itself
+        /// (AudioClip.Create with a PCMReaderCallback). The audio system asks for the next block of audio as it needs
+        /// it, on its own thread, and gets the song from its first note to the end of the music, then from the loop
+        /// point to the end again, forever - the jump back is just where the copying reads from, so there's no second
+        /// sound to start on time and nothing at the seam that a busy frame (or a full set of voices) can delay.
+        /// Also its fade and pause.
+        /// </summary>
         private sealed class Voice
         {
             public readonly MusicCatalog.Entry Entry;
             private readonly MusicPlayer m_Owner;
-            private readonly AudioSource[] m_Sources = new AudioSource[2];
+            private readonly bool m_AlwaysLoop;
 
-            // The pass each source has scheduled: dsp start/end and the sample it starts from.
-            private readonly double[] m_PassStart = new double[2];
-            private readonly double[] m_PassEnd = new double[2];
-            private readonly int[] m_PassFrom = new int[2];
+            private Pcm m_Pcm;
+            private AudioSource m_Source;
+            private AudioClip m_Stream;
 
-            private bool m_Prepared;        // clip loaded, sample positions worked out
-            private bool m_Scheduled;       // passes are on the audio clock
+            private bool m_Prepared;        // audio unpacked, sample positions worked out
+            private bool m_Started;         // the source is playing the stream
             private bool m_Loops;
-            private int m_Rate, m_Lead, m_LoopStart, m_LoopEnd;
-            private int m_StartSample;      // where the next Begin starts (lead, or where it was paused)
-            private double m_PassSeconds;   // one loop pass (loopStart -> end)
-            private double m_ScheduledUntil; // when the last scheduled pass ends
-            private double m_FreeAt;        // when the source that plays the next pass becomes free
-            private int m_NextSource;
-            private double m_EndsAt = double.MaxValue; // a song that doesn't loop: when it's over
+            private int m_Lead;             // first frame of the music (after the MP3's encoder silence)
+            private int m_LoopStart;        // where the loop jumps back to (frame)
+            private int m_LoopEnd;          // end of the music (frame)
+            private int m_IntroLength;      // frames from the first note to the end, the first time through
+            private int m_PassLength;       // frames in one loop (loop point to the end)
+
+            // Frames handed to the audio system so far (the stream's position). Written by the audio thread.
+            private volatile int m_ReadFrames;
 
             private float m_Fade = 1f;
             private float m_FadeSpeed;      // per second, while fading out
@@ -476,8 +559,6 @@ namespace Blocks.Gameplay.Core
             public bool FadingOut => m_FadeSpeed > 0f;
             public bool Paused { get; private set; }
             public bool Done { get; private set; }
-
-            private readonly bool m_AlwaysLoop;
 
             public Voice(MusicPlayer owner, MusicCatalog.Entry entry, bool alwaysLoop = false)
             {
@@ -489,10 +570,10 @@ namespace Blocks.Gameplay.Core
             public void FadeOut(float seconds)
             {
                 if (Done) return;
-                if (seconds <= 0f || !m_Scheduled || Paused)
+                if (seconds <= 0f || !m_Started || Paused)
                 {
                     Done = true;
-                    StopSources();
+                    StopSource();
                     return;
                 }
                 m_FadeSpeed = Mathf.Max(m_FadeSpeed, 1f / seconds);
@@ -501,16 +582,15 @@ namespace Blocks.Gameplay.Core
             public void Pause()
             {
                 if (Done || Paused) return;
-                if (m_Scheduled) m_StartSample = CurrentSample(AudioSettings.dspTime);
-                m_Scheduled = false;
-                StopSources();
                 Paused = true;
+                if (m_Started && m_Source != null) m_Source.Pause();
             }
 
             public void Resume()
             {
                 if (Done || !Paused) return;
-                Paused = false; // Tick schedules it again from m_StartSample
+                Paused = false;
+                if (m_Started && m_Source != null) m_Source.UnPause(); // carries on from the very sample it stopped at
             }
 
             /// <summary>Where the song is, in seconds of music, and how long the music is.</summary>
@@ -518,40 +598,39 @@ namespace Blocks.Gameplay.Core
             {
                 seconds = length = 0f;
                 if (!m_Prepared) return false;
-                int sample = m_Scheduled ? CurrentSample(AudioSettings.dspTime) : m_StartSample;
-                seconds = Mathf.Max(0f, (sample - m_Lead) / (float)m_Rate);
-                length = (m_LoopEnd - m_Lead) / (float)m_Rate;
+                int heard = m_Started && m_Source != null ? m_Source.timeSamples : 0; // the stream's position = frames played
+                seconds = Mathf.Max(0f, (FrameAt(heard) - m_Lead) / (float)m_Pcm.Rate);
+                length = (m_LoopEnd - m_Lead) / (float)m_Pcm.Rate;
                 return true;
             }
 
             public void ApplyVolume(float volume)
             {
-                float v = volume * m_Fade;
-                foreach (AudioSource source in m_Sources)
-                {
-                    if (source != null) source.volume = v;
-                }
+                if (m_Source != null) m_Source.volume = volume * m_Fade;
             }
 
             public void Tick(double now, float deltaTime, float volume)
             {
                 if (Done) return;
-                AudioClip clip = Entry.clip;
 
                 if (!m_Prepared)
                 {
-                    if (clip == null || clip.loadState == AudioDataLoadState.Failed)
+                    if (Entry.clip == null)
                     {
                         Done = true;
                         return;
                     }
-                    if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
-                    if (clip.loadState != AudioDataLoadState.Loaded) return; // still loading
-                    Prepare();
+                    if (!m_Owner.TryGetPcm(Entry.clip, out Pcm pcm)) return; // still loading
+                    if (pcm == null)
+                    {
+                        Done = true;
+                        return;
+                    }
+                    Prepare(pcm);
                 }
 
                 if (Paused) return;
-                if (!m_Scheduled) Begin(now + ScheduleAhead, m_StartSample);
+                if (!m_Started) Begin(volume);
 
                 if (m_FadeSpeed > 0f)
                 {
@@ -559,128 +638,130 @@ namespace Blocks.Gameplay.Core
                     if (m_Fade <= 0f)
                     {
                         Done = true;
-                        StopSources();
+                        StopSource();
                         return;
                     }
                 }
                 ApplyVolume(volume);
 
-                if (m_Loops)
-                {
-                    // The other source took over at m_FreeAt: give this one the pass after the last scheduled one.
-                    if (now > m_FreeAt + 0.05)
-                    {
-                        SchedulePass(m_NextSource, m_LoopStart, m_ScheduledUntil);
-                        m_FreeAt = m_ScheduledUntil - m_PassSeconds;
-                        m_NextSource ^= 1;
-                    }
-                }
-                else if (now > m_EndsAt + 0.1)
+                // A song that plays once: over when the end of the music has been heard.
+                if (!m_Loops && m_Source != null && m_Source.timeSamples >= m_IntroLength)
                 {
                     Done = true;
+                    StopSource();
                 }
             }
 
-            private void Prepare()
+            private void Prepare(Pcm pcm)
             {
                 AudioClip clip = Entry.clip;
                 m_Prepared = true;
-                m_Rate = Mathf.Max(1, clip.frequency);
-                m_Lead = Entry.LeadSamples(clip);
-                m_LoopEnd = Mathf.Clamp(m_Lead + Entry.MusicSamples(clip), 1, clip.samples);
-                m_LoopStart = Mathf.Clamp(m_Lead + Mathf.RoundToInt(Entry.loopStartSeconds * m_Rate), m_Lead, m_LoopEnd - 1);
-                m_PassSeconds = (m_LoopEnd - m_LoopStart) / (double)m_Rate;
+                m_Pcm = pcm;
+                int rate = pcm.Rate;
+                m_Lead = Mathf.Clamp(Entry.LeadSamples(clip), 0, pcm.Frames - 1);
+                m_LoopEnd = Mathf.Clamp(m_Lead + Entry.MusicSamples(clip), m_Lead + 1, pcm.Frames);
+                m_LoopStart = Mathf.Clamp(m_Lead + Mathf.RoundToInt(Entry.loopStartSeconds * rate), m_Lead, m_LoopEnd - 1);
                 m_Loops = Entry.loops;
                 if (!m_Loops && m_AlwaysLoop)
                 {
                     // A play-once song asked to loop: the whole song, back to its first note (0 s).
                     m_Loops = true;
                     m_LoopStart = m_Lead;
-                    m_PassSeconds = (m_LoopEnd - m_LoopStart) / (double)m_Rate;
                 }
-                if (m_Loops && m_PassSeconds < 0.25)
+                if (m_Loops && (m_LoopEnd - m_LoopStart) < rate / 4)
                 {
                     Debug.LogWarning($"[Music] \"{Entry.id}\" loops in under 0.25 s - playing it once instead.");
                     m_Loops = false;
                 }
-                m_StartSample = m_Lead;
-
-                m_Sources[0] = m_Owner.TakeSource();
-                m_Sources[1] = m_Owner.TakeSource();
-                foreach (AudioSource source in m_Sources) source.clip = clip;
+                m_IntroLength = m_LoopEnd - m_Lead;
+                m_PassLength = Mathf.Max(1, m_LoopEnd - m_LoopStart);
             }
 
-            /// <summary>Schedules playback from <paramref name="fromSample"/> to the end, then (looping) the loop passes.</summary>
-            private void Begin(double at, int fromSample)
+            /// <summary>Starts the stream: a clip with no audio of its own that's ReadAudio-filled as it plays.</summary>
+            private void Begin(float volume)
             {
-                m_Scheduled = true;
-                fromSample = Mathf.Clamp(fromSample, m_Lead, m_LoopEnd - 1);
-                double firstEnd = SchedulePass(0, fromSample, at);
-                if (m_Loops)
-                {
-                    SchedulePass(1, m_LoopStart, firstEnd); // and the first loop right behind it
-                    m_FreeAt = firstEnd;                     // source 0 is free once the first pass is over
-                    m_NextSource = 0;
-                    m_EndsAt = double.MaxValue;
-                }
-                else
-                {
-                    m_Sources[1].Stop();
-                    m_PassStart[1] = m_PassEnd[1] = 0;
-                    m_EndsAt = firstEnd;
-                }
+                m_Started = true;
+                m_ReadFrames = 0;
+                // The stream's length only matters as a limit: 4 hours, then it would start the song over.
+                long length = (long)m_Pcm.Rate * 60 * 60 * 4;
+                length = System.Math.Min(length, int.MaxValue / (2L * m_Pcm.Channels));
+                m_Stream = AudioClip.Create(Entry.id + " (music)", (int)length, m_Pcm.Channels, m_Pcm.Rate, true, ReadAudio, SetPosition);
+                m_Source = m_Owner.TakeSource();
+                m_Source.clip = m_Stream;
+                m_Source.loop = true;
+                ApplyVolume(volume);
+                m_Source.Play();
             }
 
-            /// <summary>Source <paramref name="index"/> plays fromSample -> loop end, starting at dsp time <paramref name="at"/>. Returns when it ends.</summary>
-            private double SchedulePass(int index, int fromSample, double at)
+            /// <summary>
+            /// The frame of the song at <paramref name="streamFrame"/> frames into the stream: the first note to the end,
+            /// then (looping) the loop point to the end over and over; a song that plays once stays at its end.
+            /// </summary>
+            private int FrameAt(int streamFrame)
             {
-                AudioSource source = m_Sources[index];
-                double end = at + (m_LoopEnd - fromSample) / (double)m_Rate;
-                source.Stop();
-                source.timeSamples = fromSample;
-                source.PlayScheduled(at);
-                source.SetScheduledEndTime(end);
-                m_PassStart[index] = at;
-                m_PassEnd[index] = end;
-                m_PassFrom[index] = fromSample;
-                m_ScheduledUntil = end;
-                return end;
+                if (streamFrame < m_IntroLength) return m_Lead + streamFrame;
+                if (!m_Loops) return m_LoopEnd;
+                return m_LoopStart + (streamFrame - m_IntroLength) % m_PassLength;
             }
 
-            /// <summary>The sample playing at dsp time <paramref name="now"/>, from the scheduled passes.</summary>
-            private int CurrentSample(double now)
+            // The audio thread: Unity says where in the stream it's reading from (when it starts, mainly).
+            private void SetPosition(int position) => m_ReadFrames = position;
+
+            // The audio thread: fill the next block of the stream. No Unity API in here - just copying.
+            private void ReadAudio(float[] output)
             {
-                for (int i = 0; i < 2; i++)
+                Pcm pcm = m_Pcm;
+                int channels = pcm.Channels;
+                int frames = output.Length / channels;
+                short[] data = pcm.Data;
+                int n = m_ReadFrames;
+                int written = 0;
+                const float Scale = 1f / 32768f;
+                while (written < frames)
                 {
-                    if (m_PassEnd[i] > m_PassStart[i] && now >= m_PassStart[i] && now < m_PassEnd[i])
+                    int from, run;
+                    if (n < m_IntroLength)
                     {
-                        return Mathf.Clamp(m_PassFrom[i] + (int)((now - m_PassStart[i]) * m_Rate), m_Lead, m_LoopEnd - 1);
+                        from = m_Lead + n;
+                        run = m_IntroLength - n;
                     }
+                    else if (m_Loops)
+                    {
+                        int into = (n - m_IntroLength) % m_PassLength;
+                        from = m_LoopStart + into;
+                        run = m_PassLength - into;
+                    }
+                    else
+                    {
+                        // Played once and finished: silence.
+                        System.Array.Clear(output, written * channels, (frames - written) * channels);
+                        n += frames - written;
+                        break;
+                    }
+                    if (run > frames - written) run = frames - written;
+                    int src = from * channels;
+                    int dst = written * channels;
+                    int count = run * channels;
+                    for (int i = 0; i < count; i++) output[dst + i] = data[src + i] * Scale;
+                    written += run;
+                    n += run;
                 }
-                // Before the first pass starts (just scheduled), or after a song that doesn't loop has ended.
-                int first = -1;
-                for (int i = 0; i < 2; i++)
-                {
-                    if (m_PassEnd[i] > m_PassStart[i] && (first < 0 || m_PassStart[i] < m_PassStart[first])) first = i;
-                }
-                if (first >= 0 && now < m_PassStart[first]) return m_PassFrom[first];
-                return m_LoopEnd - 1;
+                m_ReadFrames = n;
             }
 
-            private void StopSources()
+            private void StopSource()
             {
-                foreach (AudioSource source in m_Sources)
-                {
-                    if (source != null) source.Stop();
-                }
+                if (m_Source != null) m_Source.Stop();
             }
 
             public void Release()
             {
-                for (int i = 0; i < m_Sources.Length; i++)
+                m_Owner.GiveBack(m_Source);
+                m_Source = null;
+                if (m_Stream != null)
                 {
-                    m_Owner.GiveBack(m_Sources[i]);
-                    m_Sources[i] = null;
+                    UnityEngine.Object.Destroy(m_Stream);
+                    m_Stream = null;
                 }
             }
         }

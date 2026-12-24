@@ -43,3 +43,8 @@ MonoBehaviour:
     sockets16: 0
     sockets32: 1
     skybox: {fileID: 0}
+  - id: TheSpellevator
+    prefab: {fileID: 7605426906447660408, guid: 241c2cd4d64962a47853e81acd46ce37, type: 3}
+    sockets16: 0
+    sockets32: 1
+    skybox: {fileID: 0}
