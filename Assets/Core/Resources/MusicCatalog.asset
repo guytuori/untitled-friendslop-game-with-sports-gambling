@@ -49,10 +49,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 064789f4ef2570e479a94b8b61ec9932, type: 3}
     loops: 1
     loopStartSeconds: 28.571
-    musicalSamples: 16219275
+    musicalSamples: 8739628
     sourceSampleRate: 44100
     encoderDelay: 576
-    encoderPadding: 1461
+    encoderPadding: 1172
   - id: Of_Ninjas_and_Pirates
     clip: {fileID: 8300000, guid: 107f08d89285a944b97e1e915dc961e8, type: 3}
     loops: 1
@@ -65,10 +65,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 6cfe5e04facfe364a9d9477179b59dcf, type: 3}
     loops: 1
     loopStartSeconds: 13.911
-    musicalSamples: 16076561
+    musicalSamples: 8345020
     sourceSampleRate: 44100
     encoderDelay: 576
-    encoderPadding: 1327
+    encoderPadding: 644
   - id: Parkour_Part_Ways
     clip: {fileID: 8300000, guid: 4e54fb007ae2e544cb821720d47bd05a, type: 3}
     loops: 1
@@ -105,10 +105,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 3ffcd1da64c410f4ba6645de5c6c4962, type: 3}
     loops: 1
     loopStartSeconds: 25.87
-    musicalSamples: 18049139
+    musicalSamples: 9595003
     sourceSampleRate: 44100
     encoderDelay: 576
-    encoderPadding: 973
+    encoderPadding: 581
   soundTest:
   - number: 01
     title: Parkour Predictions!
@@ -158,4 +158,4 @@ MonoBehaviour:
   - number: 16
     title: Credits
     id: Credits
-  sourceStamp: Airship_Descent.mp3|3030697|C365994AC971;Banking_on_Victory.mp3|115392|270CAA159252;Credits.mp3|1005212|764279B94DBD;Dinosaur_Country.mp3|2849776|2D491743476C;Last_Stop.mp3|5798246|A78ECA882AC1;Of_Ninjas_and_Pirates.mp3|1875765|18347584F766;Parkour_Parley.mp3|5826789|AA10BE84BC31;Parkour_Part_Ways.mp3|4798469|274184C044DE;Parkour_Predictions.mp3|636841|13CE0A2C404A;Preliminary_Parkour.mp3|3746392|BFC3ADE76280;Ready_to_Run.mp3|2301894|7C422C21C656;Twenty_Thousand_Centimeters_Over_the_Sea.mp3|6850269|6E5DF3CAED16;music_info.txt|1159|738C4E8512A9
+  sourceStamp: Airship_Descent.mp3|3030697|C365994AC971;Banking_on_Victory.mp3|115392|270CAA159252;Credits.mp3|1005212|764279B94DBD;Dinosaur_Country.mp3|2849776|2D491743476C;Last_Stop.mp3|3127546|7ACD28C7DA8A;Of_Ninjas_and_Pirates.mp3|1875765|18347584F766;Parkour_Parley.mp3|3023249|9CDE577DC4E7;Parkour_Part_Ways.mp3|4798469|274184C044DE;Parkour_Predictions.mp3|636841|13CE0A2C404A;Preliminary_Parkour.mp3|3746392|BFC3ADE76280;Ready_to_Run.mp3|2301894|7C422C21C656;Twenty_Thousand_Centimeters_Over_the_Sea.mp3|3626802|97A7037083DF;music_info.txt|1159|738C4E8512A9
