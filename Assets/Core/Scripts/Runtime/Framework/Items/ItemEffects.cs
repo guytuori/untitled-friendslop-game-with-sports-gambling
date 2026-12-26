@@ -10,7 +10,8 @@ namespace Blocks.Gameplay.Core
     /// +100% run speed), Spring Shoes / Super Spring Shoes (+50% / +100% jump height) and the Jetpack (hold Jump in
     /// the air, burning stamina - see JetpackAbility), (2026-11-03) the Teleporter (see Teleporter) and (2026-11-04)
     /// Slippery Boots, Magnet Boots, Gravity Boots and Big Arms, (2026-11-08) the Glider (see GlideAbility) and
-    /// (2026-11-30) Hyper Mode - Quadruple Jump Boots and Super Rocket Shoes at once.
+    /// (2026-11-30) Hyper Mode - Quadruple Jump Boots and Super Rocket Shoes at once, with double points from pickups
+    /// (2026-12-25).
     ///
     /// The planned effects, for whoever fills these in:
     ///   - Double / Triple / Quadruple Jump Boots: 2 / 3 / 4 jumps in total - the jump off the ground plus 1 / 2 / 3
@@ -46,12 +47,17 @@ namespace Blocks.Gameplay.Core
         private static CoreMovement s_GearMotor;
         private static PlayerScore s_GearScore;
 
+        // Hyper Mode: whose pickups are worth double, to put back when it runs out.
+        private static PlayerScore s_HyperScore;
+
         /// <summary>Slippery Boots: every floor gets ice's grip (PM_Ice's dynamic friction).</summary>
         public const float SlipperyGrip = 0.01f;
         /// <summary>Gravity Boots: gravity multiplier.</summary>
         public const float GravityBootsGravity = 3f;
         /// <summary>Slippery / Gravity Boots: challenge and pickup points multiplier.</summary>
         public const int HandicapPointsMultiplier = 2;
+        /// <summary>Hyper Mode: pickup points multiplier (pickups only, not challenges - 2026-12-25).</summary>
+        public const int HyperModePickupMultiplier = 2;
         /// <summary>Big Arms: pole / bar launch, wall-climbing speed and wall-jump multipliers.</summary>
         public const float BigArmsPoleLaunch = 2f;
         public const float BigArmsClimbSpeed = 2f;
@@ -144,6 +150,9 @@ namespace Blocks.Gameplay.Core
                     // AirJumpsFor / RunSpeedFor.
                     StartJumpBoots(item, player, who);
                     StartBoost(item, player, who);
+                    EndHyperPickups();
+                    s_HyperScore = score;
+                    if (s_HyperScore != null) s_HyperScore.SetPickupMultiplier(HyperModePickupMultiplier); // pickups +20 (2026-12-25)
                     return;
 
                 case ItemId.Teleporter:
@@ -193,6 +202,7 @@ namespace Blocks.Gameplay.Core
             if (AirJumpsFor(item.id) >= 0) EndJumpBoots();
             if (RunSpeedFor(item.id) > 0f || JumpHeightFor(item.id) > 0f) EndBoost();
             if (IsGear(item.id)) EndGear();
+            if (item.id == ItemId.HyperMode) EndHyperPickups();
             if (item.id == ItemId.Jetpack && player != null && player.CoreMovement != null)
             {
                 var jetpack = player.CoreMovement.GetComponent<JetpackAbility>();
@@ -306,6 +316,12 @@ namespace Blocks.Gameplay.Core
             if (s_GearScore != null) s_GearScore.SetPointsMultiplier(1);
             s_GearMotor = null;
             s_GearScore = null;
+        }
+
+        private static void EndHyperPickups()
+        {
+            if (s_HyperScore != null) s_HyperScore.SetPickupMultiplier(1);
+            s_HyperScore = null;
         }
 
         private static void EndBoost()

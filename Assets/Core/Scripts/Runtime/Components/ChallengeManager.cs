@@ -57,6 +57,15 @@ namespace Blocks.Gameplay.Core
         /// <summary>Raised on every client when a player's completion earned the team a challenge's time bonus: (player, course index, seconds).</summary>
         public static event Action<ulong, int, int> TimeBonusAwarded;
 
+        private const int MaxCourseStates = 64;
+
+        /// <summary>
+        /// One number per course (by course index) for challenges with moving parts everyone must agree on (2026-12-25 -
+        /// MontyHall: which doors are open, and which is the good one). Written by the master client; what it means is up to
+        /// the challenge. 0 = nothing yet.
+        /// </summary>
+        [Networked, Capacity(MaxCourseStates)] private NetworkArray<int> NetCourseStates => default;
+
         // Master-client-only bookkeeping.
         private readonly Dictionary<ulong, int> m_RunningCourseByPlayer = new Dictionary<ulong, int>();
         private readonly HashSet<long> m_Completed = new HashSet<long>(); // (player << 16) | course index
@@ -257,6 +266,39 @@ namespace Blocks.Gameplay.Core
 
         #endregion
 
+        #region Course states (challenges with networked parts - 2026-12-25)
+
+        /// <summary>The course's networked number, or 0.</summary>
+        public int GetCourseState(ChallengeCourse course)
+        {
+            int index = GetCourseIndex(course);
+            return IsSpawned && index >= 0 && index < MaxCourseStates ? NetCourseStates[index] : 0;
+        }
+
+        /// <summary>Master client only: sets the course's networked number.</summary>
+        public void SetCourseState(ChallengeCourse course, int state)
+        {
+            int index = GetCourseIndex(course);
+            if (IsSpawned && IsOwner && index >= 0 && index < MaxCourseStates) NetCourseStates.Set(index, state);
+        }
+
+        /// <summary>This machine's player did something in a course (its own code for it) - the master client decides what comes of it.</summary>
+        public void SendCourseAction(ChallengeCourse course, int action)
+        {
+            int index = ResolveIndex(course);
+            if (IsSpawned && index >= 0) CourseActionRpc(index, action);
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void CourseActionRpc(int courseIndex, int action, RpcInfo info = default)
+        {
+            ChallengeCourse course = GetCourse(courseIndex);
+            if (course == null || !IsRoundOpenFor(SenderId(info))) return;
+            if (course.TryGetComponent(out MontyHall monty)) monty.HandleAction(action);
+        }
+
+        #endregion
+
         #region Practice
 
         /// <summary>
@@ -297,6 +339,10 @@ namespace Blocks.Gameplay.Core
             m_Courses = null;
             m_RunningCourseByPlayer.Clear();
             m_Completed.Clear();
+            if (IsSpawned && IsOwner)
+            {
+                for (int i = 0; i < MaxCourseStates; i++) NetCourseStates.Set(i, 0); // Change Challenge: other courses now
+            }
             EnsureCourses();
         }
 

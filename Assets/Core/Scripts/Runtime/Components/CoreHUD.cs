@@ -256,6 +256,10 @@ namespace Blocks.Gameplay.Core
             ChallengeManager.ChallengeCompleted += HandleChallengeCompleted;
             ChallengeManager.TimeBonusAwarded -= HandleTimeBonusAwarded;
             ChallengeManager.TimeBonusAwarded += HandleTimeBonusAwarded;
+            LocalActionTracker.DinosaurRideRewarded -= HandleDinosaurRideRewarded;
+            LocalActionTracker.DinosaurRideRewarded += HandleDinosaurRideRewarded;
+            RisingWaterManager.PumpPointsAwarded -= HandlePumpPointsAwarded;
+            RisingWaterManager.PumpPointsAwarded += HandlePumpPointsAwarded;
         }
 
         /// <summary>
@@ -337,6 +341,8 @@ namespace Blocks.Gameplay.Core
                 }
                 ChallengeManager.ChallengeCompleted -= HandleChallengeCompleted;
                 ChallengeManager.TimeBonusAwarded -= HandleTimeBonusAwarded;
+                LocalActionTracker.DinosaurRideRewarded -= HandleDinosaurRideRewarded;
+                RisingWaterManager.PumpPointsAwarded -= HandlePumpPointsAwarded;
 
                 ClearScoreboardRows();
             }
@@ -1425,6 +1431,30 @@ namespace Blocks.Gameplay.Core
                 ? Loc.F("Time bonus! +{0}s", seconds)
                 : Loc.F("{0} earned a time bonus! +{1}s", GetPlayerName(playerId), seconds));
             PlayTimeBonusPop(seconds);
+        }
+
+        /// <summary>This player climbed onto a dinosaur (2026-12-25): "+1" and the star.</summary>
+        private void HandleDinosaurRideRewarded(int points)
+        {
+            if (this == null)
+            {
+                LocalActionTracker.DinosaurRideRewarded -= HandleDinosaurRideRewarded;
+                return;
+            }
+            AddNotification("+" + StarLabel.Amount(points));
+        }
+
+        /// <summary>Someone set off a pump (2026-12-25): who flooded which floor, and what everyone got for it.</summary>
+        private void HandlePumpPointsAwarded(int floor, ulong playerId, int points)
+        {
+            if (this == null)
+            {
+                RisingWaterManager.PumpPointsAwarded -= HandlePumpPointsAwarded;
+                return;
+            }
+            AddNotification(playerId == OwnerClientId
+                ? Loc.F("You flooded floor {0}! Everyone gets +{1}", floor, StarLabel.Amount(points))
+                : Loc.F("{0} flooded floor {1}! Everyone gets +{2}", GetPlayerName(playerId), floor, StarLabel.Amount(points)));
         }
 
         // =====================================================================================

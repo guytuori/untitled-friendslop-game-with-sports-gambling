@@ -27,6 +27,7 @@ namespace Blocks.Gameplay.Core
     /// its own length and force (Challenge_16_36's fans have one: 8 blocks, force 3). A fan with no collider gets a
     /// solid box the size of its body; set it to Regular with Set Object Property instead if you prefer.
     /// Only the local player is blown (each machine moves its own player).
+    /// White lines show where the wind is (<see cref="FanWindLines"/>, 2026-12-25); untick showWindLines to hide a fan's.
     /// </summary>
     public class Fan : MonoBehaviour
     {
@@ -49,6 +50,9 @@ namespace Blocks.Gameplay.Core
         [Tooltip("The wind fades in over this many meters at the FAR end of the box (0 = a hard edge), so a player held at the edge by the wind comes to a smooth stop instead of jittering in and out.")]
         [Min(0f)]
         [SerializeField] private float softEdgeMeters = 1f;
+
+        [Tooltip("Draw the white lines that show where this fan's wind is.")]
+        [SerializeField] private bool showWindLines = true;
 
         private static readonly List<Fan> s_All = new List<Fan>();
 
@@ -122,6 +126,7 @@ namespace Blocks.Gameplay.Core
         {
             Measure();
             EnsureSolid();
+            FanWindLines.Ensure(); // the lines that show the wind
         }
 
         /// <summary>The fan's body box, in its own space, from its meshes.</summary>
@@ -221,6 +226,30 @@ namespace Blocks.Gameplay.Core
 
             float fade = softEdgeMeters > 0.0001f ? Mathf.Clamp01((length - depth) / softEdgeMeters) : 1f;
             return force * fade;
+        }
+
+        /// <summary>
+        /// The box this fan's wind fills right now, for drawing (the same one as <see cref="StrengthAt"/>). False if it has no
+        /// wind to show.
+        /// </summary>
+        internal bool TryGetWindBox(out FanWindLines.WindBox box)
+        {
+            box = default;
+            if (!m_Ready || !showWindLines || force <= 0f || lengthBlocks <= 0f) return false;
+
+            Vector3 middle = (m_Min + m_Max) * 0.5f;
+            Vector3 side = transform.TransformVector(Vector3.right * (m_Max.x - m_Min.x));
+            Vector3 up = transform.TransformVector(Vector3.up * (m_Max.y - m_Min.y));
+            box.Face = transform.TransformPoint(new Vector3(middle.x, middle.y, blowBackwards ? m_Min.z : m_Max.z));
+            box.Along = Direction;
+            box.Side = side.normalized;
+            box.Up = up.normalized;
+            box.Width = side.magnitude;
+            box.Height = up.magnitude;
+            box.Length = lengthBlocks * BlockSize;
+            box.Force = force;
+            box.Seed = transform.GetSiblingIndex();
+            return true;
         }
 
         #endregion

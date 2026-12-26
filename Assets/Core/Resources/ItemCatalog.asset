@@ -280,8 +280,8 @@ MonoBehaviour:
     points: 0
   - id: 19
     displayName: Hyper Mode
-    description: Quadruple jump and run twice as fast for 20 seconds. Only from item
-      boxes near the end of a round the team is losing.
+    description: Quadruple jump, run twice as fast and get double points from pickups
+      for 20 seconds. Only from item boxes near the end of a round the team is losing.
     kind: 1
     durationSeconds: 20
     boxChance: 0
@@ -293,4 +293,4 @@ MonoBehaviour:
     color: {r: 1, g: 0.2, b: 0.75, a: 1}
     useSound: {fileID: 8300000, guid: a8be4e9eaca3421478929f28f31216d1, type: 3}
     points: 0
-  version: 10
+  version: 11

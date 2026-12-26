@@ -40,6 +40,7 @@ namespace Blocks.Gameplay.Core
         [Networked] private int NetLives { get; set; }
         [Networked] private NetworkBool NetDeathShield { get; set; }
         [Networked] private int NetPointsMultiplier { get; set; } // 0 (unset) = 1
+        [Networked] private int NetPickupMultiplier { get; set; } // 0 (unset) = 1 (Hyper Mode, 2026-12-25)
         [Networked] private float NetScoreReachedAt { get; set; } // RoundTimer.ElapsedSeconds when NetScore last changed (2026-12-20)
 
         /// <summary>
@@ -60,6 +61,19 @@ namespace Blocks.Gameplay.Core
         {
             if (!IsSpawned || !IsOwner) return;
             NetPointsMultiplier = Mathf.Max(1, multiplier);
+        }
+
+        /// <summary>
+        /// What a pickup's points are multiplied by: <see cref="PointsMultiplier"/>, or Hyper Mode's own (2) if that's
+        /// more - Hyper Mode doubles pickups but not challenges (2026-12-25). Never both, so a pickup is worth double at most.
+        /// </summary>
+        public int PickupPointsMultiplier => IsSpawned ? Mathf.Max(PointsMultiplier, NetPickupMultiplier) : 1;
+
+        /// <summary>Owner only: Hyper Mode's pickup multiplier (1 = normal).</summary>
+        public void SetPickupMultiplier(int multiplier)
+        {
+            if (!IsSpawned || !IsOwner) return;
+            NetPickupMultiplier = Mathf.Max(1, multiplier);
         }
 
         private int m_LastScore;

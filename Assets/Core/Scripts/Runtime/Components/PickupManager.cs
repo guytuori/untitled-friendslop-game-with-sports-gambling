@@ -297,7 +297,7 @@ namespace Blocks.Gameplay.Core
             int points = 0;
             if (NetworkPlayers.TryGetComponent(player, out PlayerScore score))
             {
-                points = pointsPerPickup * score.PointsMultiplier; // Slippery / Gravity Boots: double
+                points = pointsPerPickup * score.PickupPointsMultiplier; // Slippery / Gravity Boots and Hyper Mode: double
                 score.AddScore(points);
             }
             PickupCollectedRpc(index, (int)player, points);

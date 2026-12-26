@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Blocks.Gameplay.Core
@@ -33,6 +34,12 @@ namespace Blocks.Gameplay.Core
     /// </summary>
     public class LocalActionTracker : MonoBehaviour
     {
+        /// <summary>Points for each climb onto a zoo dinosaur (2026-12-25) - always exactly this, no multipliers.</summary>
+        public const int DinosaurRidePoints = 1;
+
+        /// <summary>This machine's player just earned points for climbing onto a dinosaur (the points) - CoreHUD's "+1" toast.</summary>
+        public static event Action<int> DinosaurRideRewarded;
+
         private const float SendInterval = 0.5f;
         private const float MinTriggerSendInterval = 0.2f;
         private const float MoveMinSpeed = 1f;
@@ -168,6 +175,19 @@ namespace Blocks.Gameplay.Core
             m_Dirty = true;
         }
 
+        /// <summary>
+        /// One point per dinosaur ride (2026-12-25, after a playtester's 185 rides), with the pickup sound and a "+1" toast.
+        /// Given exactly when a ride is counted, so a player's DINOSAUR RIDES on the Game Results screen is also the points
+        /// they got from it. This is the player's own machine, which owns their score.
+        /// </summary>
+        private void RewardDinosaurRide()
+        {
+            if (!m_Player.TryGetComponent(out PlayerScore score)) return;
+            score.AddScore(DinosaurRidePoints);
+            if (GameSounds.Points != null) AudioVolumeService.PlayOneShot(GameSounds.Points, AudioCategory.SoundEffects, transform.position);
+            DinosaurRideRewarded?.Invoke(DinosaurRidePoints);
+        }
+
         private void Count(WagerStat stat)
         {
             m_Values[(int)stat]++;
@@ -218,6 +238,7 @@ namespace Blocks.Gameplay.Core
             {
                 m_Values[(int)WagerStat.DinosaurRides]++;
                 m_Dirty = true;
+                RewardDinosaurRide();
             }
             Track(WagerStat.DinosaurRideSeconds, riding, dt);
             m_WasRiding = riding;

@@ -11,12 +11,14 @@ namespace Blocks.Gameplay.Core
         PredictionsWon = 3,
         /// <summary>Shares bought, minus anything refunded (a prediction whose subject left the game).</summary>
         PredictionsSpent = 4,
+        /// <summary>A pump set off by anyone on the team (RisingWaterManager, 2026-12-25).</summary>
+        Pumps = 5,
     }
 
     /// <summary>
     /// Every player's points by where they came from, per round (2026-12-11, the Game Results screen's ★ FROM ... columns).
     /// Kept on every client from what the master already tells everyone - challenge completions (ChallengeManager),
-    /// pickups (PickupManager), the end point's bonus time (RoundTimer) and predictions bought and settled (WagerManager,
+    /// pickups (PickupManager), pumps (RisingWaterManager), the end point's bonus time (RoundTimer) and predictions bought and settled (WagerManager,
     /// through PredictionStats) - so nothing extra goes over the network. Points items are counted by the player who used
     /// them and travel with their other stats instead (WagerStat.ItemPoints).
     ///
@@ -24,7 +26,7 @@ namespace Blocks.Gameplay.Core
     /// </summary>
     public static class PointsBreakdown
     {
-        public const int SourceCount = (int)PointsSource.PredictionsSpent + 1;
+        public const int SourceCount = (int)PointsSource.Pumps + 1;
 
         private static readonly Dictionary<(int Round, int Player), int[]> s_Points = new Dictionary<(int, int), int[]>();
 

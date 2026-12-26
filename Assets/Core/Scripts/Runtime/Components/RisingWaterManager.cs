@@ -67,6 +67,15 @@ namespace Blocks.Gameplay.Core
         /// <summary>Raised on every machine when someone sets a pump off (pump index, player id).</summary>
         public static event Action<int, ulong> PumpActivated;
 
+        /// <summary>Points each pump gives to EVERY player, times its number from the bottom (15, 30, 45 ...) - 2026-12-25.</summary>
+        public const int PointsPerPumpNumber = 15;
+
+        /// <summary>
+        /// Raised on every machine when a pump gave everyone points (pump number from the bottom - the floor it flooded,
+        /// the player who set it off, the points each player got). Not in Competitive or practice.
+        /// </summary>
+        public static event Action<int, ulong, int> PumpPointsAwarded;
+
         private struct Pump
         {
             public Transform Transform;
@@ -438,14 +447,42 @@ namespace Blocks.Gameplay.Core
             if (!ChallengeManager.IsRoundOpenFor(player)) return;
 
             NetActivePumpPlusOne = index + 1;
-            PumpActivatedRpc(index, (int)player);
+
+            // Everyone gets 15 x the pump's number (2026-12-25), whoever set it off - so a pump is worth the same share of the
+            // team's target with any number of players. Pumps that were skipped never pay: the water is already past them.
+            // Nothing in Competitive (it would be a race for the pumps) or in practice.
+            int points = PracticeMode.IsActive || MatchRules.IsCompetitive ? 0 : PointsPerPumpNumber * PumpNumber(index);
+            if (points > 0)
+            {
+                foreach (ulong id in NetworkPlayers.Ids)
+                {
+                    if (NetworkPlayers.TryGetComponent(id, out PlayerScore score)) score.AddScore(points);
+                }
+            }
+            PumpActivatedRpc(index, (int)player, points);
+        }
+
+        /// <summary>The pump's place from the bottom: 1 for the lowest. By height, as the map lists them in any order.</summary>
+        private int PumpNumber(int index)
+        {
+            float height = m_Pumps[index].Bounds.min.y;
+            int number = 1;
+            foreach (Pump pump in m_Pumps)
+            {
+                if (pump.Bounds.min.y < height - 0.01f) number++;
+            }
+            return number;
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void PumpActivatedRpc(int index, int playerId)
+        private void PumpActivatedRpc(int index, int playerId, int points)
         {
             AudioVolumeService.PlayOneShot(m_WaterSound, AudioCategory.SoundEffects, Vector3.zero);
             PumpActivated?.Invoke(index, (ulong)playerId);
+
+            if (points <= 0) return;
+            foreach (ulong id in NetworkPlayers.Ids) PointsBreakdown.Add((int)id, PointsSource.Pumps, points); // Game Results' "FROM PUMPS"
+            if (index >= 0 && index < m_Pumps.Count) PumpPointsAwarded?.Invoke(PumpNumber(index), (ulong)playerId, points);
         }
 
         #endregion

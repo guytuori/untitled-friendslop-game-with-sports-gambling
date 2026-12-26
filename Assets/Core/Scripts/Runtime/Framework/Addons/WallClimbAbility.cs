@@ -47,6 +47,10 @@ namespace Blocks.Gameplay.Core
     /// 2026-12-09 (Claude, for the user): left/right on the wall follow the CAMERA, like in the air (see
     /// <see cref="cameraRelativeShimmy"/>). With the camera round the far side of a see-through wall, left/right used
     /// to be the character's own and so came out reversed on screen - then flipped back the moment you jumped off.
+    /// 2026-12-25 (Claude, for the user - Challenge 16.38 Hang On: gripping the wall from the ground didn't hold against the
+    /// fans): being on the ground no longer lets go of the wall by itself. It used to, so a grip taken by running up to a
+    /// wall started one frame and ended the next, over and over - it looked like hanging on, but every other frame the
+    /// player was just standing there, with the wind (and walking) back on. See <see cref="SteppingOffAtFloor"/>.
     /// 2026-12-01: ledge climb (see TryMantle) - climbing up past the top of a wall pops the player up onto it again;
     /// and the prefab's climb / shimmy speed multipliers went from 1 to 0.67 (Big Arms still doubles them).
     ///
@@ -128,6 +132,7 @@ namespace Blocks.Gameplay.Core
         private bool m_IsActive = true;
         private bool m_ListenersRegistered;
         private float m_RegrabTimer;
+        private bool m_JumpOffPending; // Jump pressed while gripping from the ground: jump off in Process
 
         #region IMovementAbility
 
@@ -167,7 +172,15 @@ namespace Blocks.Gameplay.Core
             }
 
 
-            if (IsClimbing && m_Motor.IsGrounded)
+            // Jump pressed while gripping from the ground (see HandleJumpPressed).
+            if (m_JumpOffPending)
+            {
+                PerformWallJump();
+                return modifier;
+            }
+
+            // Back on the floor: only stepping away lets go, not just touching it (2026-12-25).
+            if (SteppingOffAtFloor())
             {
                 ExitClimb();
                 return modifier;
@@ -257,6 +270,23 @@ namespace Blocks.Gameplay.Core
         #endregion
 
         #region Climbing
+
+        /// <summary>
+        /// On the ground, with the stick pulled down the wall AND away from it: the player has climbed down to the floor
+        /// (or gripped from it) and wants to walk off, so let go even with Parkour still held (2026-12-25). Both are needed:
+        /// with the camera on the far side of the wall, "down" on the stick points at the wall and "up" away from it, and
+        /// neither running up to it nor climbing from the floor should let go. Otherwise it's letting go of Parkour (or
+        /// jumping) that gets off, the same as higher up.
+        /// </summary>
+        private bool SteppingOffAtFloor()
+        {
+            return m_Motor.IsGrounded
+                   && m_Motor.MoveInput.y < -StepOffInput
+                   && Vector3.Dot(GetWorldInputDirection(), WallNormal) > 0f;
+        }
+
+        private const float StepOffInput = 0.3f; // how far down the stick has to be pulled
+
         [Header("Wall Detection")]
         [SerializeField] private float topCheckOffsetY = 1.0f; // Height offset to check above character's origin/hands
         [SerializeField] private LayerMask wallLayer;
@@ -387,6 +417,7 @@ namespace Blocks.Gameplay.Core
         {
             Vector2 rawInput = m_Motor.MoveInput;
             rawInput.x *= ShimmySign(); // camera-relative left/right (2026-12-09)
+            if (m_Motor.IsGrounded && rawInput.y < 0f) rawInput.y = 0f; // already at the floor: no further down (2026-12-25)
             // From here on this ability owns the horizontal movement while attached - zero out
             // WalkAbility's contribution before it runs (see the Priority discussion above).
             //m_Motor.SetMoveInput(Vector2.zero);
@@ -437,6 +468,7 @@ namespace Blocks.Gameplay.Core
 
             WallNormal = wallNormal;
             IsClimbing = true;
+            m_JumpOffPending = false;
             m_ShimmySign = 0f; // worked out fresh from the camera on the first climbing frame
 
             // Forget the air velocity from before the grab: WalkAbility keeps it while it's switched off for the
@@ -469,6 +501,7 @@ namespace Blocks.Gameplay.Core
             if (!IsClimbing) return;
 
             IsClimbing = false;
+            m_JumpOffPending = false;
             if (m_Motor != null)
             {
                 m_Motor.SetClimbState(false);
@@ -556,7 +589,11 @@ namespace Blocks.Gameplay.Core
             if (!m_IsActive || !IsOwner || m_Motor == null) return;
             if (IsClimbing)
             {
-                PerformWallJump();
+                // Gripping from the ground, the wall jump waits for Process, this frame (2026-12-25): letting go right here
+                // would let CorePlayerManager, which hears the same press, see a player standing on the ground and add a
+                // normal jump on top.
+                if (m_Motor.IsGrounded) m_JumpOffPending = true;
+                else PerformWallJump();
                 return;
             } 
 

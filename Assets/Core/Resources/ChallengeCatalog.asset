@@ -157,6 +157,14 @@ MonoBehaviour:
     size: 16
     prefab: {fileID: 7838818391180207519, guid: 1f18d649861fd5a4299c3967fcbbfc3e, type: 3}
     thumbnail: {fileID: 2800000, guid: cf5bba6897eb30e4baa859c142b5dd59, type: 3}
+  - id: Challenge_16_37
+    size: 16
+    prefab: {fileID: 7838818391180207519, guid: 3f8395260cd41c044a2d8fcee0c91da4, type: 3}
+    thumbnail: {fileID: 2800000, guid: c7fb878779713784b849c286c79342e6, type: 3}
+  - id: Challenge_16_38
+    size: 16
+    prefab: {fileID: 7838818391180207519, guid: eb42b0187066675419b117dcb42deb55, type: 3}
+    thumbnail: {fileID: 2800000, guid: adc8b4308a206f6468cd9ad4c8175804, type: 3}
   - id: Challenge_32_01
     size: 32
     prefab: {fileID: 4009937417778457704, guid: 1706642b7dbf80a47913948eea8c7b85, type: 3}

@@ -123,12 +123,13 @@ namespace Blocks.Gameplay.Core
         [SerializeField] private List<ItemDefinition> items = new List<ItemDefinition>();
 
         /// <summary>Bumped when the defaults change in a way an existing asset should pick up (see EditorTopUp).</summary>
-        public const int CurrentVersion = 10;
+        public const int CurrentVersion = 11;
 
         private const string GliderDescription = "Press Jump in the air to glide for 20 seconds. Use Item while gliding for a boost (uses stamina).";
         private const string GliderDescription20 = "Press Jump in the air to glide for 20 seconds. Use Item while gliding on full stamina for a boost.";
         private const string GliderDescription30 = "Press Jump in the air to glide for 30 seconds. Use Item while gliding on full stamina for a boost.";
-        private const string HyperModeDescription = "Quadruple jump and run twice as fast for 20 seconds. Only from item boxes near the end of a round the team is losing.";
+        private const string HyperModeDescription = "Quadruple jump, run twice as fast and get double points from pickups for 20 seconds. Only from item boxes near the end of a round the team is losing.";
+        private const string HyperModeDescription10 = "Quadruple jump and run twice as fast for 20 seconds. Only from item boxes near the end of a round the team is losing.";
         private const string BigArmsDescription = "Twice the launch off poles, twice the climbing speed and stronger wall jumps for 20 seconds.";
         [SerializeField, HideInInspector] private int version = 1;
 
@@ -464,6 +465,13 @@ namespace Blocks.Gameplay.Core
         public bool EditorTopUp(GameObject boxModel, Func<string, Texture2D> findIcon, Func<string, AudioClip> findSound = null)
         {
             bool changed = false;
+
+            if (version < 11)
+            {
+                // Version 11 (2026-12-25): Hyper Mode doubles pickup points too - say so.
+                ItemDefinition hyper = items.Find(i => i != null && i.id == ItemId.HyperMode);
+                if (hyper != null && hyper.description == HyperModeDescription10) hyper.description = HyperModeDescription;
+            }
 
             if (version < 10)
             {

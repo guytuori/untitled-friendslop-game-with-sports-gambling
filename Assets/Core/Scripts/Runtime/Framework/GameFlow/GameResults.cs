@@ -70,7 +70,7 @@ namespace Blocks.Gameplay.Core
         private static readonly Color MissedColor = new Color(1f, 0.5f, 0.45f);
 
         private enum Kind { Count, Seconds }
-        private enum Needs { Nothing, Pickups, Items, Dinosaurs, Water, Pumps, Cannons, Doors, Predictions }
+        private enum Needs { Nothing, Pickups, Items, Dinosaurs, Water, Pumps, PumpPoints, Cannons, Doors, Predictions }
 
         private readonly struct Column
         {
@@ -119,7 +119,7 @@ namespace Blocks.Gameplay.Core
             new Column("TIMES A DOOR WAS USED", WagerStat.DoorToggles, Kind.Count, Needs.Doors),
         };
 
-        private enum PointsKind { Challenges, Pickups, Items, BonusTime, PredictionsWon, PredictionsSpent }
+        private enum PointsKind { Challenges, Pickups, Items, Pumps, BonusTime, PredictionsWon, PredictionsSpent }
 
         private readonly struct PointsColumn
         {
@@ -142,6 +142,7 @@ namespace Blocks.Gameplay.Core
             new PointsColumn("★ FROM CHALLENGES", PointsKind.Challenges),
             new PointsColumn("★ FROM PICKUPS", PointsKind.Pickups, Needs.Pickups),
             new PointsColumn("★ FROM ITEMS", PointsKind.Items, Needs.Items),
+            new PointsColumn("★ FROM PUMPS", PointsKind.Pumps, Needs.PumpPoints),
             new PointsColumn("★ FROM BONUS TIME", PointsKind.BonusTime),
             new PointsColumn("★ FROM PREDICTIONS", PointsKind.PredictionsWon, Needs.Predictions),
             new PointsColumn("★ SPENT ON PREDICTIONS", PointsKind.PredictionsSpent, Needs.Predictions),
@@ -157,6 +158,7 @@ namespace Blocks.Gameplay.Core
                     return index < line.Values.Length ? line.Values[index] : 0;
                 case PointsKind.Challenges: return PointsBreakdown.Get(round.RoundNumber, line.PlayerId, PointsSource.Challenges);
                 case PointsKind.Pickups: return PointsBreakdown.Get(round.RoundNumber, line.PlayerId, PointsSource.Pickups);
+                case PointsKind.Pumps: return PointsBreakdown.Get(round.RoundNumber, line.PlayerId, PointsSource.Pumps);
                 case PointsKind.BonusTime: return PointsBreakdown.Get(round.RoundNumber, line.PlayerId, PointsSource.BonusTime);
                 case PointsKind.PredictionsWon: return PointsBreakdown.Get(round.RoundNumber, line.PlayerId, PointsSource.PredictionsWon);
                 case PointsKind.PredictionsSpent: return Mathf.Max(0, PointsBreakdown.Get(round.RoundNumber, line.PlayerId, PointsSource.PredictionsSpent));
@@ -173,6 +175,7 @@ namespace Blocks.Gameplay.Core
                 case Needs.Dinosaurs: return view.Dinosaurs;
                 case Needs.Water: return view.Water;
                 case Needs.Pumps: return view.Pumps;
+                case Needs.PumpPoints: return view.Pumps && !MatchRules.IsCompetitive; // pumps pay nothing in Competitive (2026-12-25)
                 case Needs.Cannons: return view.Cannons;
                 case Needs.Doors: return view.Doors;
                 case Needs.Predictions: return !MatchRules.IsCompetitive; // Competitive has no predictions (2026-12-20)

@@ -51,6 +51,7 @@ namespace Blocks.Gameplay.Core
             if (ChallengeManager.Instance != null) ChallengeManager.Instance.ResetForPracticeRetry();
             if (PickupManager.Instance != null) PickupManager.Instance.ResetForPracticeRetry();
             CollapseBlock.ResetAll(); // collapse blocks back (2026-11-13)
+            MontyHall.ResetAll(); // doors shut, goats back, a new good door (2026-12-25)
 
             // The player.
             var score = player.GetComponent<PlayerScore>();
