@@ -130,7 +130,7 @@ namespace Blocks.Gameplay.Core
     }
 
     /// <summary>
-    /// The Interact button for doors and cannons: acts on the nearest one in reach of this machine's player. One per map,
+    /// The Interact button for doors and cannons: acts on the one with the key prompt (InteractMarker.IsChosen). One per map,
     /// living (and dying) with it.
     /// </summary>
     public class MapPropInteract : MonoBehaviour
@@ -159,24 +159,18 @@ namespace Blocks.Gameplay.Core
             if (local == null) return;
             if (local.PlayerState != null && local.PlayerState.LifeState == PlayerLifeState.Eliminated) return;
 
-            ShojiDoor bestDoor = null;
-            PirateCannon bestCannon = null;
-            float best = float.PositiveInfinity;
             foreach (ShojiDoor door in ShojiDoor.All)
             {
-                if (door == null) continue;
-                float d = door.LocalPlayerDistance;
-                if (d <= ShojiDoor.InteractRange && d < best) { best = d; bestDoor = door; bestCannon = null; }
+                if (door == null || !InteractMarker.IsChosen(door.transform)) continue;
+                door.Toggle();
+                return;
             }
             foreach (PirateCannon cannon in PirateCannon.All)
             {
-                if (cannon == null || !cannon.IsReady) continue;
-                float d = MapProps.LocalPlayerDistance(cannon.Bounds);
-                if (d <= PirateCannon.InteractRange && d < best) { best = d; bestCannon = cannon; bestDoor = null; }
+                if (cannon == null || !cannon.IsReady || !InteractMarker.IsChosen(cannon.transform)) continue;
+                cannon.FireByPlayer();
+                return;
             }
-
-            if (bestDoor != null) bestDoor.Toggle();
-            else if (bestCannon != null) bestCannon.FireByPlayer();
         }
     }
 

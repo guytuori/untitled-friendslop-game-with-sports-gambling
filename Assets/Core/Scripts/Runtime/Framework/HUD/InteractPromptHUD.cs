@@ -7,7 +7,8 @@ namespace Blocks.Gameplay.Core
     /// The Interact key prompt (2026-11-24): once this machine's player is close enough to use something with an
     /// <see cref="InteractMarker"/> (a door, cannon, pump or dinosaur - each owner says what "close enough" is), the
     /// Interact key's badge (<see cref="KeyBadge"/>, the same white badge as the item slot's and the phone's) pops up just
-    /// right of its arrow. Only the nearest one gets it. It fades with the arrow behind walls and hides while the
+    /// right of its arrow. Only the nearest one gets it, and that's the one the key works on (InteractMarker.Choose /
+    /// IsChosen - 2026-12-26). It fades with the arrow behind walls and hides while the
     /// Esc menu is open or the player is out. CoreHUD adds it at runtime.
     /// </summary>
     [DefaultExecutionOrder(100)] // after the markers have moved this frame
@@ -51,8 +52,9 @@ namespace Blocks.Gameplay.Core
         {
             if (m_Badge == null) return;
 
-            InteractMarker marker = FindMarker(out Camera cam);
-            if (marker == null)
+            InteractMarker marker = InteractMarker.Choose();
+            Camera cam = Camera.main;
+            if (marker == null || cam == null)
             {
                 m_Shown = null;
                 m_Badge.style.display = DisplayStyle.None;
@@ -83,32 +85,6 @@ namespace Blocks.Gameplay.Core
             float pop = (Time.unscaledTime - m_PopStart) / PopSeconds;
             float scale = pop >= 0f && pop < 1f ? Mathf.Lerp(0.5f, 1f, 1f - (1f - pop) * (1f - pop)) + 0.15f * Mathf.Sin(pop * Mathf.PI) : 1f;
             m_Badge.style.scale = new Scale(new Vector2(scale, scale));
-        }
-
-        /// <summary>The nearest marker this machine's player can use now, or null.</summary>
-        private static InteractMarker FindMarker(out Camera cam)
-        {
-            cam = Camera.main;
-            if (cam == null || InGameMenu.IsOpen) return null;
-
-            CorePlayerManager local = NetworkPlayers.Local;
-            if (local == null) return null;
-            if (local.PlayerState != null && local.PlayerState.LifeState == PlayerLifeState.Eliminated) return null;
-
-            Vector3 body = local.transform.position + Vector3.up * 0.9f;
-            InteractMarker best = null;
-            float bestDistance = float.PositiveInfinity;
-            foreach (InteractMarker marker in InteractMarker.All)
-            {
-                if (marker == null || !marker.InReach) continue;
-                float distance = (marker.ArrowPosition - body).sqrMagnitude;
-                if (distance < bestDistance)
-                {
-                    bestDistance = distance;
-                    best = marker;
-                }
-            }
-            return best;
         }
     }
 }

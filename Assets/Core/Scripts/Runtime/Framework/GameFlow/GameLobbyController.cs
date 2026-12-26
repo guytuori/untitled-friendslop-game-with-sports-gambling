@@ -33,7 +33,7 @@ namespace Blocks.Gameplay.Core
     [RequireComponent(typeof(UIDocument))]
     public class GameLobbyController : MonoBehaviour
     {
-        [Tooltip("Same logo as the other GameFlow screens.")]
+        [Tooltip("Not shown any more (2026-12-26) - kept so the scene's reference doesn't break, like the settings screens' ones.")]
         [SerializeField] private Texture2D titleImage;
 
         [Tooltip("Scene to load after leaving the game (or once it has ended).")]
@@ -74,12 +74,11 @@ namespace Blocks.Gameplay.Core
             VisualElement root = GetComponent<UIDocument>().rootVisualElement;
             root.style.flexGrow = 1;
             root.style.backgroundColor = Color.black;
-            MenuUI.AddSmallLogo(root, titleImage);
 
             var center = new VisualElement();
             center.style.position = Position.Absolute;
             center.style.left = Length.Percent(50);
-            center.style.top = Length.Percent(55);
+            center.style.top = Length.Percent(50); // (55 while the small logo was above it - taken off 2026-12-26, it ran into the badge)
             center.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
             center.style.alignItems = Align.Center;
             root.Add(center);

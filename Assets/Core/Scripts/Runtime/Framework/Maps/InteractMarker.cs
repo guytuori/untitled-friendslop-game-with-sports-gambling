@@ -29,6 +29,11 @@ namespace Blocks.Gameplay.Core
     /// (<see cref="Add"/>'s inReach); then InteractPromptHUD shows the Interact key's badge beside the arrow (for the
     /// nearest such marker only).
     ///
+    /// ONE CHOICE (2026-12-26 - the user: a dinosaur by a sewer door took the Interact press while the key prompt was on the
+    /// door): the marker with the key prompt is THE one Interact works on. Everything that listens for Interact asks
+    /// <see cref="IsChosen"/> about its object instead of looking for the nearest by itself, so what's shown and what
+    /// happens can't differ, and one press never sets off two things.
+    ///
     /// The arrow is Resources/Interact/InteractArrow.png if there is one (pointing down, transparent
     /// background), otherwise one drawn in code. Purely local visuals: nothing networked, no colliders.
     ///
@@ -142,6 +147,56 @@ namespace Blocks.Gameplay.Core
                 try { return m_InReach(); }
                 catch (Exception) { return false; }
             }
+        }
+
+        private static InteractMarker s_Chosen;
+        private static int s_ChosenFrame = -10;
+
+        /// <summary>
+        /// Picks the marker Interact works on now - the one the key prompt goes beside: the nearest arrow of those in reach
+        /// (none with the Esc menu open, while out, or while riding a dinosaur - Interact gets off then). InteractPromptHUD
+        /// calls it every frame, after the markers have moved.
+        /// </summary>
+        public static InteractMarker Choose()
+        {
+            s_Chosen = FindNearestInReach();
+            s_ChosenFrame = Time.frameCount;
+            return s_Chosen;
+        }
+
+        /// <summary>
+        /// Is <paramref name="target"/> (the object a marker was added to) the one Interact works on? It's the choice the player
+        /// was looking at when they pressed - last frame's prompt - and it stays the same for everything that asks this frame,
+        /// even if the first to act changes what's in reach.
+        /// </summary>
+        public static bool IsChosen(Transform target)
+        {
+            if (Time.frameCount - s_ChosenFrame > 1) Choose(); // no prompt on screen to go by
+            return target != null && s_Chosen != null && s_Chosen.m_Target == target;
+        }
+
+        private static InteractMarker FindNearestInReach()
+        {
+            if (InGameMenu.IsOpen) return null;
+            CorePlayerManager local = NetworkPlayers.Local;
+            if (local == null) return null;
+            if (local.PlayerState != null && local.PlayerState.LifeState == PlayerLifeState.Eliminated) return null;
+            if (DinosaurRider.IsLocalPlayerRidingAny) return null;
+
+            Vector3 body = local.transform.position + Vector3.up * 0.9f;
+            InteractMarker best = null;
+            float bestDistance = float.PositiveInfinity;
+            foreach (InteractMarker marker in s_All)
+            {
+                if (marker == null || !marker.InReach) continue;
+                float distance = (marker.ArrowPosition - body).sqrMagnitude;
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = marker;
+                }
+            }
+            return best;
         }
 
         /// <summary>Where the arrow is (its centre).</summary>

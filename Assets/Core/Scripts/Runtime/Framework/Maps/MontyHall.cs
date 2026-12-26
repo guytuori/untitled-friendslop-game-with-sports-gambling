@@ -666,12 +666,12 @@ namespace Blocks.Gameplay.Core
             if (InGameMenu.IsOpen || CoreInputHandler.GameplayInputBlocked || m_Bindings == null) return;
             if (!BoundControls.WasPressed(m_Bindings.Keyboard.Interact, m_Bindings.Gamepad.Interact)) return;
 
+            // The one with the key prompt (InteractMarker.IsChosen, 2026-12-26).
             int what = 0;
-            float best = float.PositiveInfinity;
             for (int i = 0; i < 3; i++)
             {
-                if (CanOpen(i) && InDoorReach(i, out float d) && d < best) { best = d; what = i + 1; }
-                if (CanPress() && InButtonReach(i, out d) && d < best) { best = d; what = PressButton + i + 1; }
+                if (CanOpen(i) && InDoorReach(i, out _) && InteractMarker.IsChosen(m_Doors[i].T)) what = i + 1;
+                if (CanPress() && InButtonReach(i, out _) && InteractMarker.IsChosen(m_Buttons[i].T)) what = PressButton + i + 1;
             }
             if (what == 0) return;
 

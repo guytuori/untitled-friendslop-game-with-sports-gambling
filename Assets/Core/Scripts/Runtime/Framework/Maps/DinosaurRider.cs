@@ -70,6 +70,9 @@ namespace Blocks.Gameplay.Core
         public static bool IsLocalPlayerRiding(DinosaurWander dinosaur) =>
             s_Local != null && dinosaur != null && s_Local.m_Dinosaur == dinosaur;
 
+        /// <summary>Is this machine's player riding any dinosaur? (Interact gets off, so nothing else offers it then.)</summary>
+        public static bool IsLocalPlayerRidingAny => s_Local != null && s_Local.IsRiding;
+
         /// <summary>The player's rider ability, added (and registered with its CoreMovement) the first time.</summary>
         public static DinosaurRider For(CorePlayerManager player)
         {

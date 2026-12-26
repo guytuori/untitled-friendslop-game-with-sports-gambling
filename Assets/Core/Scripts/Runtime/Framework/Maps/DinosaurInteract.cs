@@ -5,7 +5,8 @@ namespace Blocks.Gameplay.Core
     /// <summary>
     /// Listens for the Interact button for the zoo dinosaurs (added to the map by <see cref="Dinosaurs"/>): next to a
     /// dinosaur it climbs on for a ride and the dinosaur roars (<see cref="DinosaurRider"/>, 2026-11-08 - it used to
-    /// just roar); while riding, it lets go.
+    /// just roar); while riding, it lets go. Only the dinosaur with the key prompt (InteractMarker.IsChosen, 2026-12-26) - not
+    /// one that happens to stand by the door the player is opening.
     /// </summary>
     public class DinosaurInteract : MonoBehaviour
     {
@@ -40,9 +41,7 @@ namespace Blocks.Gameplay.Core
                 return;
             }
 
-            // Middle of the body rather than the feet, so a dinosaur's bounding box is reachable from either side.
-            Vector3 point = local.transform.position + Vector3.up * 0.9f;
-            int index = Dinosaurs.FindNear(point);
+            int index = Dinosaurs.FindChosen();
             if (index >= 0) rider.Mount(index);
         }
     }

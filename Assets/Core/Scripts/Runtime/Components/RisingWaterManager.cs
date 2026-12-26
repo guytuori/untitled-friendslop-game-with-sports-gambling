@@ -429,6 +429,7 @@ namespace Blocks.Gameplay.Core
                 if (pump.min.y <= current + 0.01f) continue; // wouldn't raise the water
 
                 if (PumpGap(body, pump) > grabRange) continue;
+                if (!InteractMarker.IsChosen(m_Pumps[i].Transform)) continue; // the one with the key prompt (2026-12-26)
 
                 m_LastReportTime = Time.time;
                 ActivatePumpRpc(i);

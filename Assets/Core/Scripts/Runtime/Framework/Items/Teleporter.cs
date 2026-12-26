@@ -38,6 +38,7 @@ namespace Blocks.Gameplay.Core
         private const float GroundSearchUp = 2.5f;
         private const float GroundSearchDown = 4f;
         private const float FeetLift = 0.05f;
+        private const float BuriedHeight = 2.1f;   // just over one block
 
         private struct Target
         {
@@ -224,7 +225,12 @@ namespace Blocks.Gameplay.Core
             return true;
         }
 
-        /// <summary>The floor nearest in height to <paramref name="feet"/> (within a few metres above or below), if there is one.</summary>
+        /// <summary>
+        /// The floor nearest in height to <paramref name="feet"/> (within a few metres above or below), if there is one.
+        /// Floors with no room above them don't count (2026-12-26): a challenge's start row says its floor is one block lower
+        /// than the ground around it really is, which is normally harmless - but where ice (its own object) lies on top of the
+        /// rock, the rock under it is a floor at exactly that height, and players came back inside the ice (Airship).
+        /// </summary>
         private static bool TryFindGround(Vector3 feet, out Vector3 ground)
         {
             ground = feet;
@@ -237,7 +243,8 @@ namespace Blocks.Gameplay.Core
                 if (hit.collider == null || hit.collider.GetComponentInParent<CorePlayerManager>() != null) continue;
                 if (hit.normal.y < 0.5f) continue; // not a floor
                 float off = Mathf.Abs(hit.point.y - feet.y); // nearest to the expected height, not the first from above
-                if (off < best)
+                bool closer = off < best - 0.01f || (off < best + 0.01f && found && hit.point.y > ground.y); // a tie: the higher one
+                if (closer && !IsBuried(hit.point))
                 {
                     best = off;
                     ground = hit.point + Vector3.up * FeetLift;
@@ -245,6 +252,21 @@ namespace Blocks.Gameplay.Core
                 }
             }
             return found;
+        }
+
+        /// <summary>
+        /// Another floor lies over this one, too low to stand under - so it's inside a block, like the rock under a layer of
+        /// ice. (An overlap test can't tell: map colliders are hollow shells, and a body fits inside a 2 m block of one.)
+        /// </summary>
+        private static bool IsBuried(Vector3 floor)
+        {
+            RaycastHit[] above = Physics.RaycastAll(floor + Vector3.up * BuriedHeight, Vector3.down, BuriedHeight - 0.05f, WorldMask(), QueryTriggerInteraction.Ignore);
+            foreach (RaycastHit hit in above)
+            {
+                if (hit.collider == null || hit.collider.GetComponentInParent<CorePlayerManager>() != null) continue;
+                if (hit.normal.y >= 0.5f) return true;
+            }
+            return false;
         }
 
         /// <summary>Room for the player's body at <paramref name="feet"/>.</summary>

@@ -172,22 +172,14 @@ namespace Blocks.Gameplay.Core
         /// <summary>The dinosaur at <paramref name="index"/> in <see cref="All"/>, or null.</summary>
         public static DinosaurWander Get(int index) => index >= 0 && index < s_All.Count ? s_All[index] : null;
 
-        /// <summary>The nearest dinosaur within Interact range of <paramref name="point"/>, or -1.</summary>
-        public static int FindNear(Vector3 point)
+        /// <summary>The dinosaur the Interact key prompt is on (InteractMarker.IsChosen), or -1.</summary>
+        public static int FindChosen()
         {
-            int best = -1;
-            float bestDistance = InteractRange;
             for (int i = 0; i < s_All.Count; i++)
             {
-                if (s_All[i] == null) continue;
-                float distance = s_All[i].DistanceTo(point);
-                if (distance <= bestDistance)
-                {
-                    bestDistance = distance;
-                    best = i;
-                }
+                if (s_All[i] != null && InteractMarker.IsChosen(s_All[i].transform)) return i;
             }
-            return best;
+            return -1;
         }
 
         /// <summary>Interact next to dinosaur <paramref name="index"/>: its sound, for everyone.</summary>
