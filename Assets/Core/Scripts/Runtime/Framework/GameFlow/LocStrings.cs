@@ -590,6 +590,20 @@ namespace Blocks.Gameplay.Core
             ["Round winner: {0}"] = new[] { "Ganador de la ronda: {0}", "Vincitore del round: {0}", "Vainqueur de la manche : {0}", "Rundensieger: {0}", "Vencedor da rodada: {0}" },
             ["COOPERATIVE GAME"] = new[] { "PARTIDA COOPERATIVA", "PARTITA COOPERATIVA", "PARTIE COOPÉRATIVE", "KOOPERATIVES SPIEL", "PARTIDA COOPERATIVA" },
             ["COMPETITIVE GAME"] = new[] { "PARTIDA COMPETITIVA", "PARTITA COMPETITIVA", "PARTIE COMPÉTITIVE", "KOMPETITIVES SPIEL", "PARTIDA COMPETITIVA" },
+            // Map Select and the time limit (2026-12-27).
+            ["MAP SELECTION"] = new[] { "SELECCIÓN DE MAPA", "SELEZIONE MAPPA", "SÉLECTION DE LA CARTE", "KARTENAUSWAHL", "SELEÇÃO DE MAPA" },
+            ["Host's Choice"] = new[] { "Elige el anfitrión", "Sceglie l'host", "Choix de l'hôte", "Host entscheidet", "Escolha do anfitrião" },
+            ["Round-Robin"] = new[] { "Por turnos", "A turno", "Chacun son tour", "Reihum", "Em rodízio" },
+            ["Everyone Votes"] = new[] { "Votan todos", "Votano tutti", "Tout le monde vote", "Alle stimmen ab", "Todos votam" },
+            ["The host picks the map before every round."] = new[] { "El anfitrión elige el mapa antes de cada ronda.", "L'host sceglie la mappa prima di ogni round.", "L'hôte choisit la carte avant chaque manche.", "Der Host wählt vor jeder Runde die Karte.", "O anfitrião escolhe o mapa antes de cada rodada." },
+            ["A different player picks the map each round."] = new[] { "Cada ronda elige el mapa un jugador distinto.", "A ogni round un giocatore diverso sceglie la mappa.", "Un joueur différent choisit la carte à chaque manche.", "In jeder Runde wählt ein anderer Spieler die Karte.", "A cada rodada, um jogador diferente escolhe o mapa." },
+            ["Everyone picks a map before every round, and one of the picks is drawn at random."] = new[] { "Todos eligen un mapa antes de cada ronda y se sortea uno de los elegidos.", "Tutti scelgono una mappa prima di ogni round e una delle scelte viene estratta a sorte.", "Tout le monde choisit une carte avant chaque manche, et l'une d'elles est tirée au sort.", "Vor jeder Runde wählen alle eine Karte, und eine davon wird ausgelost.", "Todos escolhem um mapa antes de cada rodada, e uma das escolhas é sorteada." },
+            ["{0} is choosing the map..."] = new[] { "{0} está eligiendo el mapa...", "{0} sta scegliendo la mappa...", "{0} choisit la carte...", "{0} wählt die Karte...", "{0} está escolhendo o mapa..." },
+            ["{0} has selected {1}."] = new[] { "{0} ha elegido {1}.", "{0} ha scelto {1}.", "{0} a choisi {1}.", "{0} hat {1} gewählt.", "{0} escolheu {1}." },
+            ["{0} has selected Random: {1}."] = new[] { "{0} ha elegido Random: {1}.", "{0} ha scelto Random: {1}.", "{0} a choisi Random : {1}.", "{0} hat Random gewählt: {1}.", "{0} escolheu Random: {1}." },
+            ["Everyone has selected {0}."] = new[] { "Todos han elegido {0}.", "Tutti hanno scelto {0}.", "Tout le monde a choisi {0}.", "Alle haben {0} gewählt.", "Todos escolheram {0}." },
+            ["{0}/{1} players have selected."] = new[] { "{0}/{1} jugadores han elegido.", "{0}/{1} giocatori hanno scelto.", "{0}/{1} joueurs ont choisi.", "{0}/{1} Spieler haben gewählt.", "{0}/{1} jogadores escolheram." },
+            ["Time left: {0}"] = new[] { "Tiempo restante: {0}", "Tempo rimasto: {0}", "Temps restant : {0}", "Verbleibende Zeit: {0}", "Tempo restante: {0}" },
         };
     }
 }

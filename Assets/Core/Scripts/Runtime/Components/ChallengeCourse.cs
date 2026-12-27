@@ -404,7 +404,44 @@ namespace Blocks.Gameplay.Core
                 if (i == 0) inFlag = new Bounds(p, Vector3.zero);
                 else inFlag.Encapsulate(p);
             }
+            PushFacesOut(flag); // after measuring: looks only
             return new Gate(t, inFlag, t.InverseTransformPoint(transform.TransformPoint(centre)));
+        }
+
+        /// <summary>How far out of its real place each side of a drawn flag is (meters).</summary>
+        private const float FacePush = 0.01f;
+
+        /// <summary>The pushed-out copy of each flag mesh (shared by every flag).</summary>
+        private static readonly Dictionary<Mesh, Mesh> s_PushedMeshes = new Dictionary<Mesh, Mesh>();
+
+        /// <summary>
+        /// Draws every side of the flag 1 cm further out (2026-12-27 - the user: flags flickered against brick walls in jagged
+        /// patches). A flag is made of whole cells, so its sides - the ones between its squares too - lie in exactly the same
+        /// planes as the blocks in its row, and which of the two was in front came down to rounding. Now it's always the flag.
+        /// Each side moves along its own direction, so it works from both sides and for walls running through the flag.
+        /// Looks only: the start and finish lines (<see cref="Gate"/>) are measured before this.
+        /// </summary>
+        private static void PushFacesOut(GameObject flag)
+        {
+            foreach (MeshFilter filter in flag.GetComponentsInChildren<MeshFilter>(true))
+            {
+                Mesh source = filter.sharedMesh;
+                if (source == null || !source.isReadable) continue;
+                if (!s_PushedMeshes.TryGetValue(source, out Mesh pushed) || pushed == null)
+                {
+                    Vector3[] vertices = source.vertices;
+                    Vector3[] normals = source.normals; // flat: every side has its own corners
+                    if (normals.Length != vertices.Length) continue;
+                    for (int i = 0; i < vertices.Length; i++) vertices[i] += normals[i] * FacePush;
+
+                    pushed = Instantiate(source);
+                    pushed.name = source.name + " (pushed out)";
+                    pushed.vertices = vertices;
+                    pushed.RecalculateBounds();
+                    s_PushedMeshes[source] = pushed;
+                }
+                filter.sharedMesh = pushed;
+            }
         }
 
         /// <summary>No collision, no shadows, and (with the catalog's flag material) see-through.</summary>

@@ -22,6 +22,9 @@ namespace Blocks.Gameplay.Core
         private CorePlayerManager m_Player;
         private string m_AppliedId = string.Empty;
 
+        /// <summary>The character this avatar is showing as here (CharacterCatalog id; empty: the prefab's own model).</summary>
+        public string ShownId => m_AppliedId;
+
         /// <summary>Adds this to a freshly spawned avatar (once).</summary>
         public static void Attach(CorePlayerManager player)
         {

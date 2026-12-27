@@ -173,6 +173,9 @@ namespace Blocks.Gameplay.Core
 
         public bool HasOffers => m_Built;
 
+        /// <summary>The player's time is up (IdleCountdown, 2026-12-27): No Purchase, unless they've already chosen.</summary>
+        public void TimeUp() => Lock(-1, false);
+
         /// <summary>Puts something (the ready prompt and count) under the No Purchase button.</summary>
         public void AddFooter(VisualElement element) => Root.Add(element);
 
@@ -214,7 +217,13 @@ namespace Blocks.Gameplay.Core
 
         private void Choose(int offer, bool yes)
         {
-            if (m_Locked || Time.unscaledTime < m_AcceptAfter) return;
+            if (Time.unscaledTime < m_AcceptAfter) return;
+            Lock(offer, yes);
+        }
+
+        private void Lock(int offer, bool yes)
+        {
+            if (m_Locked) return;
             m_Locked = true;
             foreach (Button[] row in m_Rows) foreach (Button b in row) b.SetEnabled(false);
             Chosen?.Invoke(offer, yes);

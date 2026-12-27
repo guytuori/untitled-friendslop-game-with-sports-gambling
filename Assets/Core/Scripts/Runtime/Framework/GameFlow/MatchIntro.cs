@@ -18,6 +18,10 @@ namespace Blocks.Gameplay.Core
     ///     "3, 2, 1, PARKOUR!" countdown (the master client switches RoundTimer from Intro to Countdown, so
     ///     it's the same moment for everyone; see RoundAnnouncer), then controls unlock and the timers start.
     ///
+    /// TIME LIMIT (2026-12-27): once the camera has reached the end of its path and is only turning on the spot - there's
+    /// nothing new left to see - everyone has 15 seconds (<see cref="IdleCountdown"/>, "Time left: 12"); then this machine's
+    /// player is ready by itself.
+    ///
     /// Added at runtime by <see cref="RoundTimer"/> (no scene setup); it removes itself once the round is on.
     /// Practice modes skip it (RoundTimer starts them straight in Playing), and so does a scene whose
     /// RoundTimer has Play Intro unticked.
@@ -46,6 +50,9 @@ namespace Blocks.Gameplay.Core
         public interface IFlyover
         {
             bool TryEvaluate(float t, out Vector3 position, out Quaternion rotation);
+
+            /// <summary>Seconds in, when the camera reaches its last position (from then on it only turns).</summary>
+            float ArrivesAt { get; }
         }
 
         /// <summary>True while an intro is showing on this machine.</summary>
@@ -61,6 +68,7 @@ namespace Blocks.Gameplay.Core
         private Label m_RoundLabel; // "ROUND 2 OF 5" / "ROUND 2" with no limit (2026-11-22)
         private bool m_LocallyReady, m_Pressed, m_Ending;
         private float m_ReadySince, m_EndStarted;
+        private IdleCountdown m_Clock;
 
         private readonly Dictionary<VisualElement, StyleEnum<DisplayStyle>> m_HiddenHud = new Dictionary<VisualElement, StyleEnum<DisplayStyle>>();
         private readonly HashSet<Renderer> m_HiddenRenderers = new HashSet<Renderer>();
@@ -79,6 +87,7 @@ namespace Blocks.Gameplay.Core
         {
             IsActive = true;
             m_StartTime = Time.unscaledTime;
+            m_Clock = new IdleCountdown(16);
             BuildOverlay();
         }
 
@@ -116,6 +125,28 @@ namespace Blocks.Gameplay.Core
 
             HideWhatShouldntShow();
             UpdateOverlay();
+            UpdateClock();
+        }
+
+        /// <summary>The time limit: runs once this machine is loaded and the camera has nothing new to show.</summary>
+        private void UpdateClock()
+        {
+            if (m_LocallyReady)
+            {
+                // (The path is only made in the LateUpdate after the map is built. No path at all: nothing to wait for.)
+                bool arrived = m_Flyover != null
+                    ? Time.unscaledTime - m_StartTime >= m_Flyover.ArrivesAt
+                    : Time.unscaledTime - m_ReadySince > 1f;
+                if (arrived) m_Clock.Start();
+            }
+            m_Clock.Refresh();
+
+            if (m_Clock.Expired && !m_Pressed)
+            {
+                m_Pressed = true;
+                m_Round.ReportLocalIntroReady();
+            }
+            if (m_Clock.ExpiredFor(IdleCountdown.LoadingGraceSeconds)) m_Round.StopWaitingForIntro();
         }
 
         private void LateUpdate()
@@ -294,7 +325,10 @@ namespace Blocks.Gameplay.Core
             m_Ready.style.display = DisplayStyle.None;
             bottom.Add(m_Ready);
 
-            foreach (Label label in new[] { m_Loading, m_RoundLabel, m_Prompt, m_Ready })
+            m_Clock.Label.style.marginTop = 6;
+            bottom.Add(m_Clock.Label);
+
+            foreach (Label label in new[] { m_Loading, m_RoundLabel, m_Prompt, m_Ready, m_Clock.Label })
             {
                 label.pickingMode = PickingMode.Ignore;
                 // Readable over any part of the course.
@@ -583,6 +617,8 @@ namespace Blocks.Gameplay.Core
             private readonly float[][] m_Slopes;   // [channel][key], per second
             private readonly float m_Spin;
 
+            public float ArrivesAt => m_Times.Length > 0 ? m_Times[m_Times.Length - 1] : 0f;
+
             public KeyframedFlyover(Transform space, float spinDegreesPerSecond, Key[] keys)
             {
                 m_Space = space;
@@ -677,6 +713,8 @@ namespace Blocks.Gameplay.Core
             private float m_StartYaw, m_StartPitch;
             private float m_Travel, m_DegreesPerSecond;
 
+            public float ArrivesAt => m_Travel;
+
             public static FinishToSpawn Create(float travelSeconds, float turnDegrees, bool clockwise)
             {
                 if (!TryPickSpawn(out Transform spawn)) return null;
@@ -736,6 +774,8 @@ namespace Blocks.Gameplay.Core
             public const float EyeHeight = 1.7f;
             public const float DegreesPerSecond = 12f;
             public const float PitchDown = 8f;
+
+            public float ArrivesAt => 0f; // it's there from the start
 
             private Vector3 m_Position;
             private float m_StartYaw;

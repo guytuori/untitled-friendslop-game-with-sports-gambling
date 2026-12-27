@@ -15,6 +15,20 @@ namespace Blocks.Gameplay.Core
     }
 
     /// <summary>
+    /// Who picks each round's map on the Map Select screen (2026-12-27, replacing one map - or Random - for the whole game;
+    /// see MapSelectController). Stored by number in the session (never renumber).
+    /// </summary>
+    public enum MapChoice
+    {
+        /// <summary>The host picks every round.</summary>
+        HostsChoice = 0,
+        /// <summary>One player a round, at random; nobody picks again until everyone has.</summary>
+        RoundRobin = 1,
+        /// <summary>Everyone picks; one of the picks is drawn at random (two picks for a map = twice the chance).</summary>
+        EveryoneVotes = 2
+    }
+
+    /// <summary>
     /// The rule set chosen on the Host Game screen (see HostGameController). Stored as concrete values
     /// rather than slider/dropdown indices, the same convention as GraphicsSettingsData, so whatever
     /// eventually starts the hosted session (the Fusion 2 host flow, not wired up yet) can read these
@@ -25,7 +39,7 @@ namespace Blocks.Gameplay.Core
     ///
     /// Field defaults are the Host Game screen's defaults (2026-12-08, when the presets were removed): 2:00 round and
     /// bonus time, 3 rounds, unlimited lives, 500 starting points, no death penalty, 1500 average target score growing
-    /// x1.2, Random map.
+    /// x1.2, everyone votes on each round's map.
     /// </summary>
     [Serializable]
     public class HostGameRulesData
@@ -35,7 +49,11 @@ namespace Blocks.Gameplay.Core
         /// <summary>Cooperative or Competitive (2026-12-20) - Host Game's GAME TYPE row, the first Filter Results row.</summary>
         public GameType GameType = GameType.Cooperative;
 
-        public string MapName = "Random";
+        /// <summary>Who picks each round's map (2026-12-27) - the MAP SELECTION row on Host Game and Filter Results.</summary>
+        public MapChoice MapChoice = MapChoice.EveryoneVotes;
+
+        /// <summary>Practice only (the map's name in menus). In a real game the map is picked before every round - see <see cref="MapChoice"/>.</summary>
+        public string MapName = "";
         public int MaxPlayers = 8;
         public int RoundTimeSeconds = 120;
         public int BonusTimeSeconds = 120;
@@ -67,9 +85,8 @@ namespace Blocks.Gameplay.Core
         public int CarryOverPercent = 5;
 
         /// <summary>
-        /// The map prefab this game actually plays (its file name in Assets/Core/Prefabs/Maps, e.g. "LastStop"),
-        /// worked out from the selected map when the game is hosted - see HostGameController.MapEntry.mapPrefab.
-        /// Not part of any preset or search filter; those go by <see cref="MapName"/>, the name shown in menus.
+        /// Practice only: the map prefab to play (its file name in Assets/Core/Prefabs/Maps, e.g. "LastStop"). In a real
+        /// game each round's map comes from the Map Select screen (MapSelect.ChosenMapId, 2026-12-27).
         /// </summary>
         public string MapPrefab = "";
 
@@ -94,7 +111,7 @@ namespace Blocks.Gameplay.Core
         public bool IsCompetitive => GameType == GameType.Competitive;
 
         // ----- defaults by game type (2026-12-20) -----
-        // The rows a game type has in common (Visibility, Map, Max Players, Lives, Items, Pickup) keep their values when
+        // The rows a game type has in common (Visibility, Map Selection, Max Players, Lives, Items, Pickup) keep their values when
         // the type changes; these are the ones whose defaults differ.
 
         public const int CooperativeRoundTimeSeconds = 120;
@@ -131,6 +148,7 @@ namespace Blocks.Gameplay.Core
         {
             IsPublic = preset.IsPublic;
             GameType = preset.GameType;
+            MapChoice = preset.MapChoice;
             MapName = preset.MapName;
             MaxPlayers = preset.MaxPlayers;
             RoundTimeSeconds = preset.RoundTimeSeconds;

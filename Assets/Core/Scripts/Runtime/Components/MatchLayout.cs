@@ -17,11 +17,8 @@ namespace Blocks.Gameplay.Core
     /// included, builds the identical layout locally from that. Everything is parented under this object
     /// with deterministic names, so ChallengeManager's hierarchy-based zone indices match on every client.
     ///
-    /// Which map: the session's <see cref="HostGameRulesData.MapPrefab"/> (set from the Host Game screen),
-    /// or <see cref="devMapPrefab"/> when the scene is played directly. RANDOM (2026-11-22, shuffle bag 2026-12-08): when the
-    /// host picked the Random map, round 1 plays the map the Host Game screen rolled, and the master plays through
-    /// the rest of a shuffle of every map (MapCatalog, minus the Practice ones) before reshuffling - see
-    /// <see cref="PickRandomMap"/>. Map ids are the prefab file names in
+    /// Which map: the one picked on the Map Select screen before the round (<see cref="MapSelect.ChosenMapId"/>, 2026-12-27),
+    /// the one picked on Practice Map's popup, or <see cref="devMapPrefab"/> when the scene is played directly. Map ids are the prefab file names in
     /// Assets/Core/Prefabs/Maps (see <see cref="MapCatalog"/>); challenges come from
     /// Assets/Core/Prefabs/Challenges (see <see cref="ChallengeCatalog"/>).
     ///
@@ -217,116 +214,45 @@ namespace Blocks.Gameplay.Core
 
             if (FusionSessionService.HasInstance && FusionSessionService.Instance.InGame && !FusionSessionService.Instance.IsDevSession)
             {
-                HostGameRulesData rules = FusionSessionService.Instance.SessionRules;
-                string fromRules = rules.MapPrefab;
-                if (string.Equals(rules.MapName, RandomMapName, StringComparison.OrdinalIgnoreCase))
-                {
-                    string random = PickRandomMap(fromRules);
-                    if (!string.IsNullOrEmpty(random)) return random;
-                }
-                if (!string.IsNullOrWhiteSpace(fromRules)) return fromRules.Trim();
+                // Practice Map: the map picked on its popup.
+                string practiceMap = FusionSessionService.Instance.IsPracticeSession ? FusionSessionService.Instance.SessionRules.MapPrefab : null;
+                if (!string.IsNullOrWhiteSpace(practiceMap)) return practiceMap.Trim();
+
+                // A match: the one picked on the Map Select screen before this round (2026-12-27).
+                string chosen = MapSelect.ChosenMapId(Mathf.Max(1, MatchProgress.RoundNumber));
+                if (!string.IsNullOrWhiteSpace(chosen)) return chosen.Trim();
+
+                // There was no Map Select screen (its scene isn't in the build), or its result never got here.
+                string random = PickRandomMap();
+                Debug.LogWarning($"[MatchLayout] No map was picked for round {MatchProgress.RoundNumber} - playing '{random}'.", this);
+                if (!string.IsNullOrEmpty(random)) return random;
             }
             return devMapPrefab;
         }
 
-        /// <summary>The Host Game screen's name for the Random map.</summary>
-        private const string RandomMapName = "Random";
-
-        // The Random map's order for this game (master client): s_RandomHistory[i] is round i + 1's map, and
-        // s_RandomBag holds the rest of the current shuffle, next map last. Kept across the rounds' scene loads.
-        private static NetworkRunner s_RandomRunner;
-        private static readonly List<string> s_RandomHistory = new List<string>();
-        private static readonly List<string> s_RandomBag = new List<string>();
-
-        /// <summary>
-        /// Random map (shuffle bag since 2026-12-08): every map (MapCatalog, minus the Practice ones) is shuffled into
-        /// an order that the game plays through, and only once every map has been played is the whole set shuffled
-        /// again - so no map repeats while Max Rounds is no more than the number of maps, and none comes round a
-        /// second time before all of them have had a turn. Round 1 is the map the Host Game screen rolled
-        /// (<paramref name="firstRoundMap"/>), with the others shuffled after it. A reshuffle never starts with the
-        /// map that just ended the last pass (when there's a choice). The same round asked twice gets the same answer.
-        /// </summary>
-        private string PickRandomMap(string firstRoundMap)
+        /// <summary>One of the maps played the fewest times this game (MapSelect.PickRandom), or null if there are no maps.</summary>
+        private static string PickRandomMap()
         {
-            int round = Mathf.Max(1, MatchProgress.RoundNumber);
-            string first = string.IsNullOrWhiteSpace(firstRoundMap) ? null : firstRoundMap.Trim();
-
-            bool newGame = s_RandomRunner != Runner || s_RandomHistory.Count == 0
-                || (round == 1 && first != null && !string.Equals(s_RandomHistory[0], first, StringComparison.OrdinalIgnoreCase));
-            if (newGame)
-            {
-                s_RandomRunner = Runner;
-                s_RandomHistory.Clear();
-                s_RandomBag.Clear();
-
-                List<string> maps = RandomMapChoices();
-                if (maps.Count == 0) return first;
-                string opening = first ?? maps[UnityEngine.Random.Range(0, maps.Count)];
-                maps.RemoveAll(id => string.Equals(id, opening, StringComparison.OrdinalIgnoreCase));
-                Shuffle(maps);
-                s_RandomHistory.Add(opening);
-                s_RandomBag.AddRange(maps);
-            }
-
-            if (!ExtendRandomHistory(round)) return first;
-
-            string pick = s_RandomHistory[round - 1];
-            Debug.Log($"[MatchLayout] Random map, round {round}: '{pick}' (still to come this pass: {s_RandomBag.Count}).", this);
-            return pick;
-        }
-
-        /// <summary>Plays the shuffle bag on until the Random map's order covers <paramref name="round"/> rounds. False if there are no maps.</summary>
-        private static bool ExtendRandomHistory(int round)
-        {
-            if (s_RandomHistory.Count == 0) return false;
-            while (s_RandomHistory.Count < round)
-            {
-                if (s_RandomBag.Count == 0)
-                {
-                    List<string> maps = RandomMapChoices();
-                    if (maps.Count == 0) return false;
-                    Shuffle(maps);
-                    // The next map is the bag's last entry - don't let it be the one just played.
-                    string last = s_RandomHistory[s_RandomHistory.Count - 1];
-                    if (maps.Count > 1 && string.Equals(maps[maps.Count - 1], last, StringComparison.OrdinalIgnoreCase))
-                    {
-                        (maps[0], maps[maps.Count - 1]) = (maps[maps.Count - 1], maps[0]);
-                    }
-                    s_RandomBag.AddRange(maps);
-                }
-
-                int next = s_RandomBag.Count - 1;
-                s_RandomHistory.Add(s_RandomBag[next]);
-                s_RandomBag.RemoveAt(next);
-            }
-            return true;
+            string last = MapSelect.LastPlayedMap;
+            return MapSelect.PickRandom(MatchMaps(), PredictionMarket.TimesPlayed,
+                id => string.Equals(id, last, StringComparison.OrdinalIgnoreCase), n => UnityEngine.Random.Range(0, n));
         }
 
         /// <summary>
-        /// How many of the game's first <paramref name="totalRounds"/> rounds are on <paramref name="mapId"/> (the Predictions
-        /// Market's map wagers, 2026-12-11). The Random map: its order is played on that far (asking about a future round gets
-        /// the same answer it'll get when that round comes - master client only, where the order lives). Any other map is
-        /// every round, if it's this one.
+        /// How many of the game's <paramref name="totalRounds"/> rounds <paramref name="mapId"/> can be expected to be on (the
+        /// Predictions Market's map wagers): the times it's been played, plus an even share of the rounds still to come.
+        /// Players pick the maps (2026-12-27), so the rest is up to them - getting everyone to vote for the map you bet on
+        /// is part of the game.
         /// </summary>
-        public static int PlannedPlays(string mapId, int totalRounds)
+        public static float ExpectedPlays(string mapId, int totalRounds)
         {
-            if (string.IsNullOrEmpty(mapId) || totalRounds <= 0) return 0;
-            HostGameRulesData rules = FusionSessionService.HasInstance ? FusionSessionService.Instance.SessionRules : null;
-            bool random = rules != null && string.Equals(rules.MapName, RandomMapName, StringComparison.OrdinalIgnoreCase);
-            if (random && ExtendRandomHistory(totalRounds))
-            {
-                int count = 0;
-                for (int i = 0; i < totalRounds && i < s_RandomHistory.Count; i++)
-                {
-                    if (string.Equals(s_RandomHistory[i], mapId, StringComparison.OrdinalIgnoreCase)) count++;
-                }
-                return count;
-            }
-            return PredictionMarket.TimesPlayed(mapId) > 0 ? totalRounds : 0;
+            int played = PredictionMarket.TimesPlayed(mapId);
+            int left = Mathf.Max(0, totalRounds - MatchStats.Rounds.Count);
+            return played + left / (float)Mathf.Max(1, MatchMaps().Count);
         }
 
-        /// <summary>Every map the Random map can play: the MapCatalog's maps except the Practice ones.</summary>
-        private static List<string> RandomMapChoices()
+        /// <summary>Every map a match can be played on: the MapCatalog's maps except the Practice ones.</summary>
+        private static List<string> MatchMaps()
         {
             var choices = new List<string>();
             MapCatalog catalog = MapCatalog.Load();
@@ -339,16 +265,6 @@ namespace Blocks.Gameplay.Core
                 choices.Add(entry.id);
             }
             return choices;
-        }
-
-        /// <summary>Fisher-Yates.</summary>
-        private static void Shuffle(List<string> list)
-        {
-            for (int i = list.Count - 1; i > 0; i--)
-            {
-                int j = UnityEngine.Random.Range(0, i + 1);
-                (list[i], list[j]) = (list[j], list[i]);
-            }
         }
 
         /// <summary>

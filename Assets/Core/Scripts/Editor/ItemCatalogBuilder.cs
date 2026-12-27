@@ -19,8 +19,11 @@ namespace Blocks.Gameplay.Core
     /// Use sounds are found the same way in Assets/Core/Audio/Clips (ItemCatalog.UseSoundFileName - points.mp3,
     /// item_1up.mp3, item_rocketboot.mp3...) and fill each item's empty use sound.
     ///
-    /// Runs when the editor loads, and when the item box model (Assets/Maps/present_box.glb), an icon png or a use sound
-    /// is imported. A catalog still pointing at the old placeholder (item_box.glb) gets the present.
+    /// Worn models (the jetpack, glider and boots the player wears) are found by file name in Assets/_models/Other, or
+    /// anywhere under Assets (ItemCatalog.WornModelFileName), and fill each item's empty worn model.
+    ///
+    /// Runs when the editor loads, and when the item box model (Assets/Maps/present_box.glb), an icon png, a use sound or a
+    /// worn model is imported. A catalog still pointing at the old placeholder (item_box.glb) gets the present.
     /// </summary>
     [InitializeOnLoad]
     public static class ItemCatalogBuilder
@@ -32,6 +35,7 @@ namespace Blocks.Gameplay.Core
         private static HashSet<string> s_IconNames;
         private static HashSet<string> s_SoundNames;
         private const string SoundFolder = "Assets/Core/Audio/Clips";
+        private const string WornModelFolder = "Assets/_models/Other";
 
         static ItemCatalogBuilder()
         {
@@ -75,8 +79,20 @@ namespace Blocks.Gameplay.Core
         internal static bool IsWatchedPath(string path)
         {
             if (string.Equals(path, ItemCatalog.DefaultItemBoxModelPath, StringComparison.OrdinalIgnoreCase)) return true;
+            if (IsWornModelName(path)) return true;
             if (path.StartsWith(SoundFolder + "/", StringComparison.OrdinalIgnoreCase) && SoundNames.Contains(Path.GetFileNameWithoutExtension(path))) return true;
             return path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) && IconNames.Contains(Path.GetFileNameWithoutExtension(path));
+        }
+
+        private static bool IsWornModelName(string path)
+        {
+            if (Array.FindIndex(ModelExtensions, e => path.EndsWith(e, StringComparison.OrdinalIgnoreCase)) < 0) return false;
+            string file = Path.GetFileNameWithoutExtension(path);
+            foreach (ItemId id in Enum.GetValues(typeof(ItemId)))
+            {
+                if (string.Equals(ItemCatalog.WornModelFileName(id), file, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
         }
 
         internal static void Schedule()
@@ -118,7 +134,7 @@ namespace Blocks.Gameplay.Core
             }
 
             var boxModel = AssetDatabase.LoadAssetAtPath<GameObject>(ItemCatalog.DefaultItemBoxModelPath);
-            if (catalog.EditorTopUp(boxModel, FindIcon, FindSound) || created)
+            if (catalog.EditorTopUp(boxModel, FindIcon, FindSound, FindWornModel) || created)
             {
                 EditorUtility.SetDirty(catalog);
                 AssetDatabase.SaveAssets();
@@ -150,6 +166,29 @@ namespace Blocks.Gameplay.Core
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 if (!string.Equals(Path.GetFileNameWithoutExtension(path), fileName, StringComparison.OrdinalIgnoreCase)) continue;
                 return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            }
+            return null;
+        }
+
+        private static readonly string[] ModelExtensions = { ".obj", ".fbx", ".glb" };
+
+        /// <summary>
+        /// The model called <paramref name="fileName"/>, or null. By its exact path first: searching inside a folder found
+        /// nothing under Assets/_models (its .meta had git conflict markers in it, 2026-12-27).
+        /// </summary>
+        private static GameObject FindWornModel(string fileName)
+        {
+            foreach (string extension in ModelExtensions)
+            {
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{WornModelFolder}/{fileName}{extension}");
+                if (model != null) return model;
+            }
+            foreach (string guid in AssetDatabase.FindAssets($"{fileName} t:Model"))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!string.Equals(Path.GetFileNameWithoutExtension(path), fileName, StringComparison.OrdinalIgnoreCase)) continue;
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (model != null) return model;
             }
             return null;
         }

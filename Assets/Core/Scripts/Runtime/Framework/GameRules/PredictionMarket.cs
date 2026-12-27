@@ -14,7 +14,9 @@ namespace Blocks.Gameplay.Core
     ///
     /// NUMBERS: a wager's [min-max] is per player per round; the rolled number is multiplied by the number of players and
     /// the game's rounds (<see cref="TotalRounds"/>: Max Rounds, or 12 for Unlimited). A map's own wager (!DINOSAUR ZOO!)
-    /// uses how many rounds that map will be played instead, and is only offered once the map has been played.
+    /// uses how many rounds that map can be expected to be played instead - the times so far plus an even share of the rounds
+    /// left, since the players pick the maps (MatchLayout.ExpectedPlays, 2026-12-27) - and is only offered once the map has
+    /// been played.
     ///
     /// PRICES: out of <see cref="SharePayout"/> (500), not affected by the purchase multiplier: YES = the chance the team
     /// gets there at its rate so far, 50-450 with a +/-25 swing (the in-round 20-80 / +/-5, five times over); NO = 500 - YES.
@@ -194,9 +196,9 @@ namespace Blocks.Gameplay.Core
             if (template == null) return "";
             int count = TeamCount(template.stat);
             bool mapOnly = !string.IsNullOrEmpty(template.mapId);
-            int total = TotalRounds(HostGameRules.Current);
+            int total = TotalRounds(MatchRules.Get(null)); // the host's rules (it was this machine's own Host Game screen's until 2026-12-27)
             int played = mapOnly ? TimesPlayed(template.mapId) : MatchStats.Rounds.Count;
-            int plays = Mathf.Max(mapOnly ? MatchLayout.PlannedPlays(template.mapId, total) : total, Mathf.Max(1, played));
+            float plays = Mathf.Max(mapOnly ? MatchLayout.ExpectedPlays(template.mapId, total) : total, Mathf.Max(1, played));
             float pace = played > 0 ? (float)count / played * plays : count;
             string paceText = template.IsSeconds
                 ? (pace / 10f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "s"
@@ -290,10 +292,10 @@ namespace Blocks.Gameplay.Core
                 if (!usedTexts.Add(t.text)) continue;
 
                 bool mapOnly = !string.IsNullOrEmpty(t.mapId);
-                int plays = mapOnly ? MatchLayout.PlannedPlays(t.mapId, total) : total;
+                float plays = mapOnly ? MatchLayout.ExpectedPlays(t.mapId, total) : total;
                 plays = Mathf.Max(plays, mapOnly ? TimesPlayed(t.mapId) : 1);
                 int perPlayerPerRound = UnityEngine.Random.Range(Mathf.Min(t.minNumber, t.maxNumber), Mathf.Max(t.minNumber, t.maxNumber) + 1);
-                int target = Mathf.Max(1, perPlayerPerRound * players * plays);
+                int target = Mathf.Max(1, Mathf.RoundToInt(perPlayerPerRound * players * plays));
 
                 var offer = new Offer { TemplateIndex = pick, Target = target };
                 offer.YesCost = Price(t, target, mapOnly ? TimesPlayed(t.mapId) : MatchStats.Rounds.Count, plays);
@@ -305,11 +307,11 @@ namespace Blocks.Gameplay.Core
         }
 
         /// <summary>YES's price: the chance the team gets there at its rate so far, 50-450 with a +/-25 swing, to the nearest 5.</summary>
-        private static int Price(WagerCatalog.Template t, int target, int playedSoFar, int plays)
+        private static int Price(WagerCatalog.Template t, int target, int playedSoFar, float plays)
         {
             float current = TeamCount(t.stat);
             float needed = TargetUnits(t, target) - current;
-            int remaining = Mathf.Max(0, plays - playedSoFar);
+            float remaining = Mathf.Max(0f, plays - playedSoFar);
             float rate = playedSoFar > 0 ? current / playedSoFar : 0f;
             float expected = rate * remaining;
 

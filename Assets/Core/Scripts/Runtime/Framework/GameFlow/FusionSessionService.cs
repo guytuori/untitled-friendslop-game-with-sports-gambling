@@ -96,6 +96,12 @@ namespace Blocks.Gameplay.Core
         /// </summary>
         public const string FinalResultsSceneName = "Assets/Core/Scenes/FinalResults.unity";
 
+        /// <summary>
+        /// Loaded for everyone before every round (2026-12-27) - from Start Match and from Round Results: whoever the host's
+        /// Map Selection rule says picks the round's map there, then the gameplay scene loads (MapSelectController).
+        /// </summary>
+        public const string MapSelectSceneName = "Assets/Core/Scenes/MapSelect.unity";
+
         private const string RoomCodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // 31 chars, no 0/O/1/I/L
         private const int MaxHostAttempts = 5;
         private const int DevSessionMaxPlayers = 8;
@@ -633,7 +639,7 @@ namespace Blocks.Gameplay.Core
             m_Leaving = false;
         }
 
-        /// <summary>Host only, and only with at least <see cref="MinPlayersToStart"/> players: closes and hides the session, then loads the gameplay scene for every player.</summary>
+        /// <summary>Host only, and only with at least <see cref="MinPlayersToStart"/> players: closes and hides the session, then loads the Map Select scene for every player.</summary>
         public bool StartMatch()
         {
             if (!IsHost) return false;
@@ -643,11 +649,13 @@ namespace Blocks.Gameplay.Core
                 return false;
             }
 
+            // Checked before the session is closed, so a missing scene leaves the lobby as it was.
             var sceneManager = m_GameRunner.GetComponent<NetworkSceneManagerDefault>();
-            SceneRef scene = sceneManager != null ? sceneManager.GetSceneRef(GameplaySceneName) : SceneRef.None;
-            if (!scene.IsValid)
+            bool ready = sceneManager != null
+                && (sceneManager.GetSceneRef(MapSelectSceneName).IsValid || sceneManager.GetSceneRef(GameplaySceneName).IsValid);
+            if (!ready)
             {
-                Debug.LogError($"[Fusion] '{GameplaySceneName}' isn't in the build settings - can't start the match.");
+                Debug.LogError($"[Fusion] Neither '{MapSelectSceneName}' nor '{GameplaySceneName}' is in the build settings - can't start the match.");
                 return false;
             }
 
@@ -656,9 +664,15 @@ namespace Blocks.Gameplay.Core
             info.IsVisible = false;
 
             MatchProgress.Reset();
-            m_GameRunner.LoadScene(scene, LoadSceneMode.Single, LocalPhysicsMode.None, true);
-            return true;
+            return LoadNextRoundForEveryone();
         }
+
+        /// <summary>
+        /// Master client only: on to the next round - the Map Select scene, for everyone. If that scene isn't in the build,
+        /// straight to the gameplay scene, which then picks a random map itself (MatchLayout).
+        /// </summary>
+        public bool LoadNextRoundForEveryone() =>
+            LoadSceneForEveryone(MapSelectSceneName) || LoadSceneForEveryone(GameplaySceneName);
 
         /// <summary>
         /// Master client only: loads <paramref name="scenePath"/> (e.g. <see cref="RoundResultsSceneName"/>) for
@@ -900,7 +914,8 @@ namespace Blocks.Gameplay.Core
                 rules.CarryOverPercent,
                 rules.MessageBuilderOnly ? 1 : 0, // 2026-11-10
                 rules.MaxRounds, // 2026-11-13, -1 = No Limit
-                (int)rules.GameType); // 2026-12-20, 0 = Cooperative, 1 = Competitive
+                (int)rules.GameType, // 2026-12-20, 0 = Cooperative, 1 = Competitive
+                (int)rules.MapChoice); // 2026-12-27, who picks each round's map
         }
 
         /// <summary>Reads PackRules' string back. Missing or unreadable values keep their current (default) value.</summary>
@@ -926,6 +941,8 @@ namespace Blocks.Gameplay.Core
             rules.MessageBuilderOnly = Get(12, rules.MessageBuilderOnly ? 1 : 0) != 0;
             rules.MaxRounds = Get(13, -1); // a session from before Max Rounds existed has no limit
             rules.GameType = Get(14, 0) == (int)GameType.Competitive ? GameType.Competitive : GameType.Cooperative; // before 2026-12-20: Cooperative
+            int mapChoice = Get(15, (int)rules.MapChoice);
+            if (mapChoice >= (int)MapChoice.HostsChoice && mapChoice <= (int)MapChoice.EveryoneVotes) rules.MapChoice = (MapChoice)mapChoice;
         }
 
         // =====================================================================================

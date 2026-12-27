@@ -22,6 +22,9 @@ namespace Blocks.Gameplay.Core
     /// </summary>
     public static class ChatEnterGuard
     {
+        /// <summary>Put on a focusable element that isn't a Button (Map Select's grid) so Space selects on it too.</summary>
+        public const string SpaceSubmitsClass = "space-submits";
+
         private static readonly HashSet<VisualElement> s_Hooked = new HashSet<VisualElement>();
 
         /// <summary>Hooks any panel not hooked yet. Called by UIFocusKeeper a few times a second.</summary>
@@ -47,12 +50,13 @@ namespace Blocks.Gameplay.Core
 
             GameObject selected = eventSystem != null ? eventSystem.currentSelectedGameObject : null;
             PanelEventHandler panel = selected != null ? selected.GetComponent<PanelEventHandler>() : null;
-            if (!(panel?.panel?.focusController?.focusedElement is Button button) || !button.enabledInHierarchy) return;
+            if (!(panel?.panel?.focusController?.focusedElement is VisualElement focused) || !focused.enabledInHierarchy) return;
+            if (!(focused is Button) && !focused.ClassListContains(SpaceSubmitsClass)) return;
 
             using (NavigationSubmitEvent evt = NavigationSubmitEvent.GetPooled())
             {
-                evt.target = button;
-                button.SendEvent(evt);
+                evt.target = focused;
+                focused.SendEvent(evt);
             }
         }
 

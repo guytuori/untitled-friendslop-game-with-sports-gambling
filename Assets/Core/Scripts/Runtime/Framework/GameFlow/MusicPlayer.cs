@@ -47,6 +47,7 @@ namespace Blocks.Gameplay.Core
         private const string CreditsScene = "Credits";
         private const string HowToPlayScene = "HowToPlay";
         private const string RoundResultsScene = "RoundResults";
+        private const string MapSelectScene = "MapSelect"; // 2026-12-27: before every round (MapSelectController)
         private const string FinalScoreScene = "FinalScore";
         private const string FinalResultsScene = "FinalResults"; // 2026-12-11: the game's end (FinalResultsController)
 
@@ -225,6 +226,8 @@ namespace Blocks.Gameplay.Core
                     break;
                 case SplashScene:
                     break;
+                case MapSelectScene:
+                    break; // the last screen's song carries on: the lobby's before round 1, Round Results' after that
                 case MatchScene:
                     Stop(0.75f);
                     Preload(MusicTracks.Flyover);

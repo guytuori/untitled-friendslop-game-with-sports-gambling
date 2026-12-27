@@ -41,6 +41,7 @@ namespace Blocks.Gameplay.Core
         [Networked] private NetworkBool NetDeathShield { get; set; }
         [Networked] private int NetPointsMultiplier { get; set; } // 0 (unset) = 1
         [Networked] private int NetPickupMultiplier { get; set; } // 0 (unset) = 1 (Hyper Mode, 2026-12-25)
+        [Networked] private int NetWornItem { get; set; } // the item showing on them: jetpack, glider, boots (PlayerBackGear, 2026-12-27)
         [Networked] private float NetScoreReachedAt { get; set; } // RoundTimer.ElapsedSeconds when NetScore last changed (2026-12-20)
 
         /// <summary>
@@ -74,6 +75,16 @@ namespace Blocks.Gameplay.Core
         {
             if (!IsSpawned || !IsOwner) return;
             NetPickupMultiplier = Mathf.Max(1, multiplier);
+        }
+
+        /// <summary>The item this player is wearing, for everyone to see: 0, or PlayerBackGear's code for it.</summary>
+        public int WornItem => IsSpawned ? NetWornItem : 0;
+
+        /// <summary>Owner only: sets <see cref="WornItem"/>.</summary>
+        public void SetWornItem(int worn)
+        {
+            if (!IsSpawned || !IsOwner || NetWornItem == worn) return;
+            NetWornItem = worn;
         }
 
         private int m_LastScore;

@@ -67,6 +67,8 @@ namespace Blocks.Gameplay.Core
         [Tooltip("The item's picture (HUD slot, reel, shop). ItemCatalogBuilder fills it from the png named after the item (see ItemCatalog.IconFileName) when it's empty. With none, the item is drawn as a coloured tile with its name.")]
         public Texture2D icon;
         public Color color = Color.gray;
+        [Tooltip("Worn by the player while the item is on: on the back (Jetpack, Glider) or the feet (boots and rocket shoes) - see PlayerBackGear, which also has the size and position. ItemCatalogBuilder fills it from the model named after the item (see ItemCatalog.WornModelFileName) when it's empty.")]
+        public GameObject wornModel;
 
         [Header("Effect")]
         [Tooltip("Played when the item is used. ItemCatalogBuilder fills it from Assets/Core/Audio/Clips (see ItemCatalog.UseSoundFileName) when it's empty.")]
@@ -424,6 +426,28 @@ namespace Blocks.Gameplay.Core
             return item;
         }
 
+        /// <summary>The model (in Assets/_models, by file name) worn while this item is on (on the back or the feet), or null.</summary>
+        public static string WornModelFileName(ItemId id)
+        {
+            switch (id)
+            {
+                case ItemId.Jetpack: return "low_poly_jetpack_fixed";
+                case ItemId.Glider: return "low_poly_glider";
+                case ItemId.RocketShoes:
+                case ItemId.SuperRocketShoes:
+                case ItemId.HyperMode: return "low_poly_boot_rocket";
+                case ItemId.SpringShoes:
+                case ItemId.SuperSpringShoes: return "low_poly_spring_shoe";
+                case ItemId.DoubleJumpBoots:
+                case ItemId.TripleJumpBoots:
+                case ItemId.QuadrupleJumpBoots:
+                case ItemId.GravityBoots:
+                case ItemId.MagnetBoots:
+                case ItemId.SlipperyBoots: return "low_poly_boot_fixed";
+                default: return null;
+            }
+        }
+
         /// <summary>The use sound's file name (no extension) in Assets/Core/Audio/Clips, or null.</summary>
         public static string UseSoundFileName(ItemId id)
         {
@@ -462,7 +486,7 @@ namespace Blocks.Gameplay.Core
         /// version 2 (Speed Boots -> Rocket Shoes, Super Speed Boots -> Super Rocket Shoes, Stronger Arms -> Big
         /// Arms, Teleport -> Teleporter) to names still at their old default. True if anything changed.
         /// </summary>
-        public bool EditorTopUp(GameObject boxModel, Func<string, Texture2D> findIcon, Func<string, AudioClip> findSound = null)
+        public bool EditorTopUp(GameObject boxModel, Func<string, Texture2D> findIcon, Func<string, AudioClip> findSound = null, Func<string, GameObject> findModel = null)
         {
             bool changed = false;
 
@@ -592,6 +616,18 @@ namespace Blocks.Gameplay.Core
                     AudioClip clip = string.IsNullOrEmpty(file) ? null : findSound(file);
                     if (clip == null) continue;
                     item.useSound = clip;
+                    changed = true;
+                }
+            }
+            if (findModel != null)
+            {
+                foreach (ItemDefinition item in items)
+                {
+                    if (item == null || item.wornModel != null) continue;
+                    string file = WornModelFileName(item.id);
+                    GameObject model = string.IsNullOrEmpty(file) ? null : findModel(file);
+                    if (model == null) continue;
+                    item.wornModel = model;
                     changed = true;
                 }
             }

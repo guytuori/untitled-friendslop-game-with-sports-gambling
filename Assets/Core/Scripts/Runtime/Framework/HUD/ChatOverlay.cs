@@ -45,6 +45,7 @@ namespace Blocks.Gameplay.Core
     {
         private const string LobbyScene = "GameLobby";
         private const string BetweenRoundsScene = "RoundResults";
+        private const string MapSelectScene = "MapSelect"; // 2026-12-27, before every round
         private const string MatchScene = "Core";
 
         private const float WidthPercent = 18.75f; // 15 until 2026-11-24 (25% wider: short messages wrapped)
@@ -218,7 +219,7 @@ namespace Blocks.Gameplay.Core
             if (scene.name == MatchScene && !PracticeMode.IsActive) ChatLog.Clear(); // a new round
         }
 
-        private static bool IsChatScene(string name) => name == LobbyScene || name == BetweenRoundsScene || name == MatchScene;
+        private static bool IsChatScene(string name) => name == LobbyScene || name == BetweenRoundsScene || name == MapSelectScene || name == MatchScene;
 
         // =====================================================================================
         // Every frame
@@ -426,6 +427,7 @@ namespace Blocks.Gameplay.Core
             string scene = SceneManager.GetActiveScene().name;
             if (scene == LobbyScene) return ChatPhrases.Context.Lobby;
             if (scene == BetweenRoundsScene) return ChatPhrases.Context.BetweenRounds;
+            if (scene == MapSelectScene) return MatchProgress.HasResults ? ChatPhrases.Context.BetweenRounds : ChatPhrases.Context.Lobby;
             if (scene == MatchScene) return GameResults.IsActive ? ChatPhrases.Context.Results : ChatPhrases.Context.Round;
             return ChatPhrases.Context.None;
         }

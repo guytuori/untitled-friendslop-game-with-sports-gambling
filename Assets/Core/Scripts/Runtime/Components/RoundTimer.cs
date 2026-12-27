@@ -503,6 +503,18 @@ namespace Blocks.Gameplay.Core
             DetectChanges();
         }
 
+        /// <summary>
+        /// The master client's safety net (MatchIntro, 2026-12-27): the time to press a key ran out a good while ago and
+        /// someone's machine still hasn't said it's ready - the countdown starts without it. Does nothing on other machines.
+        /// </summary>
+        public void StopWaitingForIntro()
+        {
+            if (!IsSpawned || !IsOwner || !NetInitialized || NetPhase != (int)RoundPhase.Intro) return;
+            NetPhase = (int)RoundPhase.Countdown;
+            NetPhaseTimer = TickTimer.CreateFromSeconds(Runner, CountdownSeconds);
+            Debug.Log($"[Round] Not everyone answered - round {NetRoundNumber} countdown anyway.", this);
+        }
+
         private bool IsIntroReady(ulong playerId)
         {
             int count = Mathf.Clamp(NetIntroReadyCount, 0, MaxPlayers);

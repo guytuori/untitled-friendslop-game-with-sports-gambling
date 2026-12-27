@@ -23,15 +23,15 @@ namespace Blocks.Gameplay.Core
     /// The Normal / Hard / Very Hard presets row was removed 2026-12-08, along with the presets themselves; the
     /// option lists were changed at the same time (see the option lists below; defaults in HostGameRulesData).
     ///
-    /// GAME TYPE (2026-12-20): Cooperative / Competitive, between Visibility and Map when hosting and the first row of the
+    /// GAME TYPE (2026-12-20): Cooperative / Competitive, between Visibility and Map Selection when hosting and the first row of the
     /// filter screen (no All box there - searching from it always picks a type), with a line of flavor text under it.
     /// Competitive has no Average Target Score, Target Score Growth or Starting Points rows, and no Unlimited Max Rounds;
     /// switching type puts that type's defaults on Round / Bonus Time (2:00 / 3:00) and Death Penalty (0 / 25) and rebuilds
     /// the screen (HostGameRulesData.SwitchGameType, ApplyPendingGameType).
     ///
-    /// Rows, top to bottom: Visibility (host only), Map (2x5 grid of
-    /// thumbnails - see <see cref="maps"/> - with the hovered/selected map's name to the right and flavor
-    /// text underneath; unselected maps grayed out), Max Players, Round Time, Bonus Time, Max Rounds, Average Target
+    /// Rows, top to bottom: Visibility (host only), Game Type, Map Selection (who picks each round's map:
+    /// Host's Choice / Round-Robin / Everyone Votes, with a line about it underneath - 2026-12-27; it was a grid of maps to
+    /// play all game, which is now the Map Select screen before every round, MapSelectController), Max Players, Round Time, Bonus Time, Max Rounds, Average Target
     /// Score and Target Score Growth (host only - not search filters), Lives, Starting Points, Death
     /// Penalty (sliders over fixed option lists, current option shown to the
     /// right), Items and Pickup ★ (On/Off dropdowns). Back is bottom-left; B/Esc while not editing also
@@ -41,21 +41,19 @@ namespace Blocks.Gameplay.Core
     /// FitColumnToScreen. The two bottom buttons are never scaled.
     ///
     /// EDIT MODE: same model as AudioSettingsController/GraphicsSettingsController. A focused slider,
-    /// dropdown, or the map grid only changes after Submit (A/Enter) puts it into edit mode; Submit again
+    /// or dropdown only changes after Submit (A/Enter) puts it into edit mode; Submit again
     /// keeps the change, Cancel (B/Esc) reverts it (including an All checkbox it unchecked). While editing:
     ///   - Sliders: Left/Right move one option (clamped at the ends); Up/Down do nothing.
     ///   - Dropdowns: Up/Down cycle options (wrapping, same as the Graphics screen); Left/Right do nothing.
-    ///   - Map grid: all four directions move the selection within the grid (clamped at its edges), and
-    ///     nothing can leave the grid until A or B.
     /// All checkboxes aren't editables - A just toggles them. The mouse bypasses edit mode entirely: drag
-    /// a slider, click a dropdown to open its list, click a map thumbnail or a checkbox.
+    /// a slider, click a dropdown to open its list, click a checkbox.
     ///
     /// NAVIGATION (not editing): every focusable element sits in an explicit grid of rows
     /// (<see cref="m_NavRows"/>). Up/Down move between rows, keeping the same column when both rows have
     /// the same number of elements (so in FindGamesFilter mode you can run straight down the All
     /// checkboxes) and otherwise landing on that row's entry column (the control, or the bottom-right button). Left/Right move within a row. UI Toolkit's automatic navigation is never used.
     ///
-    /// Sliders, dropdowns, checkboxes and the map grid register Submit/Cancel/Move in the capture phase
+    /// Sliders, dropdowns and checkboxes register Submit/Cancel/Move in the capture phase
     /// (TrickleDown) as per-element closures, never reading evt.target - the lessons from the Audio slider
     /// and Graphics dropdown bugs (composite controls' own default actions run before a bubble-phase
     /// handler, and their evt.target can be an internal child element).
@@ -69,6 +67,7 @@ namespace Blocks.Gameplay.Core
             FindGamesFilter
         }
 
+        /// <summary>One map in a map grid (Practice Map - SinglePlayerController - and the Map Select screen - MapSelectController).</summary>
         [Serializable]
         public class MapEntry
         {
@@ -76,16 +75,13 @@ namespace Blocks.Gameplay.Core
             public Texture2D thumbnail;
             [TextArea] public string flavorText;
 
-            [Tooltip("HostGame mode only: the map prefab this entry plays - its file name in Assets/Core/Prefabs/Maps (e.g. LastStop). " +
-                     "Leave empty on Random: hosting it picks one of the other entries' maps.")]
+            [Tooltip("The map prefab this entry plays - its file name in Assets/Core/Prefabs/Maps (e.g. LastStop). " +
+                     "Leave empty on Random, and on maps that aren't built yet.")]
             public string mapPrefab;
         }
 
         [Tooltip("HostGame: rules for hosting. FindGamesFilter: the Game Browser's Filter Results screen.")]
         [SerializeField] private ScreenMode mode = ScreenMode.HostGame;
-
-        [Tooltip("Maps in grid order, left-to-right then top-to-bottom (5 per row). By convention Last Stop is 9th and Random is 10th, so they land bottom-right.")]
-        [SerializeField] private MapEntry[] maps;
 
         [Tooltip("HostGame mode: scene to load when Back (or B/Esc) is pressed. FindGamesFilter mode always goes back to the Game Browser.")]
         [FormerlySerializedAs("mainMenuSceneName")]
@@ -97,13 +93,11 @@ namespace Blocks.Gameplay.Core
         [Tooltip("HostGame mode only: scene opened once the session has been created.")]
         [SerializeField] private string gameLobbySceneName = "GameLobby";
 
-        [Tooltip("Played when entering/confirming an edit, selecting a map, toggling All, or clicking Host Game/Find Games.")]
+        [Tooltip("Played when entering/confirming an edit, toggling All, or clicking Host Game/Find Games.")]
         [SerializeField] private AudioClip selectSound;
 
         [Tooltip("Played when Back is selected, or an edit is cancelled.")]
         [SerializeField] private AudioClip cancelSound;
-
-        private const int MapColumns = 5;
 
         // ----- option lists (2026-12-08) -----
         // The fallback index in each row's IndexOf is the default's position (HostGameRulesData's field defaults),
@@ -142,6 +136,25 @@ namespace Blocks.Gameplay.Core
         /// <summary>The flavor line for <paramref name="type"/>, translated (the Host and Filter screens, and the lobby).</summary>
         public static string GameTypeFlavor(GameType type) =>
             Loc.T(GameTypeFlavorText[Mathf.Clamp((int)type, 0, GameTypeFlavorText.Length - 1)]);
+
+        // In MapChoice order (2026-12-27).
+        private static readonly List<string> MapChoiceChoices = new List<string>
+        {
+            GameRulesFormat.MapChoiceName(MapChoice.HostsChoice),
+            GameRulesFormat.MapChoiceName(MapChoice.RoundRobin),
+            GameRulesFormat.MapChoiceName(MapChoice.EveryoneVotes),
+        };
+
+        /// <summary>The line under MAP SELECTION (LocStrings keys), in MapChoice order.</summary>
+        private static readonly string[] MapChoiceFlavorText =
+        {
+            "The host picks the map before every round.",
+            "A different player picks the map each round.",
+            "Everyone picks a map before every round, and one of the picks is drawn at random.",
+        };
+
+        /// <summary>Height of the map selection's flavor line: room for 2 lines at font size 15.</summary>
+        private const float MapChoiceFlavorHeight = 44f;
 
         /// <summary>Height of the game type's flavor line: room for 2 lines at font size 15 (some translations need them).</summary>
         private const float GameTypeFlavorHeight = 44f;
@@ -190,13 +203,11 @@ namespace Blocks.Gameplay.Core
 
         private const float AllToggleWidth = 80f;
         private const float LabelWidth = 240f; // fits AVERAGE TARGET SCORE
-        private const float ControlWidth = 550f; // ~ the 5-wide map grid's natural width, so value labels line up with the map name
+        private const float ControlWidth = 550f;
         private const float ValueWidth = 300f;
         private const float RowSpacing = 8f;
-        private const float ThumbnailWidth = 96f;
-        /// <summary>Height of the map flavor text: 3 lines at font size 15, so hovering maps never shifts the rows below.</summary>
+        /// <summary>Height of the map flavor text: 3 lines at font size 15, so moving between maps never shifts the rows below (Practice Map, Map Select).</summary>
         public const float FlavorTextHeight = 60f;
-        private const float ThumbnailHeight = 54f;
         private const float ColumnTop = 30f;
         private const float BottomButtonMargin = 40f;
         private const float BottomButtonHeight = 40f;
@@ -212,7 +223,7 @@ namespace Blocks.Gameplay.Core
         /// <summary>Filter mode only (null in host mode): GameSearch.CustomFilter.</summary>
         private GameSearchFilter m_Filter;
 
-        /// <summary>How a slider, dropdown, or the map grid reads, restores, and adjusts its value in edit mode.</summary>
+        /// <summary>How a slider or dropdown reads, restores, and adjusts its value in edit mode.</summary>
         private sealed class Editable
         {
             public Func<int> Get;
@@ -242,20 +253,11 @@ namespace Blocks.Gameplay.Core
 
         private readonly Dictionary<VisualElement, (int Row, int Col)> m_NavPositions = new Dictionary<VisualElement, (int Row, int Col)>();
 
-        private VisualElement m_MapArea;
-        private readonly List<Image> m_MapCells = new List<Image>();
-        private Label m_MapNameLabel;
-        private Label m_MapFlavorLabel;
-        private int m_SelectedMapIndex;
-        private int m_HoveredMapIndex = -1;
-
         /// <summary>The scalable settings column - see FitColumnToScreen.</summary>
         private VisualElement m_Column;
 
         /// <summary>Re-reads m_Rules (and m_Filter's All flags) into each control without firing change callbacks - run after a cancelled edit.</summary>
         private readonly List<Action> m_RefreshFromRules = new List<Action>();
-
-        private int MapCount => maps != null ? maps.Length : 0;
 
         /// <summary>Host mode: status line above the bottom buttons ("Creating game...", connection errors).</summary>
         private Label m_StatusLabel;
@@ -356,7 +358,7 @@ namespace Blocks.Gameplay.Core
                     null);
             }
 
-            // Game Type (2026-12-20): between Visibility and Map when hosting, the first row on the filter screen. No All
+            // Game Type (2026-12-20): between Visibility and Map Selection when hosting, the first row on the filter screen. No All
             // box - the rows below depend on it. Its flavor line sits under it.
             m_GameTypeDropdown = AddDropdownRow(column, "GAME TYPE", GameTypeChoices,
                 () => (int)m_Rules.GameType,
@@ -365,8 +367,23 @@ namespace Blocks.Gameplay.Core
             m_GameTypeFlavorLabel = AddFlavorRow(column, GameTypeFlavorHeight);
             UpdateGameTypeFlavor();
 
-            // Map
-            BuildMapRows(column);
+            // Map Selection (2026-12-27): who picks each round's map, and a line about it.
+            Label mapChoiceFlavor = null;
+            void ShowMapChoiceFlavor()
+            {
+                if (mapChoiceFlavor != null) mapChoiceFlavor.text = Loc.T(MapChoiceFlavorText[Mathf.Clamp((int)m_Rules.MapChoice, 0, MapChoiceFlavorText.Length - 1)]);
+            }
+            AddDropdownRow(column, "MAP SELECTION", MapChoiceChoices,
+                () => Mathf.Clamp((int)m_Rules.MapChoice, 0, MapChoiceChoices.Count - 1),
+                i =>
+                {
+                    m_Rules.MapChoice = (MapChoice)i;
+                    ShowMapChoiceFlavor();
+                },
+                Flag(() => m_Filter.AllMapChoices, v => m_Filter.AllMapChoices = v));
+            mapChoiceFlavor = AddFlavorRow(column, MapChoiceFlavorHeight);
+            ShowMapChoiceFlavor();
+            m_RefreshFromRules.Add(ShowMapChoiceFlavor);
 
             // Sliders. The fallback index in each IndexOf is the default's position (see the option lists).
             AddSliderRow(column, "MAX PLAYERS", MaxPlayerOptions.Length,
@@ -522,9 +539,7 @@ namespace Blocks.Gameplay.Core
             m_NavRows.Clear();
             m_RowEntryColumn.Clear();
             m_NavPositions.Clear();
-            m_MapCells.Clear();
             m_RefreshFromRules.Clear();
-            m_HoveredMapIndex = -1;
             m_Root.Clear();
 
             BuildUI(m_Root);
@@ -535,7 +550,7 @@ namespace Blocks.Gameplay.Core
             }
         }
 
-        /// <summary>A line of grey text under a row, lined up with the controls column (the map's flavor text, the game type's).</summary>
+        /// <summary>A line of grey text under a row, lined up with the controls column (the game type's, the map selection's).</summary>
         private Label AddFlavorRow(VisualElement parent, float height)
         {
             var flavorRow = new VisualElement();
@@ -830,102 +845,6 @@ namespace Blocks.Gameplay.Core
         private static string WithoutStar(string text) =>
             text.Replace(" " + StarLabel.Token + " ", " ").Replace(StarLabel.Token, "").Trim();
 
-        private void BuildMapRows(VisualElement parent)
-        {
-            var flag = Flag(() => m_Filter.AllMaps, v => m_Filter.AllMaps = v);
-            VisualElement row = MakeRow(parent, "MAP", out Toggle allToggle, flag.HasValue);
-
-            // Explicit row containers of MapColumns cells each, rather than one flex-wrapping container -
-            // wrapping depends on the cells' exact rendered widths (theme borders/margins, panel scaling),
-            // which is how the first version ended up 4 wide instead of 5.
-            m_MapArea = new VisualElement { focusable = true };
-            m_MapArea.style.flexDirection = FlexDirection.Column;
-            m_MapArea.style.flexShrink = 0;
-            m_MapArea.style.paddingLeft = 4;
-            m_MapArea.style.paddingRight = 4;
-            m_MapArea.style.paddingTop = 4;
-            m_MapArea.style.paddingBottom = 4;
-            row.Add(m_MapArea);
-
-            VisualElement gridRow = null;
-            for (int i = 0; i < MapCount; i++)
-            {
-                if (i % MapColumns == 0)
-                {
-                    gridRow = new VisualElement();
-                    gridRow.style.flexDirection = FlexDirection.Row;
-                    gridRow.style.flexShrink = 0;
-                    m_MapArea.Add(gridRow);
-                }
-
-                int index = i; // captured per cell
-                var cell = new Image { image = maps[i].thumbnail, scaleMode = ScaleMode.ScaleToFit };
-                cell.style.width = ThumbnailWidth;
-                cell.style.height = ThumbnailHeight;
-                cell.style.flexShrink = 0;
-                cell.style.marginLeft = 3;
-                cell.style.marginRight = 3;
-                cell.style.marginTop = 3;
-                cell.style.marginBottom = 3;
-                cell.style.borderTopWidth = 3;
-                cell.style.borderBottomWidth = 3;
-                cell.style.borderLeftWidth = 3;
-                cell.style.borderRightWidth = 3;
-
-                cell.RegisterCallback<PointerEnterEvent>(_ =>
-                {
-                    m_HoveredMapIndex = index;
-                    RefreshMapInfo();
-                });
-                cell.RegisterCallback<PointerLeaveEvent>(_ =>
-                {
-                    if (m_HoveredMapIndex == index) m_HoveredMapIndex = -1;
-                    RefreshMapInfo();
-                });
-                cell.RegisterCallback<ClickEvent>(_ => OnMapCellClicked(index));
-
-                gridRow.Add(cell);
-                m_MapCells.Add(cell);
-            }
-
-            m_MapNameLabel = MakeValueLabel("");
-            row.Add(m_MapNameLabel);
-
-            // Flavor text sits under the grid, lined up with the controls column.
-            var flavorRow = new VisualElement();
-            flavorRow.style.flexDirection = FlexDirection.Row;
-            flavorRow.style.marginBottom = RowSpacing + 6;
-
-            var spacer = new VisualElement();
-            spacer.style.width = (IsFilterMode ? AllToggleWidth : 0f) + LabelWidth;
-            spacer.style.flexShrink = 0;
-            flavorRow.Add(spacer);
-
-            m_MapFlavorLabel = new Label("");
-            m_MapFlavorLabel.style.color = new Color(0.8f, 0.8f, 0.8f);
-            m_MapFlavorLabel.style.fontSize = 15;
-            m_MapFlavorLabel.style.width = ControlWidth;
-            m_MapFlavorLabel.style.whiteSpace = WhiteSpace.Normal;
-            // Fixed height (room for 3 lines, as some translations need) so hovering a map with shorter or
-            // longer text doesn't push the rows below up and down.
-            m_MapFlavorLabel.style.height = FlavorTextHeight;
-            m_MapFlavorLabel.style.flexShrink = 0;
-            flavorRow.Add(m_MapFlavorLabel);
-            parent.Add(flavorRow);
-
-            SetSelectedMap(FindMapIndex(m_Rules.MapName));
-            m_RefreshFromRules.Add(() => SetSelectedMap(FindMapIndex(m_Rules.MapName)));
-
-            RegisterEditable(m_MapArea, new Editable
-            {
-                Get = () => m_SelectedMapIndex,
-                Set = SetSelectedMap,
-                Move = MoveMapSelection
-            });
-
-            FinishControlRow(m_MapArea, allToggle, flag);
-        }
-
         /// <summary>Wires a row's All checkbox (filter mode) and adds the row to the navigation grid: [checkbox, control] or just [control].</summary>
         private void FinishControlRow(VisualElement control, Toggle allToggle, (Func<bool> Get, Action<bool> Set)? flag)
         {
@@ -989,120 +908,6 @@ namespace Blocks.Gameplay.Core
             if (m_AllToggles.TryGetValue(control, out Toggle toggle) && toggle.value)
             {
                 toggle.value = false; // fires the toggle's callback, which updates the filter flag and dimming
-            }
-        }
-
-        /// <summary>
-        /// The map prefab the given grid entry plays: its own <see cref="MapEntry.mapPrefab"/>, or - for Random,
-        /// or any entry without one - a random pick among the entries that have one. Empty if none do.
-        /// </summary>
-        private string ResolveMapPrefab(int index)
-        {
-            if (MapCount == 0) return "";
-            if (index >= 0 && index < MapCount && !string.IsNullOrWhiteSpace(maps[index].mapPrefab))
-            {
-                return maps[index].mapPrefab.Trim();
-            }
-
-            var choices = new List<string>();
-            foreach (MapEntry entry in maps)
-            {
-                if (!string.IsNullOrWhiteSpace(entry.mapPrefab)) choices.Add(entry.mapPrefab.Trim());
-            }
-            return choices.Count > 0 ? choices[UnityEngine.Random.Range(0, choices.Count)] : "";
-        }
-
-        private int FindMapIndex(string mapName)
-        {
-            for (int i = 0; i < MapCount; i++)
-            {
-                if (maps[i].displayName == mapName) return i;
-            }
-            return 0;
-        }
-
-        private void SetSelectedMap(int index)
-        {
-            if (MapCount == 0)
-            {
-                m_MapNameLabel.text = "No maps configured";
-                return;
-            }
-
-            m_SelectedMapIndex = Mathf.Clamp(index, 0, MapCount - 1);
-            m_Rules.MapName = maps[m_SelectedMapIndex].displayName;
-            RefreshMapCells();
-            RefreshMapInfo();
-        }
-
-        private void MoveMapSelection(NavigationMoveEvent.Direction direction)
-        {
-            if (MapCount == 0) return;
-
-            int row = m_SelectedMapIndex / MapColumns;
-            int col = m_SelectedMapIndex % MapColumns;
-            int lastRow = (MapCount - 1) / MapColumns;
-
-            switch (direction)
-            {
-                case NavigationMoveEvent.Direction.Left: col = Mathf.Max(0, col - 1); break;
-                case NavigationMoveEvent.Direction.Right: col = Mathf.Min(MapColumns - 1, col + 1); break;
-                case NavigationMoveEvent.Direction.Up: row = Mathf.Max(0, row - 1); break;
-                case NavigationMoveEvent.Direction.Down: row = Mathf.Min(lastRow, row + 1); break;
-                default: return;
-            }
-
-            int next = Mathf.Min(row * MapColumns + col, MapCount - 1);
-            if (next != m_SelectedMapIndex)
-            {
-                SetSelectedMap(next);
-                UncheckAll(m_MapArea);
-            }
-        }
-
-        private static readonly Color SelectedMapBorder = new Color(1f, 0.85f, 0.2f);
-
-        /// <summary>Selected thumbnail at full brightness with a highlighted border; the rest grayed out.</summary>
-        private void RefreshMapCells()
-        {
-            for (int i = 0; i < m_MapCells.Count; i++)
-            {
-                bool selected = i == m_SelectedMapIndex;
-                Image cell = m_MapCells[i];
-                cell.style.opacity = selected ? 1f : 0.3f;
-                Color border = selected ? SelectedMapBorder : Color.clear;
-                cell.style.borderTopColor = border;
-                cell.style.borderBottomColor = border;
-                cell.style.borderLeftColor = border;
-                cell.style.borderRightColor = border;
-            }
-        }
-
-        /// <summary>Shows the mouse-hovered map's name and flavor text, or the selected map's when nothing is hovered.</summary>
-        private void RefreshMapInfo()
-        {
-            if (MapCount == 0) return;
-
-            int index = m_HoveredMapIndex >= 0 ? m_HoveredMapIndex : m_SelectedMapIndex;
-            m_MapNameLabel.text = maps[index].displayName;
-            m_MapFlavorLabel.text = maps[index].flavorText;
-        }
-
-        private void OnMapCellClicked(int index)
-        {
-            if (m_Editing != null && m_Editing != m_MapArea) return;
-
-            SetSelectedMap(index);
-            UncheckAll(m_MapArea);
-            m_MapArea.Focus();
-
-            if (m_Editing == m_MapArea)
-            {
-                ExitEditMode(commit: true); // says the map's name (or plays the select sound)
-            }
-            else if (!PlayMapVoice(index))
-            {
-                PlaySound(selectSound);
             }
         }
 
@@ -1198,10 +1003,6 @@ namespace Blocks.Gameplay.Core
 
                 PlaySound(cancelSound);
             }
-            else if (element == m_MapArea && PlayMapVoice(m_SelectedMapIndex))
-            {
-                // A map confirmed: its name, said by the announcer, instead of select.mp3 (2026-11-30).
-            }
             else
             {
                 PlaySound(selectSound);
@@ -1222,21 +1023,10 @@ namespace Blocks.Gameplay.Core
         }
 
         /// <summary>
-        /// The announcer saying a map's name (2026-11-30): Assets/Core/Audio/Voice/&lt;name&gt;_filter.mp3, the display name
-        /// in lower case with spaces as underscores ("Ninja Pirate Tower" -> ninja_pirate_tower_filter, "Random" ->
-        /// random_filter), at the Voice volume. Played when a map is actually chosen - confirming the map grid's edit
-        /// (A / Enter) or clicking a thumbnail - not while moving through the grid. False (so the caller plays the
-        /// usual select sound) if there's no such clip.
-        /// </summary>
-        private bool PlayMapVoice(int index)
-        {
-            if (index < 0 || index >= MapCount) return false;
-            return TryPlayMapVoice(maps[index].displayName);
-        }
-
-        /// <summary>
-        /// The announcer saying the map called <paramref name="displayName"/> (its &lt;name&gt;_filter.mp3, see
-        /// <see cref="PlayMapVoice"/>), at the Voice volume. Also used by Practice Map (SinglePlayerController, 2026-12-02).
+        /// The announcer saying the map called <paramref name="displayName"/> (2026-11-30):
+        /// Assets/Core/Audio/Voice/&lt;name&gt;_filter.mp3, the display name in lower case with spaces as underscores
+        /// ("Ninja Pirate Tower" -> ninja_pirate_tower_filter, "Random" -> random_filter), at the Voice volume. Used by
+        /// Practice Map (SinglePlayerController) and the Map Select screen (MapSelectController).
         /// False if there's no such clip (play the usual select sound instead).
         /// </summary>
         public static bool TryPlayMapVoice(string displayName)
@@ -1378,8 +1168,7 @@ namespace Blocks.Gameplay.Core
             m_StatusLabel.text = "Creating game...";
 
             HostGameRulesData rules = m_Rules.Clone();
-            rules.MapPrefab = ResolveMapPrefab(m_SelectedMapIndex);
-            Debug.Log($"[HostGame] Map '{rules.MapName}' plays map prefab '{rules.MapPrefab}'.");
+            Debug.Log($"[HostGame] Map selection: {rules.MapChoice}.");
 
             string error = await FusionSessionService.Instance.HostGameAsync(rules);
             if (this == null) return; // screen closed meanwhile

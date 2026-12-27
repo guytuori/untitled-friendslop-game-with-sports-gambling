@@ -49,6 +49,9 @@ namespace Blocks.Gameplay.Core
 
         public CompetitiveRoundResults(MonoBehaviour host) => m_Host = host;
 
+        /// <summary>Everything has come in - nothing new left to see.</summary>
+        public bool Finished => m_Anims.TrueForAll(a => a.Done);
+
         /// <summary>Builds the screen under <paramref name="root"/> and starts its animations.</summary>
         public void Build(VisualElement root, int roundNumber, int localPlayerId, bool nextIsFinal)
         {

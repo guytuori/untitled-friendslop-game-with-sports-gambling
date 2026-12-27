@@ -24,7 +24,7 @@ namespace Blocks.Gameplay.Core
         /// </summary>
         public bool FilterGameType;
 
-        public bool AllMaps = true;
+        public bool AllMapChoices = true;
         public bool AllMaxPlayers = true;
         public bool AllRoundTimes = true;
         public bool AllBonusTimes = true;
@@ -46,7 +46,7 @@ namespace Blocks.Gameplay.Core
             if (GameplaySettings.Current.MessageBuilderChatOnly && !game.MessageBuilderOnly) return false;
 
             if (FilterGameType && game.GameType != Values.GameType) return false;
-            if (!AllMaps && game.MapName != Values.MapName) return false;
+            if (!AllMapChoices && game.MapChoice != Values.MapChoice) return false;
             if (!AllMaxPlayers && game.MaxPlayers != Values.MaxPlayers) return false;
             if (!AllRoundTimes && game.RoundTimeSeconds != Values.RoundTimeSeconds) return false;
             if (!AllBonusTimes && game.BonusTimeSeconds != Values.BonusTimeSeconds) return false;
@@ -75,7 +75,7 @@ namespace Blocks.Gameplay.Core
         {
             Values.CopyFrom(other.Values);
             FilterGameType = other.FilterGameType;
-            AllMaps = other.AllMaps;
+            AllMapChoices = other.AllMapChoices;
             AllMaxPlayers = other.AllMaxPlayers;
             AllRoundTimes = other.AllRoundTimes;
             AllBonusTimes = other.AllBonusTimes;
@@ -199,12 +199,6 @@ namespace Blocks.Gameplay.Core
     {
         private const int SessionCount = 24;
 
-        private static readonly string[] MapNames =
-        {
-            "Airship", "Dinosaur Zoo", "Ninja Pirate Tower", "Dusk Canyon", "Sea Base", "Wizard Academy",
-            "Invasion Mothership", "The Spellevator", "Last Stop", "Random"
-        };
-
         private static readonly int[] MaxPlayerChoices = { 4, 6, 8, 10, 12, 16 };
         private static readonly int[] RoundTimeChoices = { 60, 90, 120, 150, 180, 210, 240, 270, 300 };
         private static readonly int[] BonusTimeChoices = RoundTimeChoices; // same as Round Time (2026-11-15)
@@ -232,7 +226,7 @@ namespace Blocks.Gameplay.Core
             for (int i = 0; i < SessionCount; i++)
             {
                 var rules = new HostGameRulesData();
-                rules.MapName = MapNames[random.Next(MapNames.Length)];
+                rules.MapChoice = (MapChoice)random.Next(3);
                 rules.MaxPlayers = MaxPlayerChoices[random.Next(MaxPlayerChoices.Length)];
                 rules.RoundTimeSeconds = RoundTimeChoices[random.Next(RoundTimeChoices.Length)];
                 rules.BonusTimeSeconds = BonusTimeChoices[random.Next(BonusTimeChoices.Length)];
@@ -276,6 +270,16 @@ namespace Blocks.Gameplay.Core
         public static string Payout(float payout) => payout.ToString("0.#", CultureInfo.InvariantCulture);
         public static string OnOff(bool on) => Loc.T(on ? "On" : "Off");
         public static string MaxRounds(int rounds) => rounds > 0 ? rounds.ToString(CultureInfo.InvariantCulture) : Loc.T("Unlimited");
+        public static string MapChoice(MapChoice choice) => Loc.T(MapChoiceName(choice));
+
+        /// <summary>The English name (a LocStrings key).</summary>
+        public static string MapChoiceName(MapChoice choice) => choice switch
+        {
+            Blocks.Gameplay.Core.MapChoice.HostsChoice => "Host's Choice",
+            Blocks.Gameplay.Core.MapChoice.RoundRobin => "Round-Robin",
+            _ => "Everyone Votes"
+        };
+
         public static string GameType(GameType type) => Loc.T(type == Blocks.Gameplay.Core.GameType.Competitive ? "Competitive" : "Cooperative");
     }
 }

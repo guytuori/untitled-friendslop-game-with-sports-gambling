@@ -138,6 +138,7 @@ namespace Blocks.Gameplay.Core
 
             // Shows the avatar as the character its player picked (Change Profile screen).
             PlayerCharacterModel.Attach(player);
+            PlayerBackGear.Attach(player); // every player - the jetpack / glider / boots they're wearing while the item is on
             LocalActionTracker.Attach(player); // owner only - counts this player's actions for wagers
             LocalRespawnTracker.Attach(player); // owner only - death plane and where to respawn
             LocalChallengeTracker.Attach(player); // owner only - start / end flags, challenge runs

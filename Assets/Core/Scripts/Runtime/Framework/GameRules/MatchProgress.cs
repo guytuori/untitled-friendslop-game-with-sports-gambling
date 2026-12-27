@@ -154,6 +154,7 @@ namespace Blocks.Gameplay.Core
             NextTeamTarget = 0;
             s_LastResults.Clear();
             MatchStats.Clear();
+            MapSelect.Reset();
             ClearReady();
         }
 

@@ -330,6 +330,8 @@ namespace Blocks.Gameplay.Core
                 root.SetActive(false);
                 GameObject model = UnityEngine.Object.Instantiate(playerAnimator.gameObject, root.transform, false);
                 model.name = "Model";
+                Transform gear = model.transform.Find(PlayerBackGear.ObjectName); // a jetpack, glider or boots they had on aren't part of the run
+                if (gear != null) UnityEngine.Object.DestroyImmediate(gear.gameObject);
                 StripToVisuals(model);
 
                 var ghost = new ReplayGhostPlayback

@@ -47,7 +47,7 @@ namespace Blocks.Gameplay.Core
         {
             "MainMenu", "Settings", "GameplaySettings", "GraphicsSettings", "AudioSettings", "ChangeKeybindings",
             "ChangeProfile", "SinglePlayer", "HostGame", "JoinGame", "JoinPrivate", "FindGames",
-            "GameBrowser", "GameLobby", "RoundResults", "FinalScore",
+            "GameBrowser", "GameLobby", "MapSelect", "RoundResults", "FinalScore",
         };
 
         /// <summary>How deep each menu is - moving to a shallower one slides the other way (Back).</summary>

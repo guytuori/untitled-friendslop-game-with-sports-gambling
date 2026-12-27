@@ -15,9 +15,13 @@ namespace Blocks.Gameplay.Core
     /// "Press any key to go to the next round".
     ///
     /// Pressing a key marks this player ready (MatchFlowSync.ReadyRpc, a static RPC - this scene has no
-    /// networked objects). Once every player in the session is ready, the master client loads the gameplay
-    /// scene again: same map, freshly randomized challenges, a higher target (Target Score Growth), and
+    /// networked objects). Once every player in the session is ready, the master client loads the Map Select
+    /// scene, and the next round follows: freshly randomized challenges, a higher target (Target Score Growth), and
     /// everyone starting from Starting Points plus 5% of their final score (see PlayerScore).
+    ///
+    /// TIME LIMIT (2026-12-27): everyone has 15 seconds (<see cref="IdleCountdown"/>) from when there's something to answer -
+    /// the market's cards are in, or Competitive's results have finished appearing. Then it's No Purchase / ready by itself.
+    /// The next round starts on the Map Select screen (MapSelectController).
     ///
     /// PREDICTIONS MARKET (2026-12-11, replacing the item shop): the same three game-long team predictions for everyone
     /// (PredictionMarket, picked by the master), each with BUY YES / BUY NO at a price out of 500. A purchase comes off
@@ -59,9 +63,10 @@ namespace Blocks.Gameplay.Core
         private float m_NextOfferRequest;
         private float m_GiveUpAt;
         private CompetitiveRoundResults m_Competitive;
+        private IdleCountdown m_Clock;
 
         private const float OfferRequestInterval = 2f;
-        private const float OfferWaitSeconds = 20f;
+        private const float OfferWaitSeconds = 10f; // (20 until the time limit, 2026-12-27)
 
         private static NetworkRunner Runner => FusionSessionService.HasInstance ? FusionSessionService.Instance.GameRunner : null;
 
@@ -69,6 +74,7 @@ namespace Blocks.Gameplay.Core
         {
             GamepadUIBindingFix.Apply();
             m_ShownTime = Time.unscaledTime;
+            m_Clock = new IdleCountdown(14);
 
             UnityEngine.Cursor.lockState = CursorLockMode.None;
             UnityEngine.Cursor.visible = true;
@@ -171,6 +177,7 @@ namespace Blocks.Gameplay.Core
                 m_ReadyLabel.style.fontSize = 13;
                 m_Market.AddFooter(m_Prompt);
                 m_Market.AddFooter(m_ReadyLabel);
+                m_Market.AddFooter(m_Clock.Label);
             }
             else
             {
@@ -185,6 +192,12 @@ namespace Blocks.Gameplay.Core
                 m_ReadyLabel.style.left = 0;
                 m_ReadyLabel.style.right = 0;
                 root.Add(m_ReadyLabel);
+
+                m_Clock.Label.style.position = Position.Absolute;
+                m_Clock.Label.style.bottom = competitive ? 10 : 34;
+                m_Clock.Label.style.left = 0;
+                m_Clock.Label.style.right = 0;
+                root.Add(m_Clock.Label);
             }
 
             RefreshReady();
@@ -318,15 +331,33 @@ namespace Blocks.Gameplay.Core
                 BecomeReady(playSound: true);
             }
 
-            // The master client starts the next round once everyone in the session is ready.
-            if (!m_Loading && runner != null && runner.IsRunning && runner.IsSharedModeMasterClient && EveryoneReady(runner))
+            UpdateClock();
+
+            // The master client starts the next round once everyone in the session is ready - or a while after the time ran
+            // out, in case someone's machine isn't answering at all.
+            if (!m_Loading && runner != null && runner.IsRunning && runner.IsSharedModeMasterClient
+                && (EveryoneReady(runner) || m_Clock.ExpiredFor(IdleCountdown.GraceSeconds)))
             {
                 m_Loading = true;
-                if (!FusionSessionService.Instance.LoadSceneForEveryone(FusionSessionService.GameplaySceneName))
+                if (!FusionSessionService.Instance.LoadNextRoundForEveryone())
                 {
                     m_Loading = false;
                 }
             }
+        }
+
+        /// <summary>The time limit: started once this player has everything in front of them, and answered for them when it's up.</summary>
+        private void UpdateClock()
+        {
+            bool somethingToAnswer = m_MarketMode
+                ? m_Market == null || m_Market.HasOffers || Time.unscaledTime >= m_GiveUpAt
+                : m_Competitive == null || m_Competitive.Finished;
+            if (somethingToAnswer) m_Clock.Start();
+            m_Clock.Refresh();
+
+            if (!m_Clock.Expired || m_Ready) return;
+            if (m_Market != null) m_Market.TimeUp(); // No Purchase
+            if (!m_Ready) BecomeReady(playSound: false);
         }
 
         private void BecomeReady(bool playSound)

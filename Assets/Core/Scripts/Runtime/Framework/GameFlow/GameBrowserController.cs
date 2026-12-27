@@ -57,7 +57,7 @@ namespace Blocks.Gameplay.Core
         {
             new Column { Header = "GAME", Weight = 2.0f, Value = s => s.SessionName },
             new Column { Header = "GAME TYPE", Weight = 1.3f, Value = s => GameRulesFormat.GameType(s.Rules.GameType) }, // 2026-12-20
-            new Column { Header = "MAP", Weight = 1.7f, Value = s => s.Rules.MapName },
+            new Column { Header = "MAP", Weight = 1.5f, Value = s => GameRulesFormat.MapChoice(s.Rules.MapChoice) }, // who picks the maps, 2026-12-27
             new Column { Header = "PLAYERS", Weight = 0.9f, Value = s => $"{s.PlayerCount}/{s.Rules.MaxPlayers}" },
             new Column { Header = "ROUND", Weight = 0.8f, Value = s => GameRulesFormat.Time(s.Rules.RoundTimeSeconds) },
             new Column { Header = "BONUS", Weight = 0.8f, Value = s => GameRulesFormat.Time(s.Rules.BonusTimeSeconds) },
