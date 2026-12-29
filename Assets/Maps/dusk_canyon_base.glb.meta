@@ -1,0 +1,182 @@
+fileFormatVersion: 2
+guid: 4d9f8034edf598a46bdd27410e895df2
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 804e1ce4c496647cfa3f1a1134187c71, type: 3}
+  _removeEmptyRootObjects: 1
+  _scaleFactor: 1
+  _deduplicateResources: 0
+  _deduplicatedStatistics:
+    meshCountBefore: 0
+    meshCountAfter: 0
+    textureCountBefore: 0
+    textureCountAfter: 0
+  _maximumLod: 300
+  _readWriteEnabled: 1
+  _generateColliders: 0
+  _addColliders: 0
+  _swapUvs: 0
+  _generateLightmapUVs: 0
+  _importBlendShapeNames: 1
+  _blendShapeFrameWeight:
+    _option: 0
+    _multiplier: 1
+  _importNormals: 0
+  _importTangents: 0
+  _importCamera: 2
+  _importAnimations: 2
+  _mecanimHumanoidFlip: 0
+  _addAnimatorComponent: 0
+  _animationLoopTime: 1
+  _animationLoopPose: 0
+  _animationLoopSettingsPerClip: 0
+  _importMaterials: 1
+  _enableGpuInstancing: 0
+  _texturesReadWriteEnabled: 1
+  _generateMipMaps: 1
+  _useSceneNameIdentifier: 1
+  _textureCompression: -50
+  _gltfAsset: '<b>Generator: </b>Total Editor 3
+
+    <b>Version: </b>2.0
+
+    
+
+    <b>Extras:
+    </b>
+
+'
+  optimizeGameObjects: 0
+  materials:
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  textures:
+  - {fileID: 2800000, guid: 9a7f00357ad440844a79142126fa6f82, type: 3}
+  - {fileID: 2800000, guid: faa6030c262f0794fa2b855c364faa34, type: 3}
+  - {fileID: 2800000, guid: f8ed1ffdf25c81942aa42d3c423ec243, type: 3}
+  - {fileID: 2800000, guid: ebba7eeb227afdc46a8f88645ca8e67e, type: 3}
+  - {fileID: 2800000, guid: e8884594753c75b49817a8e17e519af9, type: 3}
+  - {fileID: 2800000, guid: 04dc9e163e0f9af4fa58b856a8dfbe1c, type: 3}
+  - {fileID: 2800000, guid: 30a939de27954d247ab16509bb23e5fe, type: 3}
+  - {fileID: 2800000, guid: c280825dc256e3b4b86446e1a2ad1e35, type: 3}
+  - {fileID: 2800000, guid: cddb61e052c94a544a40a7309cf4724f, type: 3}
+  - {fileID: 2800000, guid: 3cc9681ba1bbc0f46b46604e96268927, type: 3}
+  - {fileID: 2800000, guid: 7acd3b673e6819741b2c6a33168f93c3, type: 3}
+  - {fileID: 2800000, guid: 02dfb56fbb85ec942a5e0d5061cbbc98, type: 3}
+  - {fileID: 2800000, guid: 0c65d74d77d05184aa0b5635fe75d1ef, type: 3}
+  - {fileID: 2800000, guid: 04ff7756cb80977448b6defd814e9a97, type: 3}
+  - {fileID: 2800000, guid: 7f98a75e8e78b534796ffe4231dc2ad1, type: 3}
+  - {fileID: 2800000, guid: 816747a27932db34d8adabf545a920ea, type: 3}
+  - {fileID: 2800000, guid: f0d588510899b514181c1c147874f838, type: 3}
+  - {fileID: 2800000, guid: a1f776ca9ad5ffc4abcdafc221f3a7d0, type: 3}
+  - {fileID: 2800000, guid: fc91e9cba64486548934b914af6db17a, type: 3}
+  - {fileID: 2800000, guid: 720f813724673be4682c9566b9f3b609, type: 3}
+  - {fileID: 2800000, guid: 71397674d4253e844999c2955efb9192, type: 3}
+  hasSceneData: 1
+  hasAnimationData: 0
+  hasMaterialData: 1
+  hasTextureData: 1
+  animations: []
+  _extensions: []
+  _textures:
+  - texture: {fileID: 2800000, guid: 9a7f00357ad440844a79142126fa6f82, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: 9a7f00357ad440844a79142126fa6f82, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: 9a7f00357ad440844a79142126fa6f82, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: faa6030c262f0794fa2b855c364faa34, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: faa6030c262f0794fa2b855c364faa34, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: f8ed1ffdf25c81942aa42d3c423ec243, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: ebba7eeb227afdc46a8f88645ca8e67e, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: e8884594753c75b49817a8e17e519af9, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: 04dc9e163e0f9af4fa58b856a8dfbe1c, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: 30a939de27954d247ab16509bb23e5fe, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: c280825dc256e3b4b86446e1a2ad1e35, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: cddb61e052c94a544a40a7309cf4724f, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: 3cc9681ba1bbc0f46b46604e96268927, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: 7acd3b673e6819741b2c6a33168f93c3, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: 02dfb56fbb85ec942a5e0d5061cbbc98, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: 0c65d74d77d05184aa0b5635fe75d1ef, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: 04ff7756cb80977448b6defd814e9a97, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: 7f98a75e8e78b534796ffe4231dc2ad1, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: 816747a27932db34d8adabf545a920ea, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: f0d588510899b514181c1c147874f838, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: a1f776ca9ad5ffc4abcdafc221f3a7d0, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: fc91e9cba64486548934b914af6db17a, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: 720f813724673be4682c9566b9f3b609, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {fileID: 2800000, guid: 71397674d4253e844999c2955efb9192, type: 3}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  _mainAssetIdentifier: scenes/Scene
+  _importPlugins: []

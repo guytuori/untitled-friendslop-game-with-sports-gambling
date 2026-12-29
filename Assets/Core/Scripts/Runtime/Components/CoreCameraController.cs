@@ -275,6 +275,12 @@ namespace Blocks.Gameplay.Core
             m_CurrentVerticalLookAngle = 0f;
         }
 
+        /// <summary>Turns the camera by <paramref name="degrees"/> on top of what the player does with it (a mine cart going round a corner).</summary>
+        public void TurnLook(float degrees)
+        {
+            m_CurrentHorizontalLookAngle += degrees;
+        }
+
         public void SetLookSensitivity(float sensitivity)
         {
             m_LookSensitivity = sensitivity;

@@ -9,6 +9,9 @@ namespace Blocks.Gameplay.Core
     /// WATER: getting your feet into a Water object (<see cref="WaterVolume"/>) kills you the same way, and you
     /// come back on the safe ground nearest to where you went in.
     ///
+    /// DEATH (2026-12-28): touching a Death object (<see cref="DeathVolume"/>) with any part of your body does the
+    /// same, with the same respawn rules. It's solid, so standing on it never counts as safe ground.
+    ///
     /// DEATH PLANE: falling more than <see cref="DeathPlaneMargin"/> meters below the lowest part of the map
     /// (the map and its challenges, measured once the map is built) kills the player - their health is
     /// emptied, so it's a normal death (death penalty, death counted for wagers, the usual respawn countdown).
@@ -59,6 +62,7 @@ namespace Blocks.Gameplay.Core
 
         private CorePlayerManager m_Player;
         private CoreMovement m_Movement;
+        private CharacterController m_Body;
         private readonly List<SafeSpot> m_History = new List<SafeSpot>(HistorySize);
         private int m_HistoryNext;
         private float m_NextSampleTime;
@@ -97,6 +101,7 @@ namespace Blocks.Gameplay.Core
         {
             if (m_Player == null) m_Player = GetComponent<CorePlayerManager>();
             m_Movement = m_Player != null ? m_Player.CoreMovement : GetComponent<CoreMovement>();
+            m_Body = GetComponent<CharacterController>();
             Local = this;
 
             LocalChallengeTracker.RunStarted += HandleRunStarted;
@@ -118,9 +123,13 @@ namespace Blocks.Gameplay.Core
 
             bool alive = m_Player.PlayerState == null || m_Player.PlayerState.LifeState != PlayerLifeState.Eliminated;
 
+            // Death objects (Set Object Property > Death): any touch. First, so it's never remembered as safe ground.
+            bool touchingDeath = alive && DeathVolume.IsTouching(m_Body);
+            if (touchingDeath && !m_Dying) Kill();
+
             // Remember where the player has safely stood.
             // (Not on a moving platform: it won't be there later.)
-            if (alive && Time.time >= m_NextSampleTime && m_Movement != null && m_Movement.IsGrounded && m_Movement.IsMovementEnabled
+            if (alive && !touchingDeath && Time.time >= m_NextSampleTime && m_Movement != null && m_Movement.IsGrounded && m_Movement.IsMovementEnabled
                 && m_Movement.GroundPlatform == null && !CollapseBlock.LocalPlayerOnOne) // not on things that won't be there later
             {
                 m_NextSampleTime = Time.time + SampleInterval;
@@ -308,6 +317,7 @@ namespace Blocks.Gameplay.Core
                 if (course == null || !course.isActiveAndEnabled) continue;
                 if (!Teleporter.TryGetChallengeSpot(course, true, out Vector3 spot, out Vector3 dir)) continue;
                 if (WaterVolume.All.Count > 0 && WaterVolume.IsInWater(spot + Vector3.up * WaterVolume.DeathDepth)) continue;
+                if (DeathVolume.WouldTouch(spot)) continue;
                 if (RisingWaterManager.IsUnderwaterSoon(spot)) continue;
                 Vector3 d = spot - near;
                 float score = d.x * d.x + d.z * d.z + 0.1f * d.y * d.y;
@@ -395,6 +405,7 @@ namespace Blocks.Gameplay.Core
                     foreach (SafeSpot spot in m_History)
                     {
                         if (WaterVolume.All.Count > 0 && WaterVolume.IsInWater(spot.Position + Vector3.up * WaterVolume.DeathDepth)) continue;
+                        if (DeathVolume.WouldTouch(spot.Position)) continue;
                         if (pass == 0 && IsInsideAnyChallenge(spot.Position)) continue;
                         Vector3 d = spot.Position - target;
                         // Sideways distance matters most (a fall is straight down); height breaks ties.

@@ -10,7 +10,7 @@ namespace Blocks.Gameplay.Core
     /// with the player and camera turned to face it.
     ///
     ///   - Only safe spots count (<see cref="IsSafe"/>): not under or about to be under rising water (Ninja Pirate
-    ///     Tower - RisingWaterManager), not in water (WaterVolume), and not blocked by any map gimmick that registers
+    ///     Tower - RisingWaterManager), not in water (WaterVolume) or on death tiles (DeathVolume), and not blocked by any map gimmick that registers
     ///     a check in <see cref="Hazards"/> (e.g. a future Invasion Mothership one).
     ///   - With no challenge left (all done, or every remaining one unsafe), it goes in front of the end of the
     ///     map's end point instead: one step off its tile (not touching it), preferring the side facing the spawn
@@ -213,11 +213,12 @@ namespace Blocks.Gameplay.Core
             return false;
         }
 
-        /// <summary>True if a player could stand at <paramref name="feet"/>: no rising water there (now or soon), no water, no map hazard.</summary>
+        /// <summary>True if a player could stand at <paramref name="feet"/>: no rising water there (now or soon), no water, no death tiles, no map hazard.</summary>
         public static bool IsSafe(Vector3 feet)
         {
             if (RisingWaterManager.IsUnderwaterSoon(feet)) return false;
             if (WaterVolume.IsInWater(feet + Vector3.up * 0.1f)) return false;
+            if (DeathVolume.WouldTouch(feet)) return false;
             foreach (Func<Vector3, bool> hazard in Hazards)
             {
                 if (hazard != null && hazard(feet)) return false;

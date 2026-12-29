@@ -13,6 +13,7 @@ namespace Blocks.Gameplay.Core
     /// Who gets one (each adds its own with <see cref="Add"/> when it finds its objects):
     ///   - Ninja Pirate Tower's pumps (RisingWaterManager) - only while that pump would still raise the water;
     ///   - the zoo's dinosaurs (Dinosaurs) - the arrow follows them around;
+    ///   - mine carts (MineCarts) - while they stand waiting;
     ///   - the maps' doors and Ninja Pirate Tower's cannons (MapProps) - cannons only while they're ready.
     ///
     /// RANGE AND DRAWN ON TOP (2026-11-20): a marker only shows while this machine's player is within
@@ -181,7 +182,7 @@ namespace Blocks.Gameplay.Core
             CorePlayerManager local = NetworkPlayers.Local;
             if (local == null) return null;
             if (local.PlayerState != null && local.PlayerState.LifeState == PlayerLifeState.Eliminated) return null;
-            if (DinosaurRider.IsLocalPlayerRidingAny) return null;
+            if (DinosaurRider.IsLocalPlayerRidingAny || MineCartRider.IsLocalPlayerRiding) return null;
 
             Vector3 body = local.transform.position + Vector3.up * 0.9f;
             InteractMarker best = null;

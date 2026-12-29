@@ -23,6 +23,11 @@ MonoBehaviour:
     sockets16: 16
     sockets32: 13
     skybox: {fileID: 2100000, guid: 4aa50dda884624f4da98682ed27b7643, type: 2}
+  - id: DuskCanyon
+    prefab: {fileID: 6810788361107312388, guid: f6d27fed14290544fa5d6af630769105, type: 3}
+    sockets16: 20
+    sockets32: 10
+    skybox: {fileID: 0}
   - id: LastStop
     prefab: {fileID: 3715106239626743101, guid: 7e158edeb48278e4e972b9310b370505, type: 3}
     sockets16: 17

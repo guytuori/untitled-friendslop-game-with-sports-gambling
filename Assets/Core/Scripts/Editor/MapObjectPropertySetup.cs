@@ -50,6 +50,8 @@ namespace Blocks.Gameplay.Core
     ///   axis (the old behaviour).
     /// - Energized Rail (2026-12-19): built exactly like Grind Rail, plus an <see cref="EnergizedRail"/> marker -
     ///   grinding it fills stamina instead of burning it (GrindRail2Ability).
+    /// - Death (2026-12-28): the same flat MeshCollider as Regular, plus a <see cref="DeathVolume"/> - touching it
+    ///   kills you, with the same respawn rules as Water.
     /// - Player Spawn Point: no collider, renderer hidden (its original material(s) are saved on the
     ///   object's MapObjectProperty and restored automatically if you switch it to any other property
     ///   later), plus a <see cref="PlayerSpawnPoint"/> marker - GameManager auto-discovers these at
@@ -128,6 +130,9 @@ namespace Blocks.Gameplay.Core
 
         [MenuItem("Friendslop/Set Object Property/Water")]
         private static void SetWater() => ApplyToSelection(MapObjectPropertyType.Water);
+
+        [MenuItem("Friendslop/Set Object Property/Death")]
+        private static void SetDeath() => ApplyToSelection(MapObjectPropertyType.Death);
 
         #endregion
 
@@ -258,6 +263,12 @@ namespace Blocks.Gameplay.Core
                     // No collider - you fall into water. WaterVolume uses the mesh itself as the deadly volume.
                     Undo.AddComponent<WaterVolume>(obj);
                     break;
+
+                case MapObjectPropertyType.Death:
+                    // Solid, unlike water - you land on it, and touching it kills you.
+                    BuildFlatCollider(obj, meshFilter, null);
+                    Undo.AddComponent<DeathVolume>(obj);
+                    break;
             }
 
             tag.PropertyType = type;
@@ -359,6 +370,7 @@ namespace Blocks.Gameplay.Core
             RemoveComponent<PlayerSpawnPoint>(obj);
             RemoveComponent<PlayerEndPoint>(obj);
             RemoveComponent<WaterVolume>(obj);
+            RemoveComponent<DeathVolume>(obj);
             RemoveComponent<ChallengeZoneTrigger>(obj);
 
             foreach (Collider collider in obj.GetComponents<Collider>())

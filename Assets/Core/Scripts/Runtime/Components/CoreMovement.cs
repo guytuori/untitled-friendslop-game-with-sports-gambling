@@ -311,7 +311,7 @@ namespace Blocks.Gameplay.Core
         /// </summary>
         public bool IsGliding { get; private set; }
 
-        /// <summary>Riding a zoo dinosaur (DinosaurRider, 2026-11-08). Counts as a movement ability, like a rail or pole.</summary>
+        /// <summary>Riding a zoo dinosaur (DinosaurRider, 2026-11-08) or a mine cart (MineCartRider, 2026-12-28). Counts as a movement ability, like a rail or pole.</summary>
         public bool IsRiding { get; private set; }
         public bool IsClimbing { get; private set; }
         public bool IsPoleGrabbing { get; private set; }
@@ -793,6 +793,7 @@ namespace Blocks.Gameplay.Core
             // A glide stops dead too, and a dinosaur ride ends (2026-11-08).
             if (TryGetComponent(out GlideAbility glide)) glide.Cancel();
             if (TryGetComponent(out DinosaurRider rider)) rider.Cancel();
+            if (TryGetComponent(out MineCartRider cartRider)) cartRider.Cancel(); // 2026-12-28
 
             // And whatever the player was holding on to lets go (2026-12-01 - a death on a climbing wall left the player
             // stuck in the climb after respawning): walls, rails, poles, bars, beams. Each lets go properly (its own state,

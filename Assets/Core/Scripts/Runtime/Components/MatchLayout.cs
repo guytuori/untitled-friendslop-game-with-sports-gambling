@@ -75,6 +75,8 @@ namespace Blocks.Gameplay.Core
         [Networked, Capacity(MaxDinosaurs)] private NetworkArray<DinosaurNetState> NetDinosaurs => default;
         private float m_NextDinosaurSend;
 
+        [Networked, Capacity(MineCarts.Max)] private NetworkArray<MineCartNetState> NetMineCarts => default;
+
         private GameObject m_MapInstance;
         private string m_MapInstanceId;
         private Material m_DefaultSkybox;
@@ -159,6 +161,52 @@ namespace Blocks.Gameplay.Core
             {
                 if (all[i] != null) NetDinosaurs.Set(i, all[i].CaptureState());
             }
+        }
+
+        #endregion
+
+        #region Mine carts
+
+        /// <summary>What the master last said about mine cart <paramref name="index"/> (MineCarts.All).</summary>
+        public bool TryGetMineCart(int index, out MineCartNetState state)
+        {
+            state = default;
+            if (!IsSpawned || index < 0 || index >= MineCarts.Max) return false;
+            state = NetMineCarts[index];
+            return state.Valid;
+        }
+
+        /// <summary>Master client only.</summary>
+        internal void SetMineCart(int index, MineCartNetState state)
+        {
+            if (IsSpawned && IsOwner && index >= 0 && index < MineCarts.Max) NetMineCarts.Set(index, state);
+        }
+
+        /// <summary><paramref name="player"/> pressed Interact by mine cart <paramref name="cart"/>.</summary>
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        public void RPC_BoardMineCart(int cart, int player)
+        {
+            MineCart c = MineCarts.Get(cart);
+            if (c != null) c.HandleBoard(player);
+        }
+
+        /// <summary>
+        /// The rider of <paramref name="cart"/> holds <paramref name="choice"/> (MineCartTracks.Choice) for junction
+        /// <paramref name="junction"/> of ride <paramref name="ride"/>: decided (1), or still on the way there (0).
+        /// </summary>
+        [Rpc(RpcSources.All, RpcTargets.All)]
+        public void RPC_MineCartChoice(int cart, int ride, int junction, byte choice, byte decided)
+        {
+            MineCart c = MineCarts.Get(cart);
+            if (c != null) c.HandleChoice(ride, junction, (MineCartTracks.Choice)choice, decided != 0);
+        }
+
+        /// <summary>The rider got out after deciding <paramref name="junctions"/> junctions; the cart goes on by itself.</summary>
+        [Rpc(RpcSources.All, RpcTargets.All)]
+        public void RPC_LeaveMineCart(int cart, int ride, int junctions)
+        {
+            MineCart c = MineCarts.Get(cart);
+            if (c != null) c.HandleLeave(ride, junctions);
         }
 
         #endregion

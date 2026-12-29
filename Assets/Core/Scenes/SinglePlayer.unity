@@ -267,7 +267,7 @@ MonoBehaviour:
     thumbnail: {fileID: 2800000, guid: 3f647c0720a2dc749aaf981f745fb852, type: 3}
     flavorText: During the day this canyon is sweltering, but at night it becomes
       frigid.  Look for secrets deep in the cave structure!
-    mapPrefab: 
+    mapPrefab: DuskCanyon
   - displayName: Sea Base
     thumbnail: {fileID: 2800000, guid: 1c1bb80c414d38243987057f1380d27d, type: 3}
     flavorText: A research base in the middle of the ocean.  The raging storm makes
