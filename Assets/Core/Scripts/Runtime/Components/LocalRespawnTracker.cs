@@ -10,7 +10,7 @@ namespace Blocks.Gameplay.Core
     /// come back on the safe ground nearest to where you went in.
     ///
     /// DEATH (2026-12-28): touching a Death object (<see cref="DeathVolume"/>) with any part of your body does the
-    /// same, with the same respawn rules. It's solid, so standing on it never counts as safe ground.
+    /// same, with the same respawn rules. (Not solid since 2026-12-29, so there's no standing on it.)
     ///
     /// DEATH PLANE: falling more than <see cref="DeathPlaneMargin"/> meters below the lowest part of the map
     /// (the map and its challenges, measured once the map is built) kills the player - their health is
@@ -63,6 +63,7 @@ namespace Blocks.Gameplay.Core
         private CorePlayerManager m_Player;
         private CoreMovement m_Movement;
         private CharacterController m_Body;
+        private Vector3? m_LastFeet; // last frame's
         private readonly List<SafeSpot> m_History = new List<SafeSpot>(HistorySize);
         private int m_HistoryNext;
         private float m_NextSampleTime;
@@ -124,7 +125,9 @@ namespace Blocks.Gameplay.Core
             bool alive = m_Player.PlayerState == null || m_Player.PlayerState.LifeState != PlayerLifeState.Eliminated;
 
             // Death objects (Set Object Property > Death): any touch. First, so it's never remembered as safe ground.
-            bool touchingDeath = alive && DeathVolume.IsTouching(m_Body);
+            Vector3 feet = m_Body != null ? DeathVolume.FeetOf(m_Body) : transform.position;
+            bool touchingDeath = alive && DeathVolume.IsTouching(m_Body, m_LastFeet ?? feet);
+            m_LastFeet = feet;
             if (touchingDeath && !m_Dying) Kill();
 
             // Remember where the player has safely stood.

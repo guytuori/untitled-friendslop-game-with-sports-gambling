@@ -21,7 +21,7 @@ MonoBehaviour:
   - id: DinosaurZoo
     prefab: {fileID: 5870600805053538376, guid: 1a5166b95eea03f45b040907cdf1ac9a, type: 3}
     sockets16: 16
-    sockets32: 13
+    sockets32: 12
     skybox: {fileID: 2100000, guid: 4aa50dda884624f4da98682ed27b7643, type: 2}
   - id: DuskCanyon
     prefab: {fileID: 6810788361107312388, guid: f6d27fed14290544fa5d6af630769105, type: 3}

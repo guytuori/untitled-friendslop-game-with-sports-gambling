@@ -50,8 +50,8 @@ namespace Blocks.Gameplay.Core
     ///   axis (the old behaviour).
     /// - Energized Rail (2026-12-19): built exactly like Grind Rail, plus an <see cref="EnergizedRail"/> marker -
     ///   grinding it fills stamina instead of burning it (GrindRail2Ability).
-    /// - Death (2026-12-28): the same flat MeshCollider as Regular, plus a <see cref="DeathVolume"/> - touching it
-    ///   kills you, with the same respawn rules as Water.
+    /// - Death (2026-12-28): no collider (since 2026-12-29), just a <see cref="DeathVolume"/> - touching it kills you at
+    ///   once, with the same respawn rules as Water.
     /// - Player Spawn Point: no collider, renderer hidden (its original material(s) are saved on the
     ///   object's MapObjectProperty and restored automatically if you switch it to any other property
     ///   later), plus a <see cref="PlayerSpawnPoint"/> marker - GameManager auto-discovers these at
@@ -265,8 +265,7 @@ namespace Blocks.Gameplay.Core
                     break;
 
                 case MapObjectPropertyType.Death:
-                    // Solid, unlike water - you land on it, and touching it kills you.
-                    BuildFlatCollider(obj, meshFilter, null);
+                    // No collider - you fall into it. DeathVolume uses the mesh itself as the deadly volume.
                     Undo.AddComponent<DeathVolume>(obj);
                     break;
             }

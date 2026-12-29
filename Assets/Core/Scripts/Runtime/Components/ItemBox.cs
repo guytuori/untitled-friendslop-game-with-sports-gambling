@@ -69,9 +69,12 @@ namespace Blocks.Gameplay.Core
             }
         }
 
-        /// <summary>Builds the box. Called once by ItemManager.</summary>
+        /// <summary>Builds the box. Called by ItemManager when it finds it (again after Practice Challenges' Change Challenge).</summary>
         internal void Init(int index, GameObject model, float size)
         {
+            if (m_Pivot != null) Destroy(m_Pivot.gameObject);
+            m_AnimStart = -1f;
+            PendingUntil = -1f;
             Index = index;
             m_LocalCenter = transform.InverseTransformPoint(FindCenter(transform.position));
             m_Phase = index * 0.37f;

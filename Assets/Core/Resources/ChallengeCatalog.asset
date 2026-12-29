@@ -165,6 +165,14 @@ MonoBehaviour:
     size: 16
     prefab: {fileID: 7838818391180207519, guid: eb42b0187066675419b117dcb42deb55, type: 3}
     thumbnail: {fileID: 2800000, guid: adc8b4308a206f6468cd9ad4c8175804, type: 3}
+  - id: Challenge_16_39
+    size: 16
+    prefab: {fileID: 7838818391180207519, guid: 071782f6dad34bc4b84d5f42333f2214, type: 3}
+    thumbnail: {fileID: 2800000, guid: 44dc83544bd6a2a40b731145fa9de273, type: 3}
+  - id: Challenge_16_40
+    size: 16
+    prefab: {fileID: 7838818391180207519, guid: 137ddb9ef7d77c24e8cf5ee4ffa36d79, type: 3}
+    thumbnail: {fileID: 2800000, guid: 8edb677f1347aa747b2ef8df29d10787, type: 3}
   - id: Challenge_32_01
     size: 32
     prefab: {fileID: 4009937417778457704, guid: 1706642b7dbf80a47913948eea8c7b85, type: 3}
@@ -253,6 +261,10 @@ MonoBehaviour:
     size: 32
     prefab: {fileID: 6102131021854045364, guid: c13d48752c9c267489f1da2f6a56e24d, type: 3}
     thumbnail: {fileID: 2800000, guid: fc86f99bd9c6b014ba356867a8cc3f52, type: 3}
+  - id: Challenge_32_23
+    size: 32
+    prefab: {fileID: 6102131021854045364, guid: 123aabdd54784624a95a8a509bf492e1, type: 3}
+    thumbnail: {fileID: 2800000, guid: 9388be24435468d44adad0a95d356cb1, type: 3}
   practice16: {fileID: 7995870167889056463, guid: 69a3b2a870c642f4b8a5a12d17563556, type: 3}
   practice32: {fileID: 915372512405286612, guid: d87f519ff8386404e86f17c21c89662b, type: 3}
   startFlag16: {fileID: 8771091787928289351, guid: deb11ee73035f3444b6a10c93b99a763, type: 3}

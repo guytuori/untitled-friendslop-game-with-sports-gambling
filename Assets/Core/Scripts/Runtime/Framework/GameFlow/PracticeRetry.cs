@@ -33,6 +33,7 @@ namespace Blocks.Gameplay.Core
             }
 
             if (PickupManager.Instance != null) PickupManager.Instance.RescanForPractice();
+            if (ItemManager.Instance != null) ItemManager.Instance.RescanForPractice();
             return Run();
         }
 
@@ -50,8 +51,10 @@ namespace Blocks.Gameplay.Core
             // The course: challenges claimable again, every pickup back.
             if (ChallengeManager.Instance != null) ChallengeManager.Instance.ResetForPracticeRetry();
             if (PickupManager.Instance != null) PickupManager.Instance.ResetForPracticeRetry();
+            if (ItemManager.Instance != null) ItemManager.Instance.ResetForPracticeRetry(); // item boxes back (2026-12-29)
             CollapseBlock.ResetAll(); // collapse blocks back (2026-11-13)
             MontyHall.ResetAll(); // doors shut, goats back, a new good door (2026-12-25)
+            MineCarts.ResetAll(); // mine carts back where they started (2026-12-29)
 
             // The player.
             var score = player.GetComponent<PlayerScore>();

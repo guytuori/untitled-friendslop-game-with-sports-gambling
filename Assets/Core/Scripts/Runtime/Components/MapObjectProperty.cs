@@ -54,7 +54,7 @@ namespace Blocks.Gameplay.Core
         /// <summary>An energized rail - a <see cref="GrindRail"/> built the same way as GrindRail, plus an <see cref="EnergizedRail"/> marker: grinding it fills stamina instead of burning it (GrindRail2Ability). Added last so existing values keep their numbers.</summary>
         EnergizedRail,
 
-        /// <summary>Death - see <see cref="DeathVolume"/>. Solid (an ordinary flat MeshCollider), and touching it anywhere kills you; you respawn by the same rules as from Water. Added last so existing values keep their numbers.</summary>
+        /// <summary>Death - see <see cref="DeathVolume"/>. No collider (you fall in), and touching it with any part of your body kills you at once; you respawn by the same rules as from Water. Added last so existing values keep their numbers.</summary>
         Death
     }
 

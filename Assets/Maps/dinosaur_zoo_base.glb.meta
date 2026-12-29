@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 9c46f8a3ce2cd4a4583d8f21cdf48b7d
+guid: 05093d116703e2a418aa89225c96b0ff
 ScriptedImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -78,7 +78,6 @@ ScriptedImporter:
   - {instanceID: 0}
   - {instanceID: 0}
   - {instanceID: 0}
-  - {instanceID: 0}
   textures:
   - {fileID: 2800000, guid: 70683ea7055834b4bb736a75c06d3962, type: 3}
   - {fileID: 2800000, guid: 6c1cb3d5e741c594d90ea02ee353ba02, type: 3}
@@ -101,7 +100,6 @@ ScriptedImporter:
   - {fileID: 2800000, guid: fc91e9cba64486548934b914af6db17a, type: 3}
   - {fileID: 2800000, guid: 228010f43f9580b4ca43665d28da826a, type: 3}
   - {fileID: 2800000, guid: 5b4f538be23a4804a8de8526ea639c72, type: 3}
-  - {fileID: 2800000, guid: 471aa236b4f10ad46b73b386a081523f, type: 3}
   - {fileID: 2800000, guid: 103e12204fa3a8c4d8d4927e1c67f5b6, type: 3}
   - {fileID: 2800000, guid: e8ff2b198c37d7f40a20f998a1fc7849, type: 3}
   - {fileID: 2800000, guid: a1f776ca9ad5ffc4abcdafc221f3a7d0, type: 3}
@@ -176,9 +174,6 @@ ScriptedImporter:
     shouldBeLinear: 0
     shouldBeNormalMap: 0
   - texture: {fileID: 2800000, guid: 5b4f538be23a4804a8de8526ea639c72, type: 3}
-    shouldBeLinear: 0
-    shouldBeNormalMap: 0
-  - texture: {fileID: 2800000, guid: 471aa236b4f10ad46b73b386a081523f, type: 3}
     shouldBeLinear: 0
     shouldBeNormalMap: 0
   - texture: {fileID: 2800000, guid: 103e12204fa3a8c4d8d4927e1c67f5b6, type: 3}

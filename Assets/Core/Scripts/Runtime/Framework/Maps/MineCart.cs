@@ -27,7 +27,10 @@ namespace Blocks.Gameplay.Core
     /// <summary>
     /// A mine cart (2026-12-28). Any object in a map named mine_cart... that stands at an end of the rails becomes one
     /// (<see cref="MineCarts"/>) - nothing to set up. Interact gets in and it sets off at twice run speed, along the rails to
-    /// the next end, where it throws its rider out (<see cref="MineCartRider"/>). It stays there; the next rider takes it back.
+    /// the next end, where it throws its rider out (<see cref="MineCartRider"/>). A map's cart stays there; the next rider takes it back.
+    ///
+    /// IN A CHALLENGE (2026-12-29) a cart goes back to where it started once nobody has been riding it for
+    /// <see cref="ResetSeconds"/>, or as soon as there's nobody left in the challenge (they died, finished or left).
     ///
     /// JUNCTIONS: holding left or right as the cart's nose reaches the tile turns it that way, if there are rails that way.
     /// Holding nothing, or with nobody in it: straight on, else right, else left. Left and right are the cart's, not the camera's.
@@ -67,8 +70,18 @@ namespace Blocks.Gameplay.Core
 
         public const int MaxJunctions = 32;
 
+        /// <summary>A challenge's cart goes back to its start this long (seconds) after its last rider got out...</summary>
+        private const float ResetSeconds = 3f;
+
+        /// <summary>... or this long after, if there's nobody left in the challenge.</summary>
+        private const float EmptyResetSeconds = 0.5f;
+
         private int m_Index;
-        private Transform m_Map;
+        private Transform m_Map; // what the rails are in: the map, or a challenge
+        private ChallengeCourse m_Course; // the challenge it's in, or null
+        private bool m_ResetsHome;
+        private int m_Home;
+        private float m_UnusedSince = -1f;
         private MineCartTracks m_Tracks;
 
         // The ride (or, between rides, standing at m_End).
@@ -134,9 +147,15 @@ namespace Blocks.Gameplay.Core
         // Setting up
         // =====================================================================================
 
-        /// <summary>Makes this object a mine cart standing at end <paramref name="end"/>. False if it has nothing to show.</summary>
-        internal bool Setup(int index, Transform map, MineCartTracks tracks, int end)
+        /// <summary>
+        /// Makes this object a mine cart standing at end <paramref name="end"/>. <paramref name="resetsHome"/>: it's part of a
+        /// challenge (<paramref name="course"/>) and goes back there after use. False if it has nothing to show.
+        /// </summary>
+        internal bool Setup(int index, Transform map, MineCartTracks tracks, int end, bool resetsHome = false, ChallengeCourse course = null)
         {
+            m_ResetsHome = resetsHome;
+            m_Course = course;
+            m_Home = end;
             m_Index = index;
             m_Map = map;
             m_Tracks = tracks;
@@ -235,11 +254,13 @@ namespace Blocks.Gameplay.Core
         internal void Step(double now, float deltaTime)
         {
             FollowMaster();
+            if (m_ResetsHome && MineCarts.IsMaster) CheckReset();
 
             if (!m_Moving && m_Route == null)
             {
                 EndPose(m_End, out Vector3 at, out Quaternion facing);
                 Place(at, facing, true);
+                LettingThrough();
                 return;
             }
 
@@ -305,12 +326,8 @@ namespace Blocks.Gameplay.Core
                 if (state.Moving) BeginRide(state);
                 else
                 {
-                    // Joined late, or missed the whole ride.
-                    m_End = ValidEnd(state.End);
-                    m_Moving = false;
-                    m_Rider = 0;
-                    m_Route = null;
-                    m_Snap = true;
+                    // Sent back to its start, or we joined late or missed the whole ride.
+                    StandAt(ValidEnd(state.End));
                 }
                 return;
             }
@@ -372,6 +389,67 @@ namespace Blocks.Gameplay.Core
                     motor.ApplyExternalForce(Rotation * Vector3.right * 8f, ForceMode.Impulse);
                 }
             }
+        }
+
+        // =====================================================================================
+        // Back to the start (challenges)
+        // =====================================================================================
+
+        /// <summary>Master: nobody's using it any more, and it isn't where it started.</summary>
+        private void CheckReset()
+        {
+            bool atHome = !m_Moving && m_End == m_Home;
+            bool ridden = m_Moving && RiderIsHere && m_ArrivedAt < 0f;
+            if (atHome || ridden)
+            {
+                m_UnusedSince = -1f;
+                return;
+            }
+            if (m_UnusedSince < 0f) m_UnusedSince = Time.time;
+            float unused = Time.time - m_UnusedSince;
+            if (unused >= ResetSeconds || (unused >= EmptyResetSeconds && !AnyoneInChallenge())) ResetHome();
+        }
+
+        private bool AnyoneInChallenge()
+        {
+            if (m_Course == null) return true; // can't tell: the longer wait decides
+            foreach (CorePlayerManager player in NetworkPlayers.All)
+            {
+                if (player == null || (player.PlayerState != null && player.PlayerState.LifeState == PlayerLifeState.Eliminated)) continue;
+                if (m_Course.Contains(player.transform.position, 0.2f)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Master: back to where it started, for everyone (a new ride number that isn't moving).</summary>
+        internal void ResetHome()
+        {
+            if (!MineCarts.IsMaster || (!m_Moving && m_End == m_Home)) return;
+            m_Ride++;
+            for (int i = 0; i < MaxJunctions; i++) m_Decided[i] = MineCartTracks.Choice.Unknown;
+            StandAt(m_Home);
+            m_UnusedSince = -1f;
+            Publish();
+        }
+
+        /// <summary>Puts it at an end, there and then, whatever it was doing.</summary>
+        private void StandAt(int end)
+        {
+            m_End = end;
+            m_Moving = false;
+            m_Rider = 0;
+            FinishRide();
+            m_Snap = true;
+
+            // Our player was still in it (their clock a little behind): out, where they are. And if it now stands on top of them,
+            // they can walk out of it.
+            CorePlayerManager local = NetworkPlayers.Local;
+            MineCartRider rider = MineCartRider.Local;
+            if (rider != null && rider.Cart == this) rider.Cancel();
+            if (local == null) return;
+            EndPose(end, out Vector3 position, out _);
+            Vector3 apart = local.transform.position - position;
+            if (new Vector2(apart.x, apart.z).magnitude < HalfLength + 0.5f && Mathf.Abs(apart.y) < 2.5f) LetThrough(local);
         }
 
         private void FinishRide()
@@ -567,6 +645,17 @@ namespace Blocks.Gameplay.Core
             IgnorePlayer(m_LetThrough, true);
         }
 
+        /// <summary>Is a player still being let through? Stops once their time is up and they're clear of the cart.</summary>
+        private bool LettingThrough()
+        {
+            if (m_LetThrough == null) return false;
+            Vector3 p = Quaternion.Inverse(Rotation) * (m_LetThrough.transform.position - Position);
+            bool clear = Mathf.Abs(p.z) > HalfLength + m_LetThrough.radius || Mathf.Abs(p.x) > m_Size.z * 0.5f + m_LetThrough.radius || p.y > RimHeight || p.y < -m_LetThrough.height;
+            if (Time.time < m_LetThroughUntil || (!clear && Time.time < m_LetThroughUntil + 1.5f)) return true;
+            StopLettingThrough();
+            return false;
+        }
+
         private void StopLettingThrough()
         {
             if (m_LetThrough != null) IgnorePlayer(m_LetThrough, false);
@@ -594,11 +683,7 @@ namespace Blocks.Gameplay.Core
             float reachAlong = HalfLength + body.radius + body.skinWidth, reachAcross = m_Size.z * 0.5f + body.radius + body.skinWidth;
             bool touching = Mathf.Abs(p.z) < reachAlong && Mathf.Abs(p.x) < reachAcross && p.y < RimHeight - 0.1f && p.y > -body.height;
 
-            if (m_LetThrough != null)
-            {
-                if (Time.time < m_LetThroughUntil || touching && Time.time < m_LetThroughUntil + 1.5f) return;
-                StopLettingThrough();
-            }
+            if (LettingThrough()) return;
             if (!touching || arrived || !m_Moving || IsInside(feet) || motor.MovementAbilityActive()) return;
             if (local.PlayerState != null && local.PlayerState.LifeState == PlayerLifeState.Eliminated) return;
 

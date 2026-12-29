@@ -421,6 +421,7 @@ namespace Blocks.Gameplay.Core
             for (int i = 0; i < count; i++) NetPicks.Set(i, picks[i]);
             NetSocketCount = count;
             NetMapPrefab = mapId;
+            for (int i = 0; i < MineCarts.Max; i++) NetMineCarts.Set(i, default); // other carts now
 
             m_Built = false;
             Build();

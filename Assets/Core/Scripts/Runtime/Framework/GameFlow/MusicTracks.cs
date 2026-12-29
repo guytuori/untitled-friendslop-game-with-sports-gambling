@@ -52,6 +52,7 @@ namespace Blocks.Gameplay.Core
                 case "Airship": return "Airship_Descent";
                 case "DinosaurZoo": return "Dinosaur_Country";
                 case "NinjaPirateTower": return "Of_Ninjas_and_Pirates";
+                case "DuskCanyon": return "Red_Rock_Rock";
                 case "LastStop": return "Last_Stop";
                 case "SeaBase": return "Twenty_Thousand_Centimeters_Over_the_Sea"; // the map isn't built yet
                 default: return null;

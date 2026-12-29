@@ -13,8 +13,8 @@ namespace Blocks.Gameplay.Core
     /// everyone and comes back <see cref="ItemCatalog.BoxRespawnSeconds"/> (30 s since 2026-11-24) later, so camping a box
     /// isn't worth it.
     ///
-    /// Respects the Items rule from the Host Game screen - with Items Off the markers stay empty. Never in
-    /// Practice Challenges.
+    /// Respects the Items rule from the Host Game screen - with Items Off the markers stay empty. In practice too since
+    /// 2026-12-29 (the item menu already gives any item there), so players can learn where the boxes are.
     ///
     /// Networking (Photon Fusion, Shared mode): a master-client scene singleton like PickupManager. Every
     /// machine finds the same markers in the same (hierarchy) order, so a box is just an index. The player's
@@ -72,8 +72,8 @@ namespace Blocks.Gameplay.Core
         /// <summary>Item boxes in this map (0 until it's built, or with Items off).</summary>
         public int BoxCount => m_Boxes.Count;
 
-        /// <summary>Items are in play this game (the Items rule, and not Practice Challenges).</summary>
-        public static bool ItemsEnabled => !PracticeMode.IsActive && MatchRules.Get(null).ItemsEnabled;
+        /// <summary>Items are in play this game (the Items rule; always in practice).</summary>
+        public static bool ItemsEnabled => PracticeMode.IsActive || MatchRules.Get(null).ItemsEnabled;
 
         #region Lifecycle
 
@@ -177,6 +177,28 @@ namespace Blocks.Gameplay.Core
 
         #endregion
 
+        #region Practice
+
+        /// <summary>Practice Challenges' quick Retry (the practice player is the master client): every box is back.</summary>
+        public void ResetForPracticeRetry()
+        {
+            if (!IsSpawned || !IsOwner) return;
+            for (int word = 0; word < BitWords; word++) NetTaken.Set(word, 0);
+            m_RespawnAt.Clear();
+        }
+
+        /// <summary>Practice Challenges' Change Challenge: the challenge was swapped in place - forget the old boxes and find the new ones.</summary>
+        public void RescanForPractice()
+        {
+            if (!IsSpawned || !IsOwner) return;
+            ResetForPracticeRetry();
+            m_Boxes.Clear();
+            m_Registered = false;
+            TryRegister();
+        }
+
+        #endregion
+
         #region Opening boxes
 
         private void CheckLocalPlayerTouch()
@@ -259,6 +281,7 @@ namespace Blocks.Gameplay.Core
         /// </summary>
         private bool RollHyperMode()
         {
+            if (PracticeMode.IsActive) return false; // no round clock and no target to come back from
             RoundTimer round = RoundTimer.Instance;
             if (round == null || !round.IsPlaying) return false;
 
