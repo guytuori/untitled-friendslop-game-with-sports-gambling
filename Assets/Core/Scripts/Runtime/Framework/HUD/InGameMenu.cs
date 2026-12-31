@@ -177,7 +177,7 @@ namespace Blocks.Gameplay.Core
             CoreInputHandler.MenuPressed -= HandleMenuPressed;
             PracticeMode.ChallengeFinished -= ShowFinished;
             ReplayGhosts.RecordReady -= AskSaveGhost;
-            if (m_GhostAsking) ReplayGhosts.DiscardPending();
+            if (ReplayGhosts.HasPending) ReplayGhosts.SavePending(); // left without an answer: keep it, the best time is in it (2026-12-31)
             if (s_Instance == this) s_Instance = null;
             SettingsOverlay.Closed -= HandleSettingsClosed;
             if (IsOpen)
@@ -770,6 +770,12 @@ namespace Blocks.Gameplay.Core
             m_Overlay.Add(m_GhostPanel);
 
             m_GhostSurePanel = MakePanel("Are you sure?");
+            var warning = new Label("Your new best time won't be kept without it."); // it lives in the ghost file (2026-12-31)
+            warning.style.color = new Color(1f, 0.85f, 0.35f);
+            warning.style.fontSize = 18;
+            warning.style.marginBottom = 12;
+            warning.style.unityTextAlign = TextAnchor.MiddleCenter;
+            m_GhostSurePanel.Add(warning);
             var sureRow = new VisualElement();
             sureRow.style.flexDirection = FlexDirection.Row;
             sureRow.style.justifyContent = Justify.Center;
@@ -790,7 +796,7 @@ namespace Blocks.Gameplay.Core
             if (!ReplayGhosts.HasPending || m_GhostPanel == null) return;
             if (m_Leaving)
             {
-                ReplayGhosts.DiscardPending();
+                ReplayGhosts.SavePending(); // can't ask any more: keep it, the best time is in it
                 return;
             }
             if (SettingsOverlay.IsOpen) { m_GhostQuestionPending = true; return; } // asked once the settings screen closes

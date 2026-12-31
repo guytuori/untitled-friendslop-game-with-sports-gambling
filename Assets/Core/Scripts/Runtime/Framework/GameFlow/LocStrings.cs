@@ -489,6 +489,10 @@ namespace Blocks.Gameplay.Core
             ["Do Not Save"] = new[] { "No guardar", "Non salvare", "Ne pas enregistrer", "Nicht speichern", "Não salvar" },
             ["Save the Replay Ghost"] = new[] { "Guardar el fantasma", "Salva il fantasma", "Enregistrer le fantôme", "Replay-Geist speichern", "Salvar o fantasma" },
             ["Show Replay Ghost"] = new[] { "Mostrar fantasma de repetición", "Mostra fantasma del replay", "Afficher le fantôme du replay", "Replay-Geist anzeigen", "Mostrar fantasma do replay" },
+            // Staff ghosts (2026-12-31)
+            ["Show Staff Ghost"] = new[] { "Mostrar fantasma del equipo", "Mostra fantasma dello staff", "Afficher le fantôme du staff", "Staff-Geist anzeigen", "Mostrar fantasma da equipe" },
+            ["Staff Ghost Time: {0}"] = new[] { "Tiempo del fantasma del equipo: {0}", "Tempo del fantasma dello staff: {0}", "Temps du fantôme du staff : {0}", "Zeit des Staff-Geists: {0}", "Tempo do fantasma da equipe: {0}" },
+            ["Your new best time won't be kept without it."] = new[] { "Sin él, tu nuevo mejor tiempo no se guardará.", "Senza, il tuo nuovo miglior tempo non verrà salvato.", "Sans lui, ton nouveau meilleur temps ne sera pas gardé.", "Ohne ihn wird deine neue Bestzeit nicht gespeichert.", "Sem ele, seu novo melhor tempo não será salvo." },
             // Game Results: where the points came from, and the map props (2026-12-11). ★ = points (drawn as the star).
             ["TOTAL SCORE"] = new[] { "PUNTUACIÓN TOTAL", "PUNTEGGIO TOTALE", "SCORE TOTAL", "GESAMTPUNKTE", "PONTUAÇÃO TOTAL" },
             ["★ FROM CHALLENGES"] = new[] { "★ DE DESAFÍOS", "★ DALLE SFIDE", "★ DES DÉFIS", "★ AUS HERAUSFORDERUNGEN", "★ DE DESAFIOS" },

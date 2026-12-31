@@ -35,7 +35,7 @@ Twenty_Thousand_Centimeters_Over_the_Sea.mp3
 loop point: 25.870s
 
 10 - Red Rock Rock
-Red_Rock_Rock.mp3 //not implemented yet
+Red_Rock_Rock.mp3
 loop point: 21.903s
 
 11 - Invasion Mothership

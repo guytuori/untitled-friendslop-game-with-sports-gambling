@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8880593f3694c84dbadf9e761502ef9, type: 3}
+  m_Name: StaffGhostCatalog
+  m_EditorClassIdentifier: Blocks.Gameplay.Core::Blocks.Gameplay.Core.StaffGhostCatalog
+  ghosts:
+  - challengeId: Challenge_16_01
+    file: {fileID: 2811297602134710623, guid: 30873f2974130cb48a025aa995247999, type: 3}
+  - challengeId: Challenge_16_02
+    file: {fileID: 2811297602134710623, guid: 08bbc7546177ff64d85445eed8f503ff, type: 3}
+  - challengeId: Challenge_16_07
+    file: {fileID: 2811297602134710623, guid: 7bb225184ce0e3840b5230425412cb4c, type: 3}
+  - challengeId: Challenge_16_10
+    file: {fileID: 2811297602134710623, guid: f0de2b3daf8356345bcad6c4c866f15b, type: 3}
+  - challengeId: Challenge_16_18
+    file: {fileID: 2811297602134710623, guid: 81f7567969fc1114bb1138336947bac4, type: 3}
+  - challengeId: Challenge_16_26
+    file: {fileID: 2811297602134710623, guid: 066a9948a700a4845b4f7b1777e9253a, type: 3}
+  - challengeId: Challenge_16_33
+    file: {fileID: 2811297602134710623, guid: ee6c02b235380694784227b2628cfc5e, type: 3}
+  - challengeId: Challenge_16_34
+    file: {fileID: 2811297602134710623, guid: 3db29ab06e1eefc48922602ed31ea2bd, type: 3}
+  - challengeId: Challenge_16_35
+    file: {fileID: 2811297602134710623, guid: b07bdcc7edc43d047a0cd6b76f34db7e, type: 3}
+  - challengeId: Challenge_16_36
+    file: {fileID: 2811297602134710623, guid: d4b5a4bdb98975c48a7048f4421df0b9, type: 3}
+  - challengeId: Challenge_16_37
+    file: {fileID: 2811297602134710623, guid: b3663d517af7c204cae67786acdd68d4, type: 3}
+  - challengeId: Challenge_16_38
+    file: {fileID: 2811297602134710623, guid: b829413b4cbb8b04e87d7237d021cde9, type: 3}
+  - challengeId: Challenge_16_39
+    file: {fileID: 2811297602134710623, guid: 6be2446ee40a1fe47859cb87135a8de9, type: 3}
+  - challengeId: Challenge_16_40
+    file: {fileID: 2811297602134710623, guid: 3d466a499d61f264286baf5ab2c5f6cf, type: 3}
+  - challengeId: Challenge_32_03
+    file: {fileID: 2811297602134710623, guid: 5bf238281cade884ca114586f5d287b2, type: 3}
+  - challengeId: Challenge_32_12
+    file: {fileID: 2811297602134710623, guid: 6dfb271be9ab14247a603e6d9ffb8ca3, type: 3}
+  - challengeId: Challenge_32_21
+    file: {fileID: 2811297602134710623, guid: 53cc7ba22c6578148a379a7aa2fe41c7, type: 3}
+  - challengeId: Challenge_32_22
+    file: {fileID: 2811297602134710623, guid: f57e37d67306f5a4998722296c5900c6, type: 3}
+  - challengeId: Challenge_32_23
+    file: {fileID: 2811297602134710623, guid: 76be8b3402f7248419d1f1fe83949f98, type: 3}

@@ -26,9 +26,14 @@ namespace Blocks.Gameplay.Core
     /// through the challenge's start flag (LocalChallengeTracker), runs to the hundredth, and stops at Challenge
     /// Complete (the end flag). Leaving the challenge without completing it (dying, out the side or back out
     /// the start) puts it back to 0:00.00 until they go through the start again. A completed run is checked
-    /// against the player's best time for that challenge (<see cref="BestTime"/>, saved on this computer): a
-    /// new record plays the "new_record" voice clip, otherwise "complete". Practice Map's stopwatch still just
-    /// counts whole seconds from arrival.
+    /// against the player's best time for that challenge (<see cref="BestTime"/>): a new record plays the
+    /// "new_record" voice clip, otherwise "complete". Practice Map's stopwatch still just counts whole seconds
+    /// from arrival.
+    ///
+    /// BEST TIMES (changed 2026-12-31) live only in the replay ghost files: a challenge's best time is the time written in
+    /// its .replayghost file (<see cref="ReplayGhosts.SavedHundredths"/>). So a record counts once its ghost is saved, and
+    /// "Do Not Save" gives the record up too (<see cref="DiscardRecord"/>). They used to be in PlayerPrefs as well
+    /// ("PracticeBest.(challenge id)"); those old values are no longer read.
     ///
     /// ITEMS DON'T SET RECORDS (2026-11-11): the practice item menu works in Practice Challenges too, which is fine
     /// for practising with an item - but a run where an item was used (from the start flag on), or that started
@@ -99,8 +104,14 @@ namespace Blocks.Gameplay.Core
         /// <summary>The stopwatch: 0 before the start flag, frozen once Challenge Complete stops it.</summary>
         public static float RunSeconds => s_RunStart < 0f ? 0f : Mathf.Max(0f, (s_RunEnd >= 0f ? s_RunEnd : Time.time) - s_RunStart);
 
-        /// <summary>The last completed run set a new record.</summary>
+        /// <summary>The last completed run set a new record (and its ghost wasn't turned down since - <see cref="DiscardRecord"/>).</summary>
         public static bool LastRunWasRecord { get; private set; }
+
+        /// <summary>ReplayGhosts: the record run's ghost wasn't saved, so the record isn't kept either.</summary>
+        public static void DiscardRecord() => LastRunWasRecord = false;
+
+        /// <summary>The stopwatch in whole hundredths of a second, as it's shown.</summary>
+        public static int RunHundredths => ToHundredths(RunSeconds);
 
         /// <summary>True once a run has been completed (the stopwatch stopped at Challenge Complete).</summary>
         public static bool RunCompleted => s_RunEnd >= 0f;
@@ -137,7 +148,7 @@ namespace Blocks.Gameplay.Core
 
             s_RunEnd = Time.time;
             float time = RunSeconds;
-            LastRunWasRecord = !s_RunUsedItem && TryRecord(ChallengeId, time);
+            LastRunWasRecord = !s_RunUsedItem && RunHundredths < BestHundredths(ChallengeId); // saved with its ghost (ReplayGhosts)
 
             AudioClip clip = VoiceCatalog.Get(LastRunWasRecord ? "new_record" : "complete");
             if (clip != null) AudioVolumeService.PlayOneShot(clip, AudioCategory.Voice, Vector3.zero);
@@ -152,18 +163,17 @@ namespace Blocks.Gameplay.Core
 
         private static int ToHundredths(float seconds) => Mathf.FloorToInt(Mathf.Max(0f, seconds) * 100f + 0.0001f);
 
-        private static string FormatHundredths(int hundredths)
+        /// <summary>"1:05.37" from whole hundredths of a second.</summary>
+        public static string FormatHundredths(int hundredths)
         {
             int whole = hundredths / 100;
             return $"{whole / 60}:{whole % 60:00}.{hundredths % 100:00}";
         }
 
-        // ---- Best times (saved on this computer, per challenge) ----------------------------------------
+        // ---- Best times (the time in each challenge's replay ghost file) -------------------------------
 
         /// <summary>The best time shown before a challenge has a record: 9:59.99.</summary>
         public const int NoRecordHundredths = 59999;
-
-        private static string RecordKey(string challengeId) => "PracticeBest." + challengeId;
 
         /// <summary>The player's best time for a challenge, in seconds (9:59.99 if they haven't set one).</summary>
         public static float BestTime(string challengeId) => BestHundredths(challengeId) / 100f;
@@ -172,17 +182,24 @@ namespace Blocks.Gameplay.Core
         public static string BestTimeText(string challengeId) => FormatHundredths(BestHundredths(challengeId));
 
         private static int BestHundredths(string challengeId) =>
-            string.IsNullOrEmpty(challengeId) ? NoRecordHundredths : PlayerPrefs.GetInt(RecordKey(challengeId), NoRecordHundredths);
+            string.IsNullOrEmpty(challengeId) ? NoRecordHundredths : ReplayGhosts.SavedHundredths(challengeId);
 
-        /// <summary>Saves <paramref name="seconds"/> if it beats the challenge's best time; true if it did.</summary>
-        public static bool TryRecord(string challengeId, float seconds)
+        /// <summary>True once the player has a best time on every challenge in the Practice Challenges list - what unlocks the staff ghosts.</summary>
+        public static bool HasEveryRecord
         {
-            if (string.IsNullOrEmpty(challengeId)) return false;
-            int time = ToHundredths(seconds);
-            if (time >= BestHundredths(challengeId)) return false;
-            PlayerPrefs.SetInt(RecordKey(challengeId), time);
-            PlayerPrefs.Save();
-            return true;
+            get
+            {
+                ChallengeCatalog catalog = ChallengeCatalog.Load();
+                if (catalog == null) return false;
+                bool any = false;
+                foreach (ChallengeCatalog.Entry entry in catalog.Challenges)
+                {
+                    if (entry == null || entry.prefab == null) continue;
+                    if (BestHundredths(entry.id) >= NoRecordHundredths) return false;
+                    any = true;
+                }
+                return any;
+            }
         }
     }
 }

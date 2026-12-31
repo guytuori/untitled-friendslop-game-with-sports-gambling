@@ -19,7 +19,8 @@ namespace Blocks.Gameplay.Core
     ///   - Leaving the challenge any way but the finish, dying, Retry: the recording is thrown away.
     ///   - Finishing with a new record (PracticeMode.LastRunWasRecord): it's kept and <see cref="RecordReady"/> asks
     ///     "New Record! Save Replay Ghost?" (InGameMenu). Saved, it goes to <see cref="PathFor"/> - next to settings.json,
-    ///     named Challenge_32.21.replayghost - replacing the old one.
+    ///     named Challenge_32.21.replayghost - replacing the old one. That file is also where the player's best time for
+    ///     the challenge lives (<see cref="SavedHundredths"/>, 2026-12-31): not saving the ghost gives up the record.
     ///
     /// THE FILE is plain text (see <see cref="ReplayGhostFile"/>), so players can edit it - a hand-made "TAS" ghost is
     /// fine. A missing, unreadable or invalid file just means no ghost.
@@ -29,6 +30,11 @@ namespace Blocks.Gameplay.Core
     /// see-through (50%) copy of the player's character, with no collision and nothing to interact with. It goes when
     /// the run ends without finishing (or on Retry), when it reaches the end of its recording, or if it ever leaves the
     /// challenge's square (a broken or hand-edited file).
+    ///
+    /// STAFF GHOSTS (2026-12-31): "Show Staff Ghost" (<see cref="ShowStaffGhost"/>) plays the developers' run instead, from the
+    /// ghosts built into the game (<see cref="StaffGhostCatalog"/>). Only one of the two boxes can be ticked. The option
+    /// only exists once the player has a best time on every challenge (<see cref="StaffGhostsUnlocked"/>); a challenge
+    /// without a staff ghost just has no ghost.
     /// </summary>
     public class ReplayGhosts : MonoBehaviour
     {
@@ -50,6 +56,7 @@ namespace Blocks.Gameplay.Core
         private const float LingerSeconds = 1f;
 
         private const string ShowGhostKey = "PracticeShowReplayGhost";
+        private const string ShowStaffGhostKey = "PracticeShowStaffGhost";
 
         private static ReplayGhosts s_Instance;
 
@@ -59,16 +66,78 @@ namespace Blocks.Gameplay.Core
         /// </summary>
         public static event Action RecordReady;
 
-        /// <summary>Practice Challenges' "Show Replay Ghost" box (remembered on this computer; on by default).</summary>
+        /// <summary>
+        /// Practice Challenges' "Show Replay Ghost" box (remembered on this computer; on by default). Ticking it unticks
+        /// Show Staff Ghost. Also on while Show Staff Ghost is ticked but locked again (a new challenge was added).
+        /// </summary>
         public static bool ShowGhost
         {
-            get => PlayerPrefs.GetInt(ShowGhostKey, 1) != 0;
-            set
+            get => PlayerPrefs.GetInt(ShowGhostKey, 1) != 0 || (PlayerPrefs.GetInt(ShowStaffGhostKey, 0) != 0 && !StaffGhostsUnlocked);
+            set => SetShown(value, false);
+        }
+
+        /// <summary>Practice Challenges' "Show Staff Ghost" box (off by default; never on while locked). Ticking it unticks Show Replay Ghost.</summary>
+        public static bool ShowStaffGhost
+        {
+            get => PlayerPrefs.GetInt(ShowStaffGhostKey, 0) != 0 && StaffGhostsUnlocked;
+            set => SetShown(false, value);
+        }
+
+        private static void SetShown(bool own, bool staff)
+        {
+            PlayerPrefs.SetInt(ShowGhostKey, own ? 1 : 0);
+            PlayerPrefs.SetInt(ShowStaffGhostKey, staff ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+#if UNITY_EDITOR
+        /// <summary>Editor only: Friendslop > Challenges > Unlock Staff Ghosts (Testing).</summary>
+        public const string UnlockForTestingKey = "Friendslop.UnlockStaffGhosts";
+#endif
+
+        /// <summary>The staff ghosts can be chosen: the player has a best time on every challenge.</summary>
+        public static bool StaffGhostsUnlocked
+        {
+            get
             {
-                PlayerPrefs.SetInt(ShowGhostKey, value ? 1 : 0);
-                PlayerPrefs.Save();
+#if UNITY_EDITOR
+                if (UnityEditor.EditorPrefs.GetBool(UnlockForTestingKey, false)) return true;
+#endif
+                return PracticeMode.HasEveryRecord;
             }
         }
+
+        // Best times, read from the ghost files as they're asked for (challenge id -> hundredths).
+        private static readonly Dictionary<string, int> s_SavedTimes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// The time in the player's ghost file for a challenge, in hundredths of a second - their best time.
+        /// <see cref="PracticeMode.NoRecordHundredths"/> without a (readable) file.
+        /// </summary>
+        public static int SavedHundredths(string challengeId)
+        {
+            if (string.IsNullOrEmpty(challengeId)) return PracticeMode.NoRecordHundredths;
+            if (s_SavedTimes.TryGetValue(challengeId, out int known)) return known;
+
+            int time = PracticeMode.NoRecordHundredths;
+            string path = PathFor(challengeId);
+            try
+            {
+                if (path != null && File.Exists(path))
+                {
+                    using (var reader = new StreamReader(path, Encoding.UTF8)) time = ReplayGhostFile.ReadHundredths(reader, challengeId);
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[ReplayGhost] Couldn't read the best time in {path}: {e.Message}");
+            }
+            s_SavedTimes[challengeId] = time;
+            return time;
+        }
+
+        /// <summary>Reads the best times from the files again (the Practice Challenges list, each time it opens).</summary>
+        public static void RefreshSavedTimes() => s_SavedTimes.Clear();
 
         /// <summary>A finished record run's recording, waiting for the player's answer.</summary>
         public static bool HasPending => s_Pending != null;
@@ -155,7 +224,7 @@ namespace Blocks.Gameplay.Core
             Sample(player, animator);
 
             // Playing.
-            if (ShowGhost) StartPlayback(course);
+            StartPlayback(course);
         }
 
         private void HandleRunEnded(ChallengeCourse course, LocalChallengeTracker.EndReason reason)
@@ -174,7 +243,7 @@ namespace Blocks.Gameplay.Core
             m_RecordingCourse = course;
             Sample(player, PlayerAnimator(player), recording, force: true); // the finish itself
             m_RecordingCourse = null;
-            recording.TimeSeconds = PracticeMode.RunSeconds;
+            recording.TimeSeconds = PracticeMode.RunHundredths / 100f; // exactly the time shown
 
             s_Pending = recording;
 
@@ -184,29 +253,44 @@ namespace Blocks.Gameplay.Core
             RecordReady?.Invoke();
         }
 
-        /// <summary>Writes the waiting record run's ghost to its file. False (with a warning in the log) if it couldn't.</summary>
+        /// <summary>
+        /// Writes the waiting record run's ghost to its file, which makes its time the best time. False (with a warning in
+        /// the log, and the record isn't kept) if it couldn't.
+        /// </summary>
         public static bool SavePending()
         {
             ReplayGhostFile pending = s_Pending;
             s_Pending = null;
             if (pending == null) return false;
             string path = PathFor(pending.ChallengeId);
-            if (path == null) return false;
+            if (path == null)
+            {
+                PracticeMode.DiscardRecord();
+                return false;
+            }
             try
             {
                 File.WriteAllText(path, pending.ToText(), Encoding.UTF8);
+                s_SavedTimes.Remove(pending.ChallengeId);
                 Debug.Log($"[ReplayGhost] Saved {pending.Count} samples ({PracticeMode.FormatRunTime(pending.TimeSeconds)}) to {path}");
                 return true;
             }
             catch (Exception e)
             {
                 Debug.LogWarning($"[ReplayGhost] Couldn't write {path}: {e.Message}");
+                s_SavedTimes.Remove(pending.ChallengeId);
+                PracticeMode.DiscardRecord();
                 return false;
             }
         }
 
-        /// <summary>Throws the waiting record run's ghost away.</summary>
-        public static void DiscardPending() => s_Pending = null;
+        /// <summary>Throws the waiting record run's ghost away, and the record with it.</summary>
+        public static void DiscardPending()
+        {
+            if (s_Pending == null) return;
+            s_Pending = null;
+            PracticeMode.DiscardRecord();
+        }
 
         // =====================================================================================
         // Each frame
@@ -272,28 +356,44 @@ namespace Blocks.Gameplay.Core
 
         private void StartPlayback(ChallengeCourse course)
         {
-            string path = PathFor(PracticeMode.ChallengeId);
-            if (path == null || !File.Exists(path)) return;
-
-            ReplayGhostFile file;
-            try
+            string name, text;
+            if (ShowStaffGhost)
             {
-                file = ReplayGhostFile.Parse(File.ReadAllText(path), out string problem);
-                if (file == null)
+                TextAsset staff = StaffGhostCatalog.FileFor(PracticeMode.ChallengeId);
+                if (staff == null) return; // no staff ghost for this challenge yet
+                name = "The staff ghost " + staff.name;
+                text = staff.text;
+            }
+            else if (ShowGhost)
+            {
+                string path = PathFor(PracticeMode.ChallengeId);
+                if (path == null || !File.Exists(path)) return;
+                name = Path.GetFileName(path);
+                try
                 {
-                    Debug.LogWarning($"[ReplayGhost] {Path.GetFileName(path)} isn't a usable ghost ({problem}) - no ghost this time.");
+                    text = File.ReadAllText(path);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning($"[ReplayGhost] Couldn't read {path}: {e.Message}");
                     return;
                 }
             }
-            catch (Exception e)
+            else
             {
-                Debug.LogWarning($"[ReplayGhost] Couldn't read {path}: {e.Message}");
+                return;
+            }
+
+            ReplayGhostFile file = ReplayGhostFile.Parse(text, out string problem);
+            if (file == null)
+            {
+                Debug.LogWarning($"[ReplayGhost] {name} isn't a usable ghost ({problem}) - no ghost this time.");
                 return;
             }
 
             if (!string.IsNullOrEmpty(file.ChallengeId) && !string.Equals(file.ChallengeId, PracticeMode.ChallengeId, StringComparison.OrdinalIgnoreCase))
             {
-                Debug.LogWarning($"[ReplayGhost] {Path.GetFileName(path)} is for {file.ChallengeId}, not {PracticeMode.ChallengeId} - no ghost.");
+                Debug.LogWarning($"[ReplayGhost] {name} is for {file.ChallengeId}, not {PracticeMode.ChallengeId} - no ghost.");
                 return;
             }
 
@@ -644,6 +744,47 @@ namespace Blocks.Gameplay.Core
         {
             sb.Append(',').Append(q.x.ToString("0.#####", c)).Append(',').Append(q.y.ToString("0.#####", c))
               .Append(',').Append(q.z.ToString("0.#####", c)).Append(',').Append(q.w.ToString("0.#####", c));
+        }
+
+        /// <summary>
+        /// Just the time from the top of a ghost file, in hundredths of a second (it stops before the samples).
+        /// <see cref="PracticeMode.NoRecordHundredths"/> if there isn't a sensible one, or the file is for another challenge.
+        /// </summary>
+        public static int ReadHundredths(TextReader reader, string challengeId)
+        {
+            int time = PracticeMode.NoRecordHundredths;
+            bool sawFormat = false;
+            string line;
+            while ((line = reader.ReadLine()) != null)
+            {
+                line = line.Trim();
+                if (line.Length == 0 || line[0] == '#') continue;
+                string[] parts = line.Split(',');
+                string first = parts[0].Trim().ToLowerInvariant();
+                string value = parts.Length > 1 ? parts[1].Trim() : "";
+                if (!sawFormat)
+                {
+                    if (first != "replayghost" || value != FormatVersion.ToString(CultureInfo.InvariantCulture)) break;
+                    sawFormat = true;
+                }
+                else if (first == "challenge")
+                {
+                    if (value.Length > 0 && !string.Equals(value, challengeId, StringComparison.OrdinalIgnoreCase)) return PracticeMode.NoRecordHundredths;
+                }
+                else if (first == "time")
+                {
+                    if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float seconds) &&
+                        seconds > 0f && seconds < PracticeMode.NoRecordHundredths / 100f)
+                    {
+                        time = Mathf.RoundToInt(seconds * 100f);
+                    }
+                }
+                else if (first.Length > 0 && (char.IsDigit(first[0]) || first[0] == '-'))
+                {
+                    break; // the samples
+                }
+            }
+            return time;
         }
 
         /// <summary>Reads a ghost file. Null (and why) if anything about it doesn't add up.</summary>
