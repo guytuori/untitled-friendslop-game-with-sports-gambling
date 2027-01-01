@@ -17,7 +17,7 @@ MonoBehaviour:
     prefab: {fileID: 2098768684600923587, guid: 743a78bad03cfb249a9385d3821e1254, type: 3}
     sockets16: 17
     sockets32: 7
-    skybox: {fileID: 0}
+    skybox: {fileID: 2100000, guid: 6540021937a84133a3ce7387027deb65, type: 2}
   - id: DinosaurZoo
     prefab: {fileID: 5870600805053538376, guid: 1a5166b95eea03f45b040907cdf1ac9a, type: 3}
     sockets16: 16
@@ -27,7 +27,7 @@ MonoBehaviour:
     prefab: {fileID: 6810788361107312388, guid: f6d27fed14290544fa5d6af630769105, type: 3}
     sockets16: 20
     sockets32: 10
-    skybox: {fileID: 0}
+    skybox: {fileID: 2100000, guid: 3f3ddd864a274b545bb09dd4a58d5f14, type: 2}
   - id: LastStop
     prefab: {fileID: 3715106239626743101, guid: 7e158edeb48278e4e972b9310b370505, type: 3}
     sockets16: 17
